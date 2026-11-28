@@ -1,0 +1,254 @@
+import { useState, type ReactNode } from "react";
+import {
+  BookOpen,
+  Code2,
+  Compass,
+  Menu,
+  MessageSquare,
+  Moon,
+  Plus,
+  Sun,
+  X,
+} from "lucide-react";
+import { TopoMap } from "./TopoMap";
+import { Button, Chip } from "./ui";
+
+export interface CurriculumTopicItem {
+  id: string;
+  label: string;
+  starterPrompt: string;
+}
+
+export const PHASE1_TOPICS: CurriculumTopicItem[] = [
+  { id: "select", label: "1. SELECT", starterPrompt: "How does SELECT work in SQLite?" },
+  { id: "where", label: "2. WHERE", starterPrompt: "How does the WHERE clause filter rows in SELECT?" },
+  { id: "order-limit", label: "3. ORDER BY & LIMIT", starterPrompt: "How do ORDER BY and LIMIT work in SQLite?" },
+  { id: "aggregates", label: "4. Aggregates", starterPrompt: "What built-in aggregate functions does SQLite provide?" },
+  { id: "group-by", label: "5. GROUP BY & HAVING", starterPrompt: "How do GROUP BY and HAVING differ in SELECT?" },
+  { id: "joins", label: "6. JOINs", starterPrompt: "How do INNER JOIN and LEFT JOIN work in SQLite?" },
+  { id: "cte", label: "7. Subqueries & CTEs", starterPrompt: "What is a CTE and how does WITH work?" },
+  { id: "dml", label: "8. INSERT / UPDATE / DELETE", starterPrompt: "How does UPSERT work in SQLite?" },
+  { id: "indexes", label: "9. Indexes", starterPrompt: "What are indexes and how does CREATE INDEX work?" },
+  { id: "transactions", label: "10. Transactions", starterPrompt: "How do I roll back a transaction in SQLite?" },
+];
+
+interface AppShellProps {
+  theme: "light" | "dark";
+  onToggleTheme: () => void;
+  onNewSession: () => void;
+  onSelectTopicPrompt: (prompt: string) => void;
+  ingestedPageCount: number | null;
+  children: ReactNode;
+}
+
+export function AppShell({
+  theme,
+  onToggleTheme,
+  onNewSession,
+  onSelectTopicPrompt,
+  ingestedPageCount,
+  children,
+}: AppShellProps) {
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+
+  const sidebarContent = (
+    <div className="flex h-full flex-col justify-between bg-surface-low border-r border-border">
+      <div className="flex flex-col gap-3 p-4 border-b border-border">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="h-8 w-8 shrink-0 overflow-hidden rounded-md border border-border">
+              <TopoMap
+                seed="querytutor-mark"
+                width={32}
+                height={32}
+                density={6}
+                showMarker
+                markerPosition={{ x: 0.55, y: 0.45 }}
+                variant="thumbnail"
+              />
+            </div>
+            <span className="text-headline-md text-ink truncate">QueryTutor</span>
+          </div>
+          <Chip tone="neutral">SQLite</Chip>
+        </div>
+
+        <Button
+          variant="primary"
+          size="md"
+          onClick={() => {
+            onNewSession();
+            setMobileDrawerOpen(false);
+          }}
+          className="w-full"
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          <span>New Session</span>
+        </Button>
+      </div>
+
+      <div className="flex-1 overflow-y-auto px-3 py-4 flex flex-col gap-6">
+        <div className="flex flex-col gap-1">
+          <div className="px-2 pb-1 font-mono text-label-sm uppercase text-ink-subtle">
+            SQLite Topics
+          </div>
+          <nav aria-label="SQLite curriculum topics" className="flex flex-col gap-1">
+            {PHASE1_TOPICS.map((topic) => (
+              <button
+                key={topic.id}
+                type="button"
+                onClick={() => {
+                  onSelectTopicPrompt(topic.starterPrompt);
+                  setMobileDrawerOpen(false);
+                }}
+                className="flex min-h-10 w-full items-center justify-between rounded-md px-3 py-2 text-left text-body-sm text-ink-muted transition-colors hover:bg-surface-high hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <span className="truncate">{topic.label}</span>
+                <BookOpen className="h-4 w-4 shrink-0 text-ink-subtle" aria-hidden="true" />
+              </button>
+            ))}
+          </nav>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <div className="px-2 pb-1 font-mono text-label-sm uppercase text-ink-subtle">
+            Workspace
+          </div>
+          <div className="flex flex-col gap-1">
+            <div className="flex min-h-10 items-center justify-between rounded-md bg-surface px-3 py-2 text-body-sm font-medium text-accent">
+              <span className="flex items-center gap-2">
+                <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                <span>Ask Docs</span>
+              </span>
+              <Chip tone="accent">Active</Chip>
+            </div>
+            <div className="flex min-h-10 items-center justify-between rounded-md px-3 py-2 text-body-sm text-ink-subtle opacity-75">
+              <span className="flex items-center gap-2">
+                <Code2 className="h-4 w-4" aria-hidden="true" />
+                <span>Practice Arena</span>
+              </span>
+              <span className="font-mono text-label-sm text-ink-subtle">Coming soon</span>
+            </div>
+            <div className="flex min-h-10 items-center justify-between rounded-md px-3 py-2 text-body-sm text-ink-subtle opacity-75">
+              <span className="flex items-center gap-2">
+                <Compass className="h-4 w-4" aria-hidden="true" />
+                <span>Progress Map</span>
+              </span>
+              <span className="font-mono text-label-sm text-ink-subtle">Coming soon</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between border-t border-border bg-surface p-4">
+        <div className="flex flex-col min-w-0">
+          <span className="text-body-sm font-medium text-ink">SQLite Dialect</span>
+          <span className="font-mono text-label-sm text-ink-subtle">
+            {ingestedPageCount !== null ? `${ingestedPageCount} doc pages` : "Docs local"}
+          </span>
+        </div>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={onToggleTheme}
+          aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+        >
+          {theme === "dark" ? (
+            <Sun className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <Moon className="h-4 w-4" aria-hidden="true" />
+          )}
+        </Button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex h-screen w-full overflow-hidden bg-bg text-ink">
+      {/* Desktop sidebar */}
+      {sidebarOpen && (
+        <aside className="hidden lg:block w-72 shrink-0 h-full">
+          {sidebarContent}
+        </aside>
+      )}
+
+      {/* Mobile drawer */}
+      {mobileDrawerOpen && (
+        <div
+          className="fixed inset-0 z-50 flex lg:hidden bg-ink/40"
+          onClick={() => setMobileDrawerOpen(false)}
+        >
+          <aside
+            className="relative h-full w-72 max-w-full"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen(false)}
+              aria-label="Close navigation menu"
+              className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-md bg-surface-card border border-border text-ink"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+            {sidebarContent}
+          </aside>
+        </div>
+      )}
+
+      {/* Main content column */}
+      <div className="flex min-w-0 flex-1 flex-col h-full">
+        <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-bg px-4 sm:px-6">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen(true)}
+              aria-label="Open navigation menu"
+              className="flex h-10 w-10 items-center justify-center rounded-md text-ink-muted hover:bg-surface-high hover:text-ink lg:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <Menu className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setSidebarOpen((v) => !v)}
+              aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
+              className="hidden lg:flex h-10 w-10 items-center justify-center rounded-md text-ink-muted hover:bg-surface-high hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <Menu className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <div className="flex items-center gap-2 text-body-sm min-w-0">
+              <span className="text-ink-subtle hidden sm:inline">QueryTutor</span>
+              <span className="text-ink-subtle hidden sm:inline">/</span>
+              <span className="font-medium text-ink truncate">Ask SQLite Docs</span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Chip tone="success" className="hidden sm:inline-flex">
+              <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />
+              <span>SQLite Active</span>
+            </Chip>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onToggleTheme}
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            >
+              {theme === "dark" ? (
+                <Sun className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Moon className="h-4 w-4" aria-hidden="true" />
+              )}
+              <span className="hidden sm:inline">
+                {theme === "dark" ? "Light" : "Dark"}
+              </span>
+            </Button>
+          </div>
+        </header>
+
+        <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

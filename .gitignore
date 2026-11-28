@@ -1,0 +1,29 @@
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+
+# Raw downloaded data & vector/BM25 indexes
+data/
+
+# Node / Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Python / Backend
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# Evaluation / temporary artifacts & screenshots
+eval/results/
+screenshots/
+*.log
+.DS_Store
+Thumbs.db

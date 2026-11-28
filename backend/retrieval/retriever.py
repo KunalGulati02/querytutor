@@ -1,0 +1,374 @@
+"""Hybrid retrieval combining Chroma vector search, BM25, RRF, and optional reranking."""
+
+from dataclasses import dataclass
+from pathlib import Path
+import pickle
+import re
+from typing import Any, Dict, List, Optional
+
+import chromadb
+from rank_bm25 import BM25Okapi
+from sentence_transformers import CrossEncoder, SentenceTransformer
+
+from backend.config import Settings
+
+TOKEN_RE = re.compile(r"[a-zA-Z0-9_]+")
+RRF_K = 60
+
+# Non-SQL English filler/question words excluded from BM25 tokenization so
+# words like "difference" or "how" do not outweigh SQL terms. SQL keywords
+# (e.g. BETWEEN, AND, OR, NOT, IN, IS, AS, BY, ON, FROM, WHERE, HAVING) are kept.
+NON_SQL_STOPWORDS = frozenset(
+    {
+        "a", "about", "am", "an", "are", "be", "been", "being", "can", "compare",
+        "could", "describe", "did", "difference", "do", "does", "explain", "how",
+        "i", "it", "its", "me", "my", "please", "result", "results", "should",
+        "tell", "that", "the", "their", "them", "there", "they", "this",
+        "versus", "vs", "was", "were", "what", "when", "which", "who", "why",
+        "would", "you", "your",
+    }
+)
+
+
+def tokenize_for_bm25(text: str) -> List[str]:
+    """Tokenize text into lowercase terms with simple plural/verb normalization for BM25."""
+    raw_tokens = TOKEN_RE.findall(text.lower())
+    tokens: List[str] = []
+    for tok in raw_tokens:
+        if tok in NON_SQL_STOPWORDS:
+            continue
+        tokens.append(tok)
+        if len(tok) >= 5 and tok.endswith("ies"):
+            tokens.append(tok[:-3] + "y")
+        elif len(tok) >= 5 and (
+            tok.endswith("xes")
+            or tok.endswith("ches")
+            or tok.endswith("shes")
+            or tok.endswith("zes")
+            or tok.endswith("sses")
+        ):
+            tokens.append(tok[:-2])
+        elif len(tok) >= 4 and tok.endswith("s") and not tok.endswith(("ss", "us", "is")):
+            tokens.append(tok[:-1])
+        elif len(tok) >= 6 and tok.endswith("ing"):
+            tokens.append(tok[:-3])
+        elif len(tok) >= 6 and tok.endswith("ed"):
+            tokens.append(tok[:-2])
+    return tokens
+
+
+@dataclass
+class RetrievedChunk:
+    """A retrieved documentation chunk with component and fused scores."""
+
+    chunk_id: str
+    page_slug: str
+    page_title: str
+    heading_path: str
+    source_url: str
+    dialect: str
+    topic_tag: str
+    text: str
+    weight: float
+    page_type: str = "reference"
+    vector_score: float = 0.0
+    bm25_score: float = 0.0
+    rrf_score: float = 0.0
+    rerank_score: Optional[float] = None
+    final_score: float = 0.0
+
+
+class HybridRetriever:
+    """Retrieves documentation chunks using vector, BM25, or RRF hybrid search."""
+
+    def __init__(self, settings: Settings) -> None:
+        self._settings = settings
+        self._embedder: Optional[SentenceTransformer] = None
+        self._reranker: Optional[CrossEncoder] = None
+        self._bm25: Optional[BM25Okapi] = None
+        self._bm25_records: List[Dict[str, Any]] = []
+        self._chroma_client: Optional[chromadb.PersistentClient] = None
+        self._collection: Optional[Any] = None
+
+    def _get_embedder(self) -> SentenceTransformer:
+        if self._embedder is None:
+            self._embedder = SentenceTransformer(self._settings.embedding_model)
+        return self._embedder
+
+    def _get_reranker(self) -> CrossEncoder:
+        if self._reranker is None:
+            self._reranker = CrossEncoder(self._settings.reranker_model)
+        return self._reranker
+
+    def _ensure_indexes_loaded(self) -> None:
+        if self._collection is None:
+            chroma_dir = self._settings.resolve_path(self._settings.chroma_persist_dir)
+            if not chroma_dir.exists():
+                raise RuntimeError(
+                    f"Chroma index not found at {chroma_dir}. Run ingestion/indexing first."
+                )
+            self._chroma_client = chromadb.PersistentClient(path=str(chroma_dir))
+            self._collection = self._chroma_client.get_collection(name="sqlite_docs")
+
+        if self._bm25 is None:
+            bm25_path = self._settings.resolve_path(self._settings.bm25_index_path)
+            if not bm25_path.exists():
+                raise RuntimeError(
+                    f"BM25 index not found at {bm25_path}. Run ingestion/indexing first."
+                )
+            with bm25_path.open("rb") as f:
+                payload = pickle.load(f)
+            self._bm25 = payload["bm25"]
+            self._bm25_records = payload["records"]
+
+    def reload(self) -> None:
+        """Clear cached indexes so fresh disk state is loaded on next query."""
+        self._bm25 = None
+        self._bm25_records = []
+        self._collection = None
+        self._chroma_client = None
+
+    def list_ingested_pages(self) -> List[Dict[str, Any]]:
+        """Return unique ingested pages and chunk counts from the persisted BM25 records."""
+        self._ensure_indexes_loaded()
+        pages: Dict[str, Dict[str, Any]] = {}
+        for rec in self._bm25_records:
+            slug = rec["page_slug"]
+            if slug not in pages:
+                pages[slug] = {
+                    "page_slug": slug,
+                    "page_title": rec["page_title"],
+                    "topic_tag": rec["topic_tag"],
+                    "dialect": rec["dialect"],
+                    "chunk_count": 0,
+                }
+            pages[slug]["chunk_count"] += 1
+        return list(pages.values())
+
+    def retrieve(
+        self,
+        query: str,
+        dialect: str = "sqlite",
+        top_k: Optional[int] = None,
+        mode: str = "hybrid",
+        use_reranker: Optional[bool] = None,
+    ) -> List[RetrievedChunk]:
+        """Retrieve ranked chunks filtered by dialect."""
+        self._ensure_indexes_loaded()
+        k = top_k or self._settings.retrieval_top_k
+        candidate_k = max(k * 5, 30)
+        rerank_active = (
+            self._settings.reranker_enabled if use_reranker is None else use_reranker
+        )
+
+        candidates: Dict[str, RetrievedChunk] = {}
+        vec_ranks: Dict[str, int] = {}
+        bm25_ranks: Dict[str, int] = {}
+
+        if mode in ("vector", "hybrid"):
+            assert self._collection is not None
+            query_vec = self._get_embedder().encode(
+                [query], normalize_embeddings=True
+            )[0].tolist()
+            res = self._collection.query(
+                query_embeddings=[query_vec],
+                n_results=candidate_k,
+                where={"dialect": dialect},
+                include=["documents", "metadatas", "distances"],
+            )
+            ids = res.get("ids", [[]])[0]
+            docs = res.get("documents", [[]])[0]
+            metas = res.get("metadatas", [[]])[0]
+            dists = res.get("distances", [[]])[0]
+
+            for rank_idx, (cid, doc_text, meta, dist) in enumerate(
+                zip(ids, docs, metas, dists), start=1
+            ):
+                vec_sim = max(0.0, 1.0 - float(dist))
+                vec_ranks[cid] = rank_idx
+                candidates[cid] = RetrievedChunk(
+                    chunk_id=cid,
+                    page_slug=str(meta["page_slug"]),
+                    page_title=str(meta["page_title"]),
+                    heading_path=str(meta["heading_path"]),
+                    source_url=str(meta["source_url"]),
+                    dialect=str(meta["dialect"]),
+                    topic_tag=str(meta["topic_tag"]),
+                    text=str(meta.get("raw_text", doc_text)),
+                    weight=float(meta.get("weight", 1.0)),
+                    page_type=str(
+                        meta.get(
+                            "page_type",
+                            "reference" if str(meta["page_slug"]).startswith("lang_") else "explanatory",
+                        )
+                    ),
+                    vector_score=vec_sim,
+                )
+
+        if mode in ("bm25", "hybrid"):
+            assert self._bm25 is not None
+            q_tokens = tokenize_for_bm25(query)
+            scores = self._bm25.get_scores(q_tokens) if q_tokens else []
+            scored_indices = sorted(
+                [
+                    (idx, float(scores[idx]))
+                    for idx in range(len(self._bm25_records))
+                    if self._bm25_records[idx]["dialect"] == dialect and scores[idx] > 0.0
+                ],
+                key=lambda item: item[1],
+                reverse=True,
+            )[:candidate_k]
+
+            for rank_idx, (rec_idx, b_score) in enumerate(scored_indices, start=1):
+                rec = self._bm25_records[rec_idx]
+                cid = rec["chunk_id"]
+                bm25_ranks[cid] = rank_idx
+                if cid not in candidates:
+                    candidates[cid] = RetrievedChunk(
+                        chunk_id=cid,
+                        page_slug=rec["page_slug"],
+                        page_title=rec["page_title"],
+                        heading_path=rec["heading_path"],
+                        source_url=rec["source_url"],
+                        dialect=rec["dialect"],
+                        topic_tag=rec["topic_tag"],
+                        text=rec["text"],
+                        weight=float(rec.get("weight", 1.0)),
+                        page_type=str(
+                            rec.get(
+                                "page_type",
+                                "reference" if rec["page_slug"].startswith("lang_") else "explanatory",
+                            )
+                        ),
+                    )
+                candidates[cid].bm25_score = b_score
+
+        if not candidates:
+            return []
+
+        q_terms = set(tokenize_for_bm25(query))
+        q_lower = query.lower().strip()
+        is_reference_intent = q_lower.startswith(
+            ("how do i", "how to ", "what is ", "what are ", "what does ")
+        )
+
+        for cid, chunk in candidates.items():
+            if mode == "vector":
+                base_score = chunk.vector_score
+            elif mode == "bm25":
+                base_score = chunk.bm25_score
+            else:
+                rrf = 0.0
+                if cid in vec_ranks:
+                    rrf += 1.0 / (RRF_K + vec_ranks[cid])
+                if cid in bm25_ranks:
+                    rrf += 1.0 / (RRF_K + bm25_ranks[cid])
+                chunk.rrf_score = rrf
+                base_score = rrf
+
+            # (a) Heading-match signal: boost when query terms appear in page title / heading path.
+            heading_mult = 1.0
+            if q_terms:
+                h_terms = set(tokenize_for_bm25(f"{chunk.page_title} {chunk.heading_path}"))
+                overlap = len(q_terms & h_terms)
+                if overlap > 0:
+                    heading_mult += 0.12 * (overlap / len(q_terms))
+
+            # (b) Mild page-type preference for reference pages on "how do I" / "what is" queries.
+            page_type_mult = 1.0
+            if is_reference_intent:
+                page_type_mult = 1.15 if chunk.page_type == "reference" else 0.90
+
+            chunk.final_score = base_score * chunk.weight * heading_mult * page_type_mult
+
+        ranked = sorted(candidates.values(), key=lambda c: c.final_score, reverse=True)
+
+        if rerank_active and ranked:
+            rerank_pool = ranked[: max(k * 2, 10)]
+            reranker = self._get_reranker()
+            pairs = [
+                (query, f"{c.page_title} — {c.heading_path}\n{c.text}")
+                for c in rerank_pool
+            ]
+            rerank_scores = reranker.predict(pairs)
+            for chunk, r_score in zip(rerank_pool, rerank_scores):
+                chunk.rerank_score = float(r_score)
+                chunk.final_score = float(r_score) * chunk.weight
+            ranked = sorted(rerank_pool, key=lambda c: c.final_score, reverse=True)
+
+        top_results = ranked[:k]
+        if mode == "hybrid" and top_results and self._bm25_records:
+            top_results = self._include_preceding_section_siblings(
+                query=query,
+                top_results=top_results,
+                candidates=candidates,
+                k=k,
+            )
+        return top_results
+
+    def _include_preceding_section_siblings(
+        self,
+        query: str,
+        top_results: List[RetrievedChunk],
+        candidates: Dict[str, RetrievedChunk],
+        k: int,
+    ) -> List[RetrievedChunk]:
+        """Include the immediately preceding same-section chunk for top hits when relevant.
+
+        Long documentation sections are split across sequential chunks; if retrieval
+        lands mid-section on chunk N+1, chunk N often holds the opening definition.
+        """
+        q_terms = set(tokenize_for_bm25(query))
+        if not q_terms:
+            return top_results
+
+        cid_to_pos = {rec["chunk_id"]: idx for idx, rec in enumerate(self._bm25_records)}
+        present_ids = {c.chunk_id for c in top_results}
+        additions: List[RetrievedChunk] = []
+
+        for anchor in top_results[:2]:
+            pos = cid_to_pos.get(anchor.chunk_id)
+            if pos is None or pos == 0:
+                continue
+            prev_rec = self._bm25_records[pos - 1]
+            prev_cid = prev_rec["chunk_id"]
+            if prev_cid in present_ids:
+                continue
+            if (
+                prev_rec["page_slug"] != anchor.page_slug
+                or prev_rec["heading_path"] != anchor.heading_path
+            ):
+                continue
+            prev_terms = set(tokenize_for_bm25(prev_rec["text"]))
+            if not (q_terms & prev_terms):
+                continue
+
+            if prev_cid in candidates:
+                sibling = candidates[prev_cid]
+            else:
+                sibling = RetrievedChunk(
+                    chunk_id=prev_cid,
+                    page_slug=prev_rec["page_slug"],
+                    page_title=prev_rec["page_title"],
+                    heading_path=prev_rec["heading_path"],
+                    source_url=prev_rec["source_url"],
+                    dialect=prev_rec["dialect"],
+                    topic_tag=prev_rec["topic_tag"],
+                    text=prev_rec["text"],
+                    weight=float(prev_rec.get("weight", 1.0)),
+                    final_score=anchor.final_score * 0.99,
+                )
+            present_ids.add(prev_cid)
+            additions.append(sibling)
+
+        if not additions:
+            return top_results
+
+        merged = list(top_results)
+        for sib in additions:
+            if len(merged) < k:
+                merged.append(sib)
+            else:
+                # Replace the lowest-ranked non-top-2 tail item so total count stays k.
+                merged[-1] = sib
+        return merged
