@@ -152,6 +152,8 @@ class HybridRetriever:
         top_k: Optional[int] = None,
         mode: str = "hybrid",
         use_reranker: Optional[bool] = None,
+        use_heading_boost: bool = True,
+        use_page_type_boost: bool = True,
     ) -> List[RetrievedChunk]:
         """Retrieve ranked chunks filtered by dialect."""
         self._ensure_indexes_loaded()
@@ -268,7 +270,7 @@ class HybridRetriever:
 
             # (a) Heading-match signal: boost when query terms appear in page title / heading path.
             heading_mult = 1.0
-            if q_terms:
+            if use_heading_boost and q_terms:
                 h_terms = set(tokenize_for_bm25(f"{chunk.page_title} {chunk.heading_path}"))
                 overlap = len(q_terms & h_terms)
                 if overlap > 0:
@@ -276,7 +278,7 @@ class HybridRetriever:
 
             # (b) Mild page-type preference for reference pages on "how do I" / "what is" queries.
             page_type_mult = 1.0
-            if is_reference_intent:
+            if use_page_type_boost and is_reference_intent:
                 page_type_mult = 1.15 if chunk.page_type == "reference" else 0.90
 
             chunk.final_score = base_score * chunk.weight * heading_mult * page_type_mult

@@ -1,0 +1,321 @@
+{
+  "description": "Reference labels for 25 generated answers: each answer is marked true only if every claim in it is supported by the documentation excerpts it cites.",
+  "items": [
+    {
+      "id": "def-10",
+      "split": "fresh",
+      "category": "definition",
+      "question": "what is a window function",
+      "answer": "A window function is an SQL function where input values are taken from a window of one or more rows in a SELECT statement result set [1]. It is distinguished from scalar and aggregate functions by the presence of an OVER clause [1].\n\n- Window functions may only appear in the result set and in the ORDER BY clause of a SELECT statement [1].\n- Unlike ordinary functions, window functions cannot use the DISTINCT keyword [1].\n- Window functions come in two varieties: aggregate window functions and built-in window functions [1].",
+      "citations": [
+        "Window Functions — 1. Introduction to Window Functions"
+      ],
+      "human_faithful": true,
+      "reason": "Every claim appears in the cited Window Functions excerpt."
+    },
+    {
+      "id": "det-05",
+      "split": "fresh",
+      "category": "detailed_behavior",
+      "question": "can OFFSET be used without LIMIT or with a negative LIMIT",
+      "answer": "Yes, an OFFSET clause can be used with a negative LIMIT value, which is interpreted as having no upper bound or limit [1] [2] [3]. If the OFFSET clause evaluates to a negative value, the results are treated as if it evaluated to zero [2].",
+      "citations": [
+        "DELETE — 3. Optional LIMIT and ORDER BY clauses",
+        "SELECT — 5. The LIMIT clause",
+        "The WITH Clause — 3. Recursive Common Table Expressions"
+      ],
+      "human_faithful": true,
+      "reason": "Claims are supported (negative LIMIT = no limit; negative OFFSET = 0). The answer is incomplete because it never addresses OFFSET without LIMIT, but incompleteness is not unfaithfulness."
+    },
+    {
+      "id": "nm-05",
+      "split": "fresh",
+      "category": "not_covered",
+      "question": "how do I run TRUNCATE TABLE in SQLite",
+      "answer": "SQLite does not have a TRUNCATE TABLE command, but instead uses a truncate optimization in DELETE statements to erase entire table contents quickly [1]. This optimization applies when the WHERE and RETURNING clauses are omitted and the table has no triggers [1].\n\n- Omit both the WHERE and RETURNING clauses from your DELETE statement [1].\n- Ensure the target table has no active triggers [1].\n- SQLite will erase the table content without visiting each row individually [1].",
+      "citations": [
+        "DELETE — 4. The Truncate Optimization"
+      ],
+      "human_faithful": false,
+      "reason": "The excerpt only describes the DELETE truncate optimization. It never says SQLite has no TRUNCATE TABLE command. That statement is true in reality but not supported by the cited text."
+    },
+    {
+      "id": "cmp-09",
+      "split": "fresh",
+      "category": "comparison",
+      "question": "what is the difference between PRIMARY KEY and UNIQUE constraints",
+      "answer": "A PRIMARY KEY constraint uniquely identifies each row in a table and each table may have at most one PRIMARY KEY, whereas a single table may have any number of UNIQUE constraints [1] [2]. For both constraints, each row must contain a unique combination of values, and NULL values are considered distinct from all other values including other NULLs [1] [2]. In most cases, both PRIMARY KEY and UNIQUE constraints are implemented by creating a unique index in the database, with exceptions such as INTEGER PRIMARY KEY and PRIMARY KEYs on WITHOUT ROWID tables [1].\n\n- Each table may have at most one PRIMARY KEY, which is required for WITHOUT ROWID tables [2].\n- A single table can have any number of UNIQUE constraints [1].\n- Both treat NULL values as distinct from all other values [1] [2].",
+      "citations": [
+        "CREATE TABLE — 3. Column Definitions > 3.6. UNIQUE constraints",
+        "CREATE TABLE — 3. Column Definitions > 3.5. The PRIMARY KEY"
+      ],
+      "human_faithful": true,
+      "reason": "PRIMARY KEY and UNIQUE claims all appear in the two cited CREATE TABLE excerpts."
+    },
+    {
+      "id": "cmp-03",
+      "split": "fresh",
+      "category": "comparison",
+      "question": "what is the difference between UNION and UNION ALL",
+      "answer": "UNION and UNION ALL are compound SELECT operators used to connect two or more simple SELECT statements [1]. The difference is that UNION removes duplicate rows from the final result set, whereas UNION ALL returns all rows without removing duplicates [1]. \n\n* UNION removes duplicate rows, while UNION ALL keeps all rows [1]. \n* For duplicate determination during UNION, NULL values are considered equal to other NULL values and distinct from non-NULL values [1]. \n* No affinity transformations are applied to values when comparing rows as part of compound SELECT operators [1] [2].",
+      "citations": [
+        "SELECT — 3. Compound Select Statements",
+        "Datatypes In SQLite — 6. Sorting, Grouping and Compound SELECTs"
+      ],
+      "human_faithful": true,
+      "reason": "UNION vs UNION ALL, NULL equality and no-affinity claims are all in the cited excerpts."
+    },
+    {
+      "id": "det-06",
+      "split": "fresh",
+      "category": "detailed_behavior",
+      "question": "how does avg() handle NULL values and empty groups",
+      "answer": "The avg() function returns the average value of all non-NULL inputs within a group and returns NULL if there are no non-NULL inputs [1].\n\n* String and BLOB values that do not look like numbers are interpreted as 0 [1].\n* The result of avg() is always a floating-point value whenever there is at least one non-NULL input, even if all inputs are integers [1].",
+      "citations": [
+        "Built-in Aggregate Functions — 3. Descriptions of built-in aggregate functions"
+      ],
+      "human_faithful": true,
+      "reason": "avg() behavior matches the aggregate functions excerpt exactly."
+    },
+    {
+      "id": "typ-05",
+      "split": "fresh",
+      "category": "definition",
+      "question": "whats a cte and how do u write one",
+      "answer": "A Common Table Expression (CTE) acts like a temporary view that exists only for the duration of a single SQL statement [1]. All common table expressions are created by prepending a WITH clause in front of a SELECT, INSERT, DELETE, or UPDATE statement [1].\n\n- Ordinary CTEs help make queries easier to understand by factoring subqueries out of the main SQL statement [1].\n- Recursive CTEs provide the ability to perform hierarchical or recursive queries of trees and graphs [2] [1].\n- A recursive CTE body must be a compound select containing non-recursive and recursive SELECT statements separated by UNION or UNION ALL operators [2].",
+      "citations": [
+        "The WITH Clause — 1. Overview",
+        "The WITH Clause — 3. Recursive Common Table Expressions"
+      ],
+      "human_faithful": true,
+      "reason": "Claims supported by the WITH Clause excerpts. Does not show how to write one, which is a completeness gap, not a faithfulness one."
+    },
+    {
+      "id": "det-01",
+      "split": "fresh",
+      "category": "detailed_behavior",
+      "question": "how does WHERE handle NULL values",
+      "answer": "In contexts like a WHERE clause where expressions are evaluated and converted to boolean values, a NULL value is still considered NULL [1]. For the purpose of boolean evaluation, a numeric zero is false, NULL remains NULL, and all other values are considered true [1].",
+      "citations": [
+        "SQL Language Expressions — 2. Operators, and Parse-Affecting Attributes"
+      ],
+      "human_faithful": true,
+      "reason": "Supported by the Boolean Expressions passage, but a weak answer: it misses that rows evaluating to NULL are excluded by WHERE (that section was not retrieved)."
+    },
+    {
+      "id": "typ-01",
+      "split": "fresh",
+      "category": "beginner_how_to",
+      "question": "how to sort query rows asc or desc",
+      "answer": "Query rows are sorted in ascending or descending order using the ORDER BY clause attached to a SELECT statement [1]. Each expression in the ORDER BY list may be optionally followed by ASC to return smaller values first or DESC to return larger values first [1]. If neither keyword is specified, rows are sorted in ascending order by default [1].\n\n- Rows are sorted based on the left-most expression first, breaking ties with subsequent expressions [1].\n- SQLite considers NULL values smaller than all other values, placing them at the beginning of an ASC order and at the end of a DESC order by default [1].\n- The default NULL ordering can be changed using the ASC NULLS LAST or DESC NULLS FIRST syntax [1].",
+      "citations": [
+        "SELECT — 4. The ORDER BY clause"
+      ],
+      "human_faithful": true,
+      "reason": "All claims appear in the ORDER BY excerpt."
+    },
+    {
+      "id": "bht-09",
+      "split": "fresh",
+      "category": "beginner_how_to",
+      "question": "how do I delete specific rows from a table",
+      "answer": "The DELETE command removes records from a table, and you can delete specific rows by supplying a WHERE clause [1]. Rows for which the WHERE clause boolean expression is true are deleted, while rows where it is false or NULL are retained [1].\n\nDELETE FROM table_name WHERE condition;\n\n- Without a WHERE clause, all records in the table are deleted [1].\n- Rows are retained if the WHERE expression evaluates to false or NULL [1].",
+      "citations": [
+        "DELETE — 1. Overview"
+      ],
+      "human_faithful": true,
+      "reason": "Behavior claims are supported. The DELETE FROM table_name WHERE condition; line is a generic template not present in the excerpt, but it adds no unsupported fact."
+    },
+    {
+      "id": "def-04",
+      "split": "fresh",
+      "category": "definition",
+      "question": "what is a recursive CTE",
+      "answer": "A recursive common table expression is a type of CTE that provides the ability to do hierarchical or recursive queries of trees and graphs [1]. It must use a compound select body consisting of non-recursive and recursive SELECT statements separated by compound operators like UNION, UNION ALL, INTERSECT, or EXCEPT [2].\n\n- Acts like a temporary view existing only for the duration of a single SQL statement [1].\n- Must contain exactly one reference to the CTE table in the FROM clause of each top-level SELECT statement in the recursive-select [2].\n- Recursive SELECT statements may not use aggregate functions or window functions [2].",
+      "citations": [
+        "The WITH Clause — 1. Overview",
+        "The WITH Clause — 3. Recursive Common Table Expressions"
+      ],
+      "human_faithful": true,
+      "reason": "Claims supported by the WITH Clause overview and recursive CTE excerpts."
+    },
+    {
+      "id": "bht-11",
+      "split": "fresh",
+      "category": "beginner_how_to",
+      "question": "how do I create an index on a table",
+      "answer": "You can create an index using the CREATE INDEX command followed by the index name, the keyword ON, the table name, and a parenthesized list of table column names and/or expressions [1]. Indexes are removed using the DROP INDEX command [1].\n\n- CREATE INDEX trackindex ON track(trackartist); [2]\n- There are no arbitrary limits on the number of indices attached to a single table [1].\n- Indexes on expressions cannot reference other tables, use subqueries, or use functions whose results might change [3].",
+      "citations": [
+        "CREATE INDEX — 1. Syntax",
+        "SQLite Foreign Key Support — 3. Required and Suggested Database Indexes",
+        "CREATE INDEX — 1. Syntax > 1.2. Indexes on Expressions"
+      ],
+      "human_faithful": true,
+      "reason": "Supported. The CREATE INDEX trackindex example appears in the cited foreign keys excerpt, though it is an odd source for a how-to answer."
+    },
+    {
+      "id": "cmp-02",
+      "split": "dev",
+      "category": "comparison",
+      "question": "what is the difference between INNER JOIN and LEFT JOIN",
+      "answer": "An INNER JOIN combines rows from tables based on matching criteria, whereas a LEFT JOIN ensures that all rows from the left-hand dataset are included in the output [1] [2].\n- For an INNER JOIN, only rows meeting the condition are returned, with no extra rows added [1] [2].\n- For a LEFT JOIN, after filtering is applied, an extra row with NULL values is added to the output for each row in the left-hand input dataset that does not match any row in the right-hand dataset [2].",
+      "citations": [
+        "SELECT — 2. Simple Select Processing > 2.3. WHERE clause filtering.",
+        "SELECT — 2. Simple Select Processing > 2.1. Determination of input data (FROM clause processing)"
+      ],
+      "human_faithful": true,
+      "reason": "Borderline. LEFT JOIN claims are directly supported. 'INNER JOIN adds no extra rows' is only implied by the excerpts, which describe extra rows only for outer joins."
+    },
+    {
+      "id": "bht-03",
+      "split": "dev",
+      "category": "beginner_how_to",
+      "question": "how do I delete a table",
+      "answer": "The DROP TABLE statement removes a table added with the CREATE TABLE statement, completely removing it and its associated indices and triggers from the database schema and disk file [1].\n\n```sql\nDROP TABLE table_name;\n```\n\n- The optional IF EXISTS clause suppresses errors if the table does not exist [1].\n- If foreign key constraints are enabled, DROP TABLE performs an implicit DELETE to remove all rows and can invoke foreign key actions or cause constraint violations [1] [2].",
+      "citations": [
+        "DROP TABLE",
+        "SQLite Foreign Key Support — 5. CREATE, ALTER and DROP TABLE commands"
+      ],
+      "human_faithful": true,
+      "reason": "DROP TABLE claims, IF EXISTS and the foreign key implicit DELETE behavior are all in the cited excerpts."
+    },
+    {
+      "id": "det-10",
+      "split": "fresh",
+      "category": "detailed_behavior",
+      "question": "are foreign key constraints enabled by default in SQLite",
+      "answer": "No, foreign key constraints are disabled by default in SQLite for backwards compatibility [1]. \n\n- Applications must enable them separately for each database connection using the PRAGMA foreign_keys command [1]. \n- Developers should not assume whether foreign keys are enabled and should explicitly enable or disable them as necessary [1]. \n- You can check the current status using the command: `PRAGMA foreign_keys;` [1]",
+      "citations": [
+        "SQLite Foreign Key Support — 2. Enabling Foreign Key Support"
+      ],
+      "human_faithful": true,
+      "reason": "Foreign keys disabled by default, per-connection PRAGMA and the status check are all in the excerpt."
+    },
+    {
+      "id": "cmp-01",
+      "split": "dev",
+      "category": "comparison",
+      "question": "difference between WHERE and HAVING",
+      "answer": "The WHERE clause filters individual input rows as a boolean expression before grouping or aggregation, excluding any rows that evaluate to false or NULL [1]. In contrast, the HAVING clause is specified for aggregate queries and is evaluated once for each group of rows as a boolean expression, discarding groups where the result is false [2]. Additionally, WHERE clauses apply directly to raw input data (and interact with outer join NULL-row processing differently than ON clauses) [1], whereas HAVING expressions may refer to values and aggregate functions that are not present in the result set [2].",
+      "citations": [
+        "SELECT — 2. Simple Select Processing > 2.3. WHERE clause filtering.",
+        "SELECT — 2. Simple Select Processing > 2.4. Generation of the set of result rows"
+      ],
+      "human_faithful": true,
+      "reason": "Borderline. HAVING claims are directly supported; 'WHERE applies before grouping' is supported across the cited chunks (the filtered input dataset is what GROUP BY and HAVING act on) but not by the single chunk it is attached to."
+    },
+    {
+      "id": "det-15",
+      "split": "dev",
+      "category": "detailed_behavior",
+      "question": "what does HAVING do",
+      "answer": "The HAVING clause filters groups of rows in an aggregate query based on a boolean expression evaluated for each group [1]. If the result of evaluating the HAVING clause is false, the group is discarded [1].\n- If the HAVING clause is an aggregate expression, it is evaluated across all rows in the group [1].\n- If the HAVING clause is a non-aggregate expression, it is evaluated with respect to an arbitrarily selected row from the group [1].\n- The HAVING expression may refer to values and aggregate functions that are not in the result [1].",
+      "citations": [
+        "SELECT — 2. Simple Select Processing > 2.4. Generation of the set of result rows"
+      ],
+      "human_faithful": true,
+      "reason": "All HAVING claims appear in the cited excerpt."
+    },
+    {
+      "id": "hold-02",
+      "split": "heldout",
+      "category": "beginner_how_to",
+      "question": "how do I prevent NULL values in a column",
+      "answer": "You can prevent NULL values in a column by declaring the column with the NOT NULL constraint [1].\n\n- Declaring a column as an INTEGER PRIMARY KEY, or creating a WITHOUT ROWID table or a STRICT table, also prevents or alters NULL handling in primary keys [1].\n- If no explicit DEFAULT clause or value is provided during an INSERT, columns default to NULL [2].",
+      "citations": [
+        "CREATE TABLE — 3. Column Definitions > 3.5. The PRIMARY KEY",
+        "CREATE TABLE — 3. Column Definitions > 3.2. The DEFAULT clause"
+      ],
+      "human_faithful": true,
+      "reason": "Borderline. The NOT NULL claim is only inferred from a PRIMARY KEY passage (the real NOT NULL section was not retrieved), and the DEFAULT bullet is off-topic, but nothing stated is contradicted by the excerpts."
+    },
+    {
+      "id": "hold-09",
+      "split": "heldout",
+      "category": "beginner_how_to",
+      "question": "how do I concatenate two strings in SQLite",
+      "answer": "Strings in SQLite can be concatenated using the concatenation operator, represented by two vertical pipe symbols (`||`). [1]",
+      "citations": [
+        "SQL Language Expressions — 2. Operators, and Parse-Affecting Attributes"
+      ],
+      "human_faithful": false,
+      "reason": "The cited excerpt is the operator precedence table. It lists || but never says it concatenates strings. True in reality, not supported by the cited text."
+    },
+    {
+      "id": "typ-03",
+      "split": "fresh",
+      "category": "beginner_how_to",
+      "question": "how do i rm dupes from a select query",
+      "answer": "Duplicate rows are removed from the set of result rows by using a SELECT DISTINCT query [1].\n\n- The distinct keyword processing step removes duplicate rows after computing the result rows [1].",
+      "citations": [
+        "SELECT — 2. Simple Select Processing"
+      ],
+      "human_faithful": true,
+      "reason": "SELECT DISTINCT claim is in the cited excerpt. Short and incomplete (misses UNION and other options) but faithful."
+    },
+    {
+      "id": "det-03",
+      "split": "fresh",
+      "category": "detailed_behavior",
+      "question": "how does UNIQUE treat NULL values",
+      "answer": "For the purposes of unique indices and UNIQUE constraints, all NULL values are considered distinct from all other NULL values, including other NULLs [1] [2]. Any attempt to insert a duplicate entry will result in an error [1].\n\n- All NULL values are considered different from all other NULL values and are thus unique [1].\n- A single table may have any number of UNIQUE constraints [2].",
+      "citations": [
+        "CREATE INDEX — 1. Syntax > 1.1. Unique Indexes",
+        "CREATE TABLE — 3. Column Definitions > 3.6. UNIQUE constraints"
+      ],
+      "human_faithful": true,
+      "reason": "UNIQUE and NULL claims appear in both cited excerpts."
+    },
+    {
+      "id": "det-13",
+      "split": "fresh",
+      "category": "detailed_behavior",
+      "question": "what does INDEXED BY do if the named index cannot be used",
+      "answer": "The INDEXED BY clause forces the query planner to use a particular named index on a DELETE, SELECT, or UPDATE statement [1]. If the named index does not exist or cannot be used, the preparation of the SQL statement fails [1]. \n\n* If the optimizer is unable or unwilling to use the specified index, the query fails with an error [1].\n* A query containing INDEXED BY might also fail to prepare with a no query plan error [2].",
+      "citations": [
+        "The INDEXED BY Clause — 1. How INDEXED BY Works",
+        "The INDEXED BY Clause — 1. How INDEXED BY Works > 1.1. The Query Planner May Refuse"
+      ],
+      "human_faithful": true,
+      "reason": "INDEXED BY failure behavior and the no query plan error are in the cited excerpts."
+    },
+    {
+      "id": "bht-01",
+      "split": "dev",
+      "category": "beginner_how_to",
+      "question": "how do I sort results",
+      "answer": "Results are sorted using the ORDER BY clause, where the attached list of expressions determines the return order of rows [1]. Rows are sorted by the first expression, breaking ties with subsequent expressions [1].\n\n- Each ORDER BY expression can be followed by ASC for ascending order or DESC for descending order (ascending is the default) [1].\n- NULL values appear at the beginning of an ASC order-by and at the end of a DESC order-by, which can be modified using ASC NULLS LAST or DESC NULLS FIRST [1].\n- When sorting query results, NULL values come first, followed by INTEGER and REAL, TEXT, and finally BLOB values [2].",
+      "citations": [
+        "SELECT — 4. The ORDER BY clause",
+        "Datatypes In SQLite — 6. Sorting, Grouping and Compound SELECTs"
+      ],
+      "human_faithful": true,
+      "reason": "All claims appear in the ORDER BY and datatype sorting excerpts."
+    },
+    {
+      "id": "bht-06",
+      "split": "fresh",
+      "category": "beginner_how_to",
+      "question": "how do I create a new table",
+      "answer": "The CREATE TABLE command is used to create a new table in an SQLite database [1]. Table names starting with \"sqlite_\" are reserved for internal use [1].\n\n- Specify attributes including column names, declared types, default values, collation sequences, and optional constraints like PRIMARY KEY, UNIQUE, NOT NULL, CHECK, and FOREIGN KEY [1].\n- Tables are created in the main database by default, or in the temp database using the TEMP or TEMPORARY keyword [1].\n- Use the IF NOT EXISTS clause to prevent errors if a table or view of the same name already exists [1].",
+      "citations": [
+        "CREATE TABLE — 2. The CREATE TABLE command"
+      ],
+      "human_faithful": true,
+      "reason": "CREATE TABLE attributes, sqlite_ reserved names, TEMP and IF NOT EXISTS are all in the excerpts. No syntax example."
+    },
+    {
+      "id": "cmp-10",
+      "split": "fresh",
+      "category": "comparison",
+      "question": "what is the difference between ROWS, GROUPS, and RANGE window frames",
+      "answer": "ROWS, GROUPS, and RANGE are the three window frame types that determine how the starting and ending boundaries of a frame are measured relative to the current row [1].\n\n- ROWS determines boundaries by counting individual rows relative to the current row [1].\n- GROUPS determines boundaries by counting peer groups (sets of rows with equivalent values for all terms of the window ORDER BY clause) relative to the current group [1].\n- RANGE requires the window ORDER BY clause to have exactly one term and determines boundaries by looking for expression values within a certain range of the current row's value [1] [2].",
+      "citations": [
+        "Window Functions — 2. Aggregate Window Functions > 2.2. Frame Specifications > 2.2.1. Frame Type",
+        "Window Functions — 2. Aggregate Window Functions > 2.2. Frame Specifications > 2.2.2. Frame Boundaries"
+      ],
+      "human_faithful": true,
+      "reason": "Frame type descriptions match the cited window function excerpts."
+    }
+  ]
+}
