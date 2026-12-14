@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "dialect": "sqlite",
-  "description": "Phase 2 retrieval and grounded Q&A benchmark with dev/fresh/heldout splits, key_facts, near-miss refusals, and typo/casual phrasings.",
+  "description": "Retrieval and Q&A benchmark with dev, fresh, and heldout splits, key facts, and near-miss cases.",
   "items": [
     {
       "id": "bht-01",

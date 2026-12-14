@@ -1,4 +1,4 @@
-# Phase 2 Retrieval-Only Evaluation Report
+# Baseline Retrieval Report
 
 ## 1. Retrieval Ablation Summary (All Items, 0 LLM Calls)
 

@@ -1,4 +1,4 @@
-"""Unit tests for Phase 2 evaluation harness (0 LLM calls required)."""
+"""Unit tests for the evaluation script (no LLM calls)."""
 
 from pathlib import Path
 import json

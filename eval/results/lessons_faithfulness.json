@@ -5,8 +5,8 @@
   "interrupted": false,
   "total_topics": 10,
   "judged_count": 10,
-  "faithful_count": 9,
-  "faithfulness_rate": 0.9,
+  "faithful_count": 10,
+  "faithfulness_rate": 1.0,
   "results": [
     {
       "topic_id": "select",
@@ -75,7 +75,7 @@
       "topic_id": "aggregates",
       "order": 4,
       "title": "Aggregates",
-      "word_count": 175,
+      "word_count": 205,
       "distinct_sections": 6,
       "citation_count": 6,
       "citation_labels": [
@@ -87,33 +87,31 @@
         "Built-in Aggregate Functions — 3. Descriptions of built-in aggregate functions > max(X)"
       ],
       "cached_lesson": false,
-      "faithful": false,
+      "faithful": true,
       "context_relevant": true,
-      "faithfulness_score": 0.83,
-      "flagged_sentences": [
-        "1. Aggregate functions compute summary values across groups of rows using built-in functions available by default in SQLite [1]. — The phrase 'compute summary values across groups of rows' is not explicitly stated in the text; the text only states that aggregate functions are 'available by default'."
-      ],
-      "reasoning": "Sentence 1 includes a descriptive claim about what aggregate functions do ('compute summary values across groups of rows') that is not present in the provided documentation [1].",
+      "faithfulness_score": 1.0,
+      "flagged_sentences": [],
+      "reasoning": "All claims are directly supported by the provided documentation excerpts [1-6].",
       "error": false
     },
     {
       "topic_id": "group-by-having",
       "order": 5,
       "title": "GROUP BY and HAVING",
-      "word_count": 211,
+      "word_count": 167,
       "distinct_sections": 3,
       "citation_count": 3,
       "citation_labels": [
-        "SELECT — 2. Simple Select Processing",
+        "SELECT — 2. Simple Select Processing > 2.4. Generation of the set of result rows",
         "Datatypes In SQLite — 6. Sorting, Grouping and Compound SELECTs",
-        "SELECT — 2. Simple Select Processing > 2.4. Generation of the set of result rows"
+        "SQL Language Expressions — 14. Boolean Expressions"
       ],
       "cached_lesson": false,
       "faithful": true,
       "context_relevant": true,
       "faithfulness_score": 1.0,
       "flagged_sentences": [],
-      "reasoning": "All sentences are directly supported by the provided documentation excerpts [1], [2], and [3].",
+      "reasoning": "All claims are directly supported by the provided documentation excerpts [1], [2], and [3].",
       "error": false
     },
     {
@@ -139,23 +137,22 @@
     {
       "topic_id": "subqueries",
       "order": 7,
-      "title": "Subqueries",
-      "word_count": 168,
-      "distinct_sections": 5,
-      "citation_count": 5,
+      "title": "Subqueries and CTEs",
+      "word_count": 187,
+      "distinct_sections": 4,
+      "citation_count": 4,
       "citation_labels": [
         "SQL Language Expressions — 11. Subquery Expressions",
         "SQL Language Expressions — 8. The IN and NOT IN operators",
         "SQL Language Expressions — 10. The EXISTS operator",
-        "The WITH Clause — 1. Overview",
-        "The WITH Clause — 2. Ordinary Common Table Expressions"
+        "The WITH Clause — 1. Overview"
       ],
       "cached_lesson": false,
       "faithful": true,
       "context_relevant": true,
       "faithfulness_score": 1.0,
       "flagged_sentences": [],
-      "reasoning": "All sentences are directly supported by the provided documentation chunks [1], [2], [3], [4], and [5].",
+      "reasoning": "All sentences are directly supported by the provided documentation excerpts [1], [2], [3], and [4].",
       "error": false
     },
     {
@@ -183,14 +180,14 @@
       "topic_id": "indexes",
       "order": 9,
       "title": "Indexes",
-      "word_count": 189,
+      "word_count": 186,
       "distinct_sections": 5,
       "citation_count": 5,
       "citation_labels": [
+        "Query Planning — 1. Searching > 1.3. Lookup By Index",
         "CREATE INDEX — 1. Syntax",
         "CREATE INDEX — 1. Syntax > 1.1. Unique Indexes",
         "DROP INDEX",
-        "Query Planning — 1. Searching > 1.1. Tables Without Indices",
         "Query Planning — 1. Searching > 1.7. Covering Indexes"
       ],
       "cached_lesson": false,
@@ -198,20 +195,20 @@
       "context_relevant": true,
       "faithfulness_score": 1.0,
       "flagged_sentences": [],
-      "reasoning": "All claims are directly supported by the provided documentation excerpts [1], [2], [3], [4], and [5].",
+      "reasoning": "All sentences are directly supported by the provided documentation excerpts [1], [2], [3], [4], and [5].",
       "error": false
     },
     {
       "topic_id": "transactions",
       "order": 10,
       "title": "Transactions",
-      "word_count": 183,
+      "word_count": 168,
       "distinct_sections": 4,
       "citation_count": 4,
       "citation_labels": [
         "Transaction — 2. Transactions",
         "Transaction — 2. Transactions > 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions",
-        "Transaction — 2. Transactions > 2.3. Implicit versus explicit transactions",
+        "Savepoints — 3. Transaction Nesting Rules",
         "Savepoints — 2. Savepoints"
       ],
       "cached_lesson": false,
@@ -219,7 +216,7 @@
       "context_relevant": true,
       "faithfulness_score": 1.0,
       "flagged_sentences": [],
-      "reasoning": "All sentences are directly supported by the provided documentation chunks [1], [2], [3], and [4].",
+      "reasoning": "All sentences are directly supported by the provided documentation excerpts.",
       "error": false
     }
   ]

@@ -1,4 +1,4 @@
-# Phase 2 End-to-End Evaluation Report
+# Baseline Evaluation Report
 
 - Judge configuration: Separate judge model 'gemini-3.1-flash-lite' vs generator 'gemini-3.5-flash-lite' (`temperature=0.0`)
 - Completed items: `92` / `92`

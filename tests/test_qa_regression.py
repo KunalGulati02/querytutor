@@ -220,13 +220,14 @@ def _answer_with_rate_limit_retry(question: str):
     retriever = HybridRetriever(settings)
     llm = create_llm_service(settings)
     chunks = retriever.retrieve(question, dialect="sqlite", top_k=settings.retrieval_top_k, mode="hybrid")
-    for attempt in range(2):
+    for attempt in range(3):
         try:
             time.sleep(4.2)  # Respect 15 RPM free-tier limit across parametrized live tests.
             return answer_question(question, chunks, llm)
         except LLMProviderError as exc:
-            if "429" in str(exc) and attempt == 0:
-                time.sleep(50.0)
+            msg = str(exc)
+            if ("429" in msg or "503" in msg) and attempt < 2:
+                time.sleep(50.0 if "429" in msg else 20.0 * (attempt + 1))
                 continue
             raise
 

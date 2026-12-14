@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import pickle
 import re
+import time
 from fastapi.testclient import TestClient
 import pytest
 
@@ -11,13 +12,17 @@ from backend.config import Settings, get_settings
 from backend.curriculum.lesson_service import (
     FORBIDDEN_READER_RE,
     LESSON_GENERATION_ERROR_MESSAGE,
+    LOWERCASE_SQL_KEYWORDS_RE,
     MAX_LESSON_WORDS,
     MIN_LESSON_SECTIONS,
     MIN_LESSON_WORDS,
+    PROCESSING_OPENER_RE,
+    _extract_first_sentence,
+    _strip_code_and_backticks,
     generate_or_get_lesson,
 )
 from backend.curriculum.loader import load_curriculum, load_chunks_for_topic
-from backend.llm import MockLLMService, create_llm_service
+from backend.llm import LLMProviderError, MockLLMService, create_llm_service
 from backend.main import create_app
 from backend.rag.qa import NOT_COVERED_MESSAGE, QAGenerationError
 
@@ -39,6 +44,7 @@ def test_curriculum_order_and_valid_prerequisites() -> None:
     topics = load_curriculum()
     assert [t.id for t in topics] == EXPECTED_ORDER
     assert [t.order for t in topics] == list(range(1, 11))
+    assert topics[6].title == "Subqueries and CTEs"
 
     order_by_id = {t.id: t.order for t in topics}
     for topic in topics:
@@ -190,7 +196,7 @@ def test_lesson_validation_retries_once_with_shortfall_and_fails_cleanly(tmp_pat
         if len(prompts_seen) == 1:
             return json.dumps(
                 {
-                    "answer": "1. A beginner uses SELECT to query data [1].\n2. Add WHERE to filter [2].",
+                    "answer": "1. Generating results involves FROM clause processing [1].\n2. A beginner uses group by and null values [2].",
                     "used_indices": [1, 2],
                 }
             )
@@ -208,6 +214,8 @@ def test_lesson_validation_retries_once_with_shortfall_and_fails_cleanly(tmp_pat
     assert "below the 150-250 word requirement" in prompts_seen[1]
     assert "fewer than the required 3 distinct section(s)" in prompts_seen[1]
     assert "forbidden reader reference" in prompts_seen[1]
+    assert "internal processing stage/rule" in prompts_seen[1]
+    assert "must be UPPERCASE in prose" in prompts_seen[1]
     assert res.cached is False
 
     # Case 2: Retry still violates constraints -> raises QAGenerationError and never caches.
@@ -248,6 +256,15 @@ def test_cached_lessons_have_no_beginner_and_meet_depth_and_sections() -> None:
         assert not FORBIDDEN_READER_RE.search(content), (
             f"Cached lesson '{tid}' contains forbidden reader reference"
         )
+        opener = _extract_first_sentence(content)
+        assert not PROCESSING_OPENER_RE.search(opener), (
+            f"Cached lesson '{tid}' Step 1 opener mentions processing stages/rules: {opener!r}"
+        )
+        prose = _strip_code_and_backticks(content)
+        kw_match = LOWERCASE_SQL_KEYWORDS_RE.search(prose)
+        assert not kw_match, (
+            f"Cached lesson '{tid}' has lowercase SQL keyword {kw_match.group(0)!r} in prose"
+        )
         wc = len(content.split())
         assert MIN_LESSON_WORDS <= wc <= MAX_LESSON_WORDS, (
             f"Cached lesson '{tid}' word count {wc} outside {MIN_LESSON_WORDS}-{MAX_LESSON_WORDS}"
@@ -271,9 +288,22 @@ def test_live_all_curriculum_topics_load_grounded_lessons() -> None:
     topics = load_curriculum()
     llm = create_llm_service(settings)
     for topic in topics:
-        res = generate_or_get_lesson(topic, settings, llm, variant="standard")
-        assert res.content
+        res = None
+        for attempt in range(2):
+            try:
+                res = generate_or_get_lesson(topic, settings, llm, variant="standard")
+                break
+            except LLMProviderError as exc:
+                if "429" in str(exc) and attempt == 0:
+                    time.sleep(50.0)
+                    continue
+                raise
+        assert res is not None and res.content
+        if not res.cached:
+            time.sleep(4.2)
         assert not FORBIDDEN_READER_RE.search(res.content)
+        assert not PROCESSING_OPENER_RE.search(_extract_first_sentence(res.content))
+        assert not LOWERCASE_SQL_KEYWORDS_RE.search(_strip_code_and_backticks(res.content))
         assert MIN_LESSON_WORDS <= len(res.content.split()) <= MAX_LESSON_WORDS
         assert len({(c.page_title, c.heading_path) for c in res.citations}) >= MIN_LESSON_SECTIONS
         assert "not covered" not in res.content.lower()

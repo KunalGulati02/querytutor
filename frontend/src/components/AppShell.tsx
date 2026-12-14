@@ -23,14 +23,14 @@ export interface CurriculumTopicItem {
   starterPrompt: string;
 }
 
-export const PHASE1_TOPICS: CurriculumTopicItem[] = [
+export const DEFAULT_TOPICS: CurriculumTopicItem[] = [
   { id: "select", label: "1. SELECT", starterPrompt: "How does SELECT work in SQLite?" },
   { id: "where", label: "2. WHERE", starterPrompt: "How does the WHERE clause filter rows in SELECT?" },
   { id: "order-limit", label: "3. ORDER BY & LIMIT", starterPrompt: "How do ORDER BY and LIMIT work in SQLite?" },
   { id: "aggregates", label: "4. Aggregates", starterPrompt: "What built-in aggregate functions does SQLite provide?" },
   { id: "group-by-having", label: "5. GROUP BY & HAVING", starterPrompt: "How do GROUP BY and HAVING differ in SELECT?" },
   { id: "joins", label: "6. JOINs", starterPrompt: "How do INNER JOIN and LEFT JOIN work in SQLite?" },
-  { id: "subqueries", label: "7. Subqueries", starterPrompt: "What is a CTE and how does WITH work?" },
+  { id: "subqueries", label: "7. Subqueries and CTEs", starterPrompt: "What is a CTE and how does WITH work?" },
   { id: "dml", label: "8. INSERT UPDATE DELETE", starterPrompt: "How does INSERT, UPDATE, and DELETE work in SQLite?" },
   { id: "indexes", label: "9. Indexes", starterPrompt: "What are indexes and how does CREATE INDEX work?" },
   { id: "transactions", label: "10. Transactions", starterPrompt: "How do I roll back a transaction in SQLite?" },
@@ -70,14 +70,14 @@ export function AppShell({
   const sidebarTopics: CurriculumTopicItem[] =
     topics.length > 0
       ? topics.map((t) => {
-        const match = PHASE1_TOPICS.find((p) => p.id === t.id);
+        const match = DEFAULT_TOPICS.find((p) => p.id === t.id);
         return {
           id: t.id,
           label: `${t.order}. ${t.title}`,
           starterPrompt: match?.starterPrompt ?? `How does ${t.title} work in SQLite?`,
         };
       })
-      : PHASE1_TOPICS;
+      : DEFAULT_TOPICS;
 
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between bg-surface-low border-r border-border">

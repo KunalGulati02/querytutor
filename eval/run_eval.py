@@ -1,4 +1,4 @@
-"""Phase 2 evaluation harness for QueryTutor retrieval and grounded Q&A.
+"""Evaluation script for retrieval and grounded Q&A.
 
 Supports:
 - Retrieval-only ablations (0 LLM calls): vector, BM25, hybrid (no boosts),
@@ -358,7 +358,7 @@ class RateLimitPacer:
         self._last_call = time.monotonic()
 
     def call_with_backoff(self, fn):
-        for attempt in range(2):
+        for attempt in range(4):
             self.wait_slot()
             try:
                 out = fn()
@@ -377,9 +377,9 @@ class RateLimitPacer:
                             f"Stopped after {self._consecutive_429} consecutive 429 responses "
                             "(cache preserved for resumable continuation)."
                         ) from exc
-                    if attempt == 0:
+                    if attempt < 3:
                         delay_match = re.search(r"retry in (\d+(?:\.\d+)?)s", msg, re.IGNORECASE)
-                        wait_sec = float(delay_match.group(1)) + 3.0 if delay_match else (5.0 if "503" not in msg and "429" not in msg else (20.0 if "503" in msg else 55.0))
+                        wait_sec = float(delay_match.group(1)) + 3.0 if delay_match else (5.0 if "503" not in msg and "429" not in msg else (15.0 * (attempt + 1) if "503" in msg else 55.0))
                         print(f"  [rate-limit/transient] Backing off {wait_sec:.1f}s...")
                         time.sleep(wait_sec)
                         continue

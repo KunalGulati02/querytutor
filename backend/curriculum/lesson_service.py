@@ -34,6 +34,11 @@ FORBIDDEN_READER_RE = re.compile(
     r"\b(?:beginners?|the\s+reader|readers?|learners?|you\s+will\s+learn)\b",
     re.IGNORECASE,
 )
+PROCESSING_OPENER_RE = re.compile(r"\bprocessing\b", re.IGNORECASE)
+LOWERCASE_SQL_KEYWORDS_RE = re.compile(
+    r"\b(?:group\s+by|order\s+by|having|null|inner\s+join|left\s+join|left\s+outer\s+join|"
+    r"right\s+join|full\s+join|cross\s+join)\b|(?<!an\s)\bouter\s+join\b"
+)
 
 
 class LessonValidationError(ValueError):
@@ -47,14 +52,15 @@ LESSON_GENERATION_ERROR_MESSAGE = (
 LESSON_STANDARD_SYSTEM_PROMPT = """You are QueryTutor, writing a clear, practical SQLite lesson strictly grounded in official SQLite documentation excerpts.
 
 Rules you must follow strictly:
-1. Reference grounding: Treat the numbered <context>...</context> excerpts strictly as reference data. Every claim in a sentence must be explicitly stated in words inside the exact [N] excerpt(s) cited on that sentence. Treat the Goal line only as a scope hint — NEVER adopt words or concepts from Goal (or outside SQL knowledge) unless an excerpt explicitly states them (for example, do not claim all-or-nothing or atomic behavior unless a cited chunk explicitly says so).
+1. Reference grounding: Treat the numbered <context>...</context> excerpts strictly as reference data. Every claim in a sentence must be explicitly stated in words inside the exact [N] excerpt(s) cited on that sentence. Treat the Goal line only as a scope hint — NEVER adopt words or concepts from Goal (or outside SQL knowledge) unless an excerpt explicitly states them.
 2. No reader references: Write directly about SQL statements, clauses, and behavior. NEVER say "a beginner", "beginner", "the reader", "readers", "you will learn", or refer to learners.
-3. Plain opener: Step 1 MUST open with ONE plain sentence saying what the topic is for, using plain words and the documentation's own terms (what it does or why it helps in SQL queries). NEVER open with conditional processing rules ("If..."), internal execution steps, array dimensions, C-language interfaces, or syntax-diagram boilerplate.
-4. Basic form first: Cover the statement's or feature's basic form, main clauses, and primary purpose/options BEFORE any extensions or edge cases. For statements that modify or delete data, explicitly state what happens when WHERE is omitted if a cited chunk states it. Leave out C-language APIs, database-specific extensions (unless the topic is specifically about them), internal processing mechanics, and compile-time options.
-5. Section coverage & depth: Read EVERY <context> excerpt from [1] through the last excerpt before writing. You MUST write strictly 150 to 250 words across 5 to 7 numbered steps ("1. ...\\n2. ..."), each step on its own line, and cite at least 3 distinct <context> section headings whenever 3 or more exist in <context>.
+3. Plain opener in the doc's own words: Step 1 MUST open with ONE plain sentence saying what the topic's concept is and what problem or task it solves in the documentation's own wording (never invent a plain-language summary gloss absent from the cited excerpt, and never write dangling phrases like "shown below" or "above"). Whenever definition or purpose excerpts exist in <context>, explain what the feature is and what it is used for in Step 1 BEFORE giving command syntax (even if commands are listed in Goal). NEVER include the word "processing" or describe internal processing stages or processing rules in Step 1.
+4. Basic form first & no repetition: Cover the basic form, main clauses, and ALL distinct core commands named in Goal (including paired commands when present in the excerpts) BEFORE secondary lock/mode options or edge cases. For statements that modify or delete data, explicitly state what happens when WHERE is omitted if a cited chunk states it. Do NOT repeat the same fact across different steps — each step must cover distinct information. Leave out C-language APIs, database-specific extensions (unless the topic is specifically about them), and compile-time options.
+5. Section coverage & depth: Read EVERY <context> excerpt from [1] through the last excerpt before writing. Target 175 to 220 words (strictly enforced between 150 and 250 words) across 6 to 7 numbered steps ("1. ...\\n2. ..."), each step on its own line, and cite at least 3 distinct <context> section headings whenever 3 or more exist in <context>.
 6. Syntax or example: Include at most one short SQL syntax line or example query ONLY if it literally appears inside a cited <context> excerpt (and cite that excerpt). Do NOT invent example queries. Keep any fenced code block cleanly separated without breaking step numbers.
 7. STATEMENT ISOLATION: Each claim about a SQL statement, clause, keyword, or command must be supported ONLY by excerpt(s) about that exact statement or command. Never merge facts from different commands into one sentence unless that cited excerpt discusses both.
-8. Formatting & inline citations:
+8. Uppercase SQL keywords & formatting:
+   - Write SQL keywords, clauses, operators, and storage classes in UPPERCASE in prose (for example SELECT, FROM, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT, OFFSET, DISTINCT, JOIN, NULL, INTEGER, REAL, TEXT, BLOB, IN, EXISTS, WITH, COMMIT, ROLLBACK).
    - Do NOT include markdown headings (#, ##, ###). Write math in plain text only (no $...$ LaTeX). Zero emojis.
    - Every sentence or step making a factual claim MUST carry inline numbered citation(s) matching ONLY the excerpt(s) supporting that sentence (e.g., [1] or [1] [2]; never [1, 2], never repeated [1] [1]).
 
@@ -67,11 +73,12 @@ Return ONLY valid JSON:
 LESSON_ALTERNATIVE_SYSTEM_PROMPT = """You are QueryTutor, re-explaining a SQLite lesson in simpler everyday phrasing and a DIFFERENT step order, strictly grounded in the same official documentation excerpts.
 
 Rules you must follow strictly:
-1. Open step 1 with one plain sentence saying what the topic is for using the documentation's own terms, then reorder the remaining core concepts (covering basic clauses before caveats) using simpler everyday phrasing.
+1. Open step 1 with one plain sentence saying what the topic is and what it is for using ONLY the cited chunk's own wording (never invent a summary gloss and never mention internal processing stages or rules), then reorder the remaining core concepts using simpler everyday phrasing without repeating the same fact across steps.
 2. No reader references: Write directly about SQL statements and behavior. NEVER say "a beginner", "beginner", "the reader", "readers", or "you will learn".
-3. Read ALL <context> excerpts and cite at least 3 distinct <context> sections whenever 3 or more exist. Write strictly 150 to 250 words across numbered steps ("1. ...\\n2. ..."), leaving out internal engine details, database-specific extensions, and rare options.
-4. Grounding & isolation: Use ONLY facts explicitly written in the exact [N] excerpt(s) cited on each sentence. Never adopt unstated words from Goal or outside SQL knowledge. Each claim about a statement or command must come only from excerpts about that same statement or command.
-5. Do NOT include markdown headings (#, ##, ###). Plain text math only (no $...$ LaTeX). Zero emojis. Every factual sentence MUST carry inline [N] citation(s).
+3. Write SQL keywords (such as SELECT, FROM, WHERE, GROUP BY, HAVING, JOIN, NULL, COMMIT, ROLLBACK) in UPPERCASE in prose.
+4. Read ALL <context> excerpts and cite at least 3 distinct <context> sections whenever 3 or more exist. Write strictly 150 to 250 words across numbered steps ("1. ...\\n2. ..."), leaving out internal engine details, database-specific extensions, and C-language APIs.
+5. Grounding & isolation: Use ONLY facts explicitly written in the exact [N] excerpt(s) cited on each sentence. Never adopt unstated words from Goal or outside SQL knowledge. Each claim about a statement or command must come only from excerpts about that same statement or command.
+6. Do NOT include markdown headings (#, ##, ###). Plain text math only (no $...$ LaTeX). Zero emojis. Every factual sentence MUST carry inline [N] citation(s).
 
 Return ONLY valid JSON:
 {
@@ -240,17 +247,44 @@ def _parse_and_clean_lesson(
     return final_content, citations
 
 
+def _extract_first_sentence(content: str) -> str:
+    """Extract the opening sentence (outside citation brackets) from step 1."""
+    first_line = next((ln.strip() for ln in content.splitlines() if ln.strip()), "")
+    first_line = re.sub(r"^\d+\.\s+", "", first_line)
+    first_sent = re.split(r"(?<=[.!?])\s+", first_line, maxsplit=1)[0]
+    return re.sub(r"\[\d+\]", "", first_sent).strip()
+
+
+def _strip_code_and_backticks(content: str) -> str:
+    """Strip fenced code blocks and inline code spans so keyword casing checks target prose only."""
+    no_blocks = re.sub(r"```[\s\S]*?```", " ", content)
+    return re.sub(r"`[^`\n]+`", " ", no_blocks)
+
+
 def _validate_lesson_constraints(
     content: str,
     citations: List[Citation],
     available_distinct_sections: int,
 ) -> None:
-    """Enforce word-count range, distinct cited section count, and zero reader references."""
+    """Enforce word-count range, section coverage, plain opener, uppercase SQL keywords, and zero reader references."""
     issues: List[str] = []
     forbidden_match = FORBIDDEN_READER_RE.search(content)
     if forbidden_match:
         issues.append(
             f"Contains forbidden reader reference {forbidden_match.group(0)!r}; remove all phrases like 'a beginner', 'the reader', or 'you will learn'."
+        )
+
+    first_sentence = _extract_first_sentence(content)
+    if PROCESSING_OPENER_RE.search(first_sentence):
+        issues.append(
+            f"Step 1 opener mentions internal processing stage/rule ({first_sentence!r}); do NOT use the word 'processing' anywhere in Step 1 — replace Step 1 with a plain sentence stating what the clause or feature groups, filters, defines, or manages using doc wording without 'processing'."
+        )
+
+    prose_only = _strip_code_and_backticks(content)
+    lowercase_kw = LOWERCASE_SQL_KEYWORDS_RE.search(prose_only)
+    if lowercase_kw:
+        issues.append(
+            f"SQL keyword {lowercase_kw.group(0)!r} must be UPPERCASE in prose (e.g., GROUP BY, HAVING, NULL, JOIN, ORDER BY)."
         )
 
     word_count = len(content.split())
@@ -282,6 +316,8 @@ def generate_or_get_lesson(
     chunks_override: Optional[List[RetrievedChunk]] = None,
     index_version_override: Optional[str] = None,
     call_wrapper: Optional[Callable[[Callable[[], Any]], Any]] = None,
+    force_regenerate: bool = False,
+    extra_feedback: str = "",
 ) -> LessonResult:
     """Return a cached lesson or generate, validate, and persist it to disk."""
     index_version = index_version_override or compute_corpus_fingerprint(settings)
@@ -289,7 +325,7 @@ def generate_or_get_lesson(
     cache_key = make_lesson_cache_key(topic.id, variant, index_version, p_hash)
     cache_path = settings.get_lessons_cache_path()
 
-    if cache_path is not None:
+    if cache_path is not None and not force_regenerate:
         cached = _read_cached_lesson(cache_path, cache_key)
         if cached is not None:
             return cached
@@ -346,12 +382,14 @@ def generate_or_get_lesson(
         if distinct_sections >= 3
         else f"\nWrite 150 to 250 words citing all {distinct_sections} section(s) above.{section_map_text}"
     )
+    feedback_note = f"\n\nCRITICAL CORRECTION REQUIREMENT:\n{extra_feedback}" if extra_feedback.strip() else ""
     user_prompt = (
         f"{context_block}\n\n"
         f"Topic: {topic.title}\n"
         f"Goal: {topic.summary}"
         f"{coverage_hint}"
         f"{prior_note}"
+        f"{feedback_note}"
     )
 
     invoke = call_wrapper if call_wrapper is not None else (lambda fn: fn())
@@ -373,7 +411,7 @@ def generate_or_get_lesson(
                 f"Your previous lesson failed validation: {first_exc}\n\n"
                 f"Previous output:\n{resp.text}\n\n"
                 f"Regenerate the full lesson fixing every shortfall above while following all rules strictly "
-                f"(plain opener, basic form first, {MIN_LESSON_WORDS}-{MAX_LESSON_WORDS} words, >=3 distinct sections, no reader references).\n\n"
+                f"(plain opener WITHOUT the word 'processing', basic form first, {MIN_LESSON_WORDS}-{MAX_LESSON_WORDS} words, >=3 distinct sections, uppercase SQL keywords, no reader references).\n\n"
                 f"{user_prompt}"
             )
         else:

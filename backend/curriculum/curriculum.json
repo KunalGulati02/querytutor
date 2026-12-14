@@ -147,11 +147,6 @@
         {
           "page_slug": "lang_select",
           "page_title": "SELECT",
-          "heading_path": "2. Simple Select Processing"
-        },
-        {
-          "page_slug": "lang_select",
-          "page_title": "SELECT",
           "heading_path": "2. Simple Select Processing > 2.4. Generation of the set of result rows"
         },
         {
@@ -160,9 +155,9 @@
           "heading_path": "6. Sorting, Grouping and Compound SELECTs"
         },
         {
-          "page_slug": "lang_select",
-          "page_title": "SELECT",
-          "heading_path": "2. Simple Select Processing > 2.3. WHERE clause filtering."
+          "page_slug": "lang_expr",
+          "page_title": "SQL Language Expressions",
+          "heading_path": "14. Boolean Expressions"
         }
       ]
     },
@@ -195,7 +190,7 @@
     {
       "id": "subqueries",
       "order": 7,
-      "title": "Subqueries",
+      "title": "Subqueries and CTEs",
       "summary": "Nest SELECT queries in expressions with IN and EXISTS, and factor reusable query steps using WITH CTEs.",
       "prerequisites": [
         "joins"
@@ -316,9 +311,14 @@
           "heading_path": "2. Transactions"
         },
         {
+          "page_slug": "lang_savepoint",
+          "page_title": "Savepoints",
+          "heading_path": "3. Transaction Nesting Rules"
+        },
+        {
           "page_slug": "lang_transaction",
           "page_title": "Transaction",
-          "heading_path": "2. Transactions > 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions"
+          "heading_path": "3. Response To Errors Within A Transaction"
         },
         {
           "page_slug": "lang_transaction",
@@ -329,6 +329,11 @@
           "page_slug": "lang_savepoint",
           "page_title": "Savepoints",
           "heading_path": "2. Savepoints"
+        },
+        {
+          "page_slug": "lang_transaction",
+          "page_title": "Transaction",
+          "heading_path": "2. Transactions > 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions"
         }
       ]
     }
