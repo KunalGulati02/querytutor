@@ -1,0 +1,961 @@
+[
+  {
+    "id": "ex-01",
+    "topic": "select",
+    "difficulty": "easy",
+    "prompt": "Return full_name, major, and gpa for every row in students.",
+    "dataset_id": "school",
+    "allow_mutation": false,
+    "ordered": false,
+    "check_column_aliases": false,
+    "reference_solution": "SELECT full_name, major, gpa FROM students;",
+    "alternate_solutions": [
+      "SELECT s.full_name, s.major, s.gpa FROM students AS s;"
+    ],
+    "wrong_solutions": [
+      "SELECT full_name, major FROM students;",
+      "SELECT major, full_name, gpa FROM students;"
+    ],
+    "hints": [
+      {
+        "text": "List only the requested columns after SELECT instead of using *.",
+        "reveals_solution": false
+      },
+      {
+        "text": "Read the columns from the students table without any WHERE filter.",
+        "reveals_solution": false
+      },
+      {
+        "text": "SELECT full_name, major, gpa FROM students;",
+        "reveals_solution": true
+      }
+    ],
+    "explanation": "The SELECT statement is used to query the database and does not make any changes to it. Its result is zero or more rows of data where each row has a fixed number of columns.",
+    "source": {
+      "page_slug": "lang_select",
+      "page_title": "SELECT",
+      "heading_path": "1. Overview"
+    }
+  },
+  {
+    "id": "ex-02",
+    "topic": "select",
+    "difficulty": "easy",
+    "prompt": "Return each distinct title from the films table without duplicate titles.",
+    "dataset_id": "film",
+    "allow_mutation": false,
+    "ordered": false,
+    "check_column_aliases": false,
+    "reference_solution": "SELECT DISTINCT title FROM films;",
+    "alternate_solutions": [
+      "SELECT title FROM films GROUP BY title;"
+    ],
+    "wrong_solutions": [
+      "SELECT title FROM films;",
+      "SELECT DISTINCT genre FROM films;"
+    ],
+    "hints": [
+      {
+        "text": "Two films can share the same title, so a plain SELECT keeps duplicate rows.",
+        "reveals_solution": false
+      },
+      {
+        "text": "Add the DISTINCT keyword immediately after SELECT to remove duplicate rows.",
+        "reveals_solution": false
+      },
+      {
+        "text": "SELECT DISTINCT title FROM films;",
+        "reveals_solution": true
+      }
+    ],
+    "explanation": "If a simple SELECT specifies DISTINCT, duplicate rows are removed from the set of result rows before it is returned. If neither ALL nor DISTINCT is present, the behavior is as if ALL were specified.",
+    "source": {
+      "page_slug": "lang_select",
+      "page_title": "SELECT",
+      "heading_path": "2. Simple Select Processing > 2.6. Removal of duplicate rows (DISTINCT processing)"
+    }
+  },
+  {
+    "id": "ex-03",
+    "topic": "where",
+    "difficulty": "easy",
+    "prompt": "Return name and price_cents for all products in the 'Hardware' category with price_cents strictly greater than 5000.",
+    "dataset_id": "shop",
+    "allow_mutation": false,
+    "ordered": false,
+    "check_column_aliases": false,
+    "reference_solution": "SELECT name, price_cents FROM products WHERE category = 'Hardware' AND price_cents > 5000;",
+    "alternate_solutions": [
+      "SELECT p.name, p.price_cents FROM products AS p WHERE p.price_cents >= 5001 AND p.category = 'Hardware';"
+    ],
+    "wrong_solutions": [
+      "SELECT name, price_cents FROM products WHERE category = 'Hardware';",
+      "SELECT name, price_cents FROM products WHERE category = 'Hardware' OR price_cents > 5000;"
+    ],
+    "hints": [
+      {
+        "text": "Filter the products table with a WHERE clause containing two conditions.",
+        "reveals_solution": false
+      },
+      {
+        "text": "Combine the category equality check and the price comparison with AND.",
+        "reveals_solution": false
+      },
+      {
+        "text": "SELECT name, price_cents FROM products WHERE category = 'Hardware' AND price_cents > 5000;",
+        "reveals_solution": true
+      }
+    ],
+    "explanation": "When a WHERE clause is specified, its expression is evaluated for each row of input data as a boolean expression. Only rows where the WHERE expression evaluates to true are kept, while rows where it evaluates to false or NULL are excluded.",
+    "source": {
+      "page_slug": "lang_select",
+      "page_title": "SELECT",
+      "heading_path": "2. Simple Select Processing > 2.3. WHERE clause filtering."
+    }
+  },
+  {
+    "id": "ex-04",
+    "topic": "where",
+    "difficulty": "medium",
+    "prompt": "Return id and full_name for all students whose email is NULL.",
+    "dataset_id": "school",
+    "allow_mutation": false,
+    "ordered": false,
+    "check_column_aliases": false,
+    "reference_solution": "SELECT id, full_name FROM students WHERE email IS NULL;",
+    "alternate_solutions": [
+      "SELECT id, full_name FROM students WHERE NOT (email IS NOT NULL);"
+    ],
+    "wrong_solutions": [
+      "SELECT id, full_name FROM students WHERE email = NULL;",
+      "SELECT id, full_name FROM students WHERE email IS NOT NULL;"
+    ],
+    "hints": [
+      {
+        "text": "Comparing against NULL with = does not match NULL rows.",
+        "reveals_solution": false
+      },
+      {
+        "text": "Use the IS operator instead of = when checking whether email is NULL.",
+        "reveals_solution": false
+      },
+      {
+        "text": "SELECT id, full_name FROM students WHERE email IS NULL;",
+        "reveals_solution": true
+      }
+    ],
+    "explanation": "The IS and IS NOT operators work like = and != except when one or both operands are NULL. When both operands are NULL, IS evaluates to 1 (true), whereas an IS or IS NOT expression never evaluates to NULL.",
+    "source": {
+      "page_slug": "lang_expr",
+      "page_title": "SQL Language Expressions",
+      "heading_path": "2. Operators, and Parse-Affecting Attributes"
+    }
+  },
+  {
+    "id": "ex-05",
+    "topic": "where",
+    "difficulty": "medium",
+    "prompt": "Return title and release_year for all films released from 2019 through 2022 inclusive whose genre is either 'Drama' or 'Sci-Fi'.",
+    "dataset_id": "film",
+    "allow_mutation": false,
+    "ordered": false,
+    "check_column_aliases": false,
+    "reference_solution": "SELECT title, release_year FROM films WHERE release_year BETWEEN 2019 AND 2022 AND genre IN ('Drama', 'Sci-Fi');",
+    "alternate_solutions": [
+      "SELECT title, release_year FROM films WHERE release_year >= 2019 AND release_year <= 2022 AND (genre = 'Drama' OR genre = 'Sci-Fi');"
+    ],
+    "wrong_solutions": [
+      "SELECT title, release_year FROM films WHERE release_year > 2019 AND release_year < 2022 AND genre IN ('Drama', 'Sci-Fi');",
+      "SELECT title, release_year FROM films WHERE release_year BETWEEN 2019 AND 2022;"
+    ],
+    "hints": [
+      {
+        "text": "Check both the release_year range and the allowed genre values.",
+        "reveals_solution": false
+      },
+      {
+        "text": "BETWEEN is inclusive of both endpoints, and IN matches any item in a list.",
+        "reveals_solution": false
+      },
+      {
+        "text": "SELECT title, release_year FROM films WHERE release_year BETWEEN 2019 AND 2022 AND genre IN ('Drama', 'Sci-Fi');",
+        "reveals_solution": true
+      }
+    ],
+    "explanation": "The BETWEEN operator is logically equivalent to checking >= and <= comparisons with both endpoints included. With BETWEEN, the tested expression is evaluated only once.",
+    "source": {
+      "page_slug": "lang_expr",
+      "page_title": "SQL Language Expressions",
+      "heading_path": "6. The BETWEEN operator"
+    }
+  },
+  {
+    "id": "ex-06",
+    "topic": "order-limit",
+    "difficulty": "easy",
+    "prompt": "Return name and price_cents for the 3 most expensive products, ordered from highest price_cents to lowest, breaking ties by name ascending.",
+    "dataset_id": "shop",
+    "allow_mutation": false,
+    "ordered": true,
+    "check_column_aliases": false,
+    "reference_solution": "SELECT name, price_cents FROM products ORDER BY price_cents DESC, name ASC LIMIT 3;",
+    "alternate_solutions": [
+      "SELECT name, price_cents FROM products ORDER BY price_cents DESC, name LIMIT 3 OFFSET 0;"
+    ],
+    "wrong_solutions": [
+      "SELECT name, price_cents FROM products ORDER BY price_cents ASC, name ASC LIMIT 3;",
+      "SELECT name, price_cents FROM products ORDER BY price_cents DESC, name ASC;"
+    ],
+    "hints": [
+      {
+        "text": "Sort the rows by price_cents and name before restricting how many rows are returned.",
+        "reveals_solution": false
+      },
+      {
+        "text": "Use DESC on price_cents, ASC on name for ties, and LIMIT 3.",
+        "reveals_solution": false
+      },
+      {
+        "text": "SELECT name, price_cents FROM products ORDER BY price_cents DESC, name ASC LIMIT 3;",
+        "reveals_solution": true
+      }
+    ],
+    "explanation": "Each ORDER BY expression may be followed by ASC (smaller values first, the default) or DESC (larger values first). Rows are sorted by the left-most expression in the ORDER BY list first, then ties are broken using subsequent expressions.",
+    "source": {
+      "page_slug": "lang_select",
+      "page_title": "SELECT",
+      "heading_path": "4. The ORDER BY clause"
+    }
+  },
+  {
+    "id": "ex-07",
+    "topic": "order-limit",
+    "difficulty": "medium",
+    "prompt": "Return full_name and gpa for the students ranked 3rd, 4th, and 5th by gpa descending (breaking ties by full_name ascending, ignoring NULL gpa).",
+    "dataset_id": "school",
+    "allow_mutation": false,
+    "ordered": true,
+    "check_column_aliases": false,
+    "reference_solution": "SELECT full_name, gpa FROM students WHERE gpa IS NOT NULL ORDER BY gpa DESC, full_name ASC LIMIT 3 OFFSET 2;",
+    "alternate_solutions": [
+      "SELECT full_name, gpa FROM students WHERE NOT gpa IS NULL ORDER BY gpa DESC, full_name LIMIT 2, 3;"
+    ],
+    "wrong_solutions": [
+      "SELECT full_name, gpa FROM students WHERE gpa IS NOT NULL ORDER BY gpa DESC, full_name ASC LIMIT 3 OFFSET 3;",
+      "SELECT full_name, gpa FROM students ORDER BY gpa DESC, full_name ASC LIMIT 3;"
+    ],
+    "hints": [
+      {
+        "text": "Exclude NULL gpa rows with WHERE before sorting on two columns.",
+        "reveals_solution": false
+      },
+      {
+        "text": "Skip the first 2 sorted rows with OFFSET and keep 3 rows with LIMIT.",
+        "reveals_solution": false
+      },
+      {
+        "text": "SELECT full_name, gpa FROM students WHERE gpa IS NOT NULL ORDER BY gpa DESC, full_name ASC LIMIT 3 OFFSET 2;",
+        "reveals_solution": true
+      }
+    ],
+    "explanation": "The LIMIT clause places an upper bound on the number of rows returned by the SELECT statement. An OFFSET clause omits the first M rows from the result set and returns the next N rows.",
+    "source": {
+      "page_slug": "lang_select",
+      "page_title": "SELECT",
+      "heading_path": "5. The LIMIT clause"
+    }
+  },
+  {
+    "id": "ex-08",
+    "topic": "aggregates",
+    "difficulty": "easy",
+    "prompt": "Return two columns: the total number of rows in films, and the number of rows in films that have a non-NULL rating.",
+    "dataset_id": "film",
+    "allow_mutation": false,
+    "ordered": false,
+    "check_column_aliases": false,
+    "reference_solution": "SELECT COUNT(*), COUNT(rating) FROM films;",
+    "alternate_solutions": [
+      "SELECT COUNT(id), COUNT(rating) FROM films;"
+    ],
+    "wrong_solutions": [
+      "SELECT COUNT(*), COUNT(*) FROM films;",
+      "SELECT COUNT(rating), COUNT(*) FROM films;"
+    ],
+    "hints": [
+      {
+        "text": "Use two forms of the COUNT aggregate function in the SELECT list.",
+        "reveals_solution": false
+      },
+      {
+        "text": "Compare COUNT(*) for total rows against COUNT(column) for non-NULL column values.",
+        "reveals_solution": false
+      },
+      {
+        "text": "SELECT COUNT(*), COUNT(rating) FROM films;",
+        "reveals_solution": true
+      }
+    ],
+    "explanation": "The count(*) function takes no arguments and returns the total number of rows in the group. The count(X) function returns the number of times that X is not NULL in the group.",
+    "source": {
+      "page_slug": "lang_aggfunc",
+      "page_title": "Built-in Aggregate Functions",
+      "heading_path": "3. Descriptions of built-in aggregate functions > count(X), count(*)"
+    }
+  },
+  {
+    "id": "ex-09",
+    "topic": "aggregates",
+    "difficulty": "medium",
+    "prompt": "Return a single row with the minimum, maximum, and average grade across all non-NULL enrollments grades, using column aliases min_grade, max_grade, and avg_grade.",
+    "dataset_id": "school",
+    "allow_mutation": false,
+    "ordered": false,
+    "check_column_aliases": true,
+    "reference_solution": "SELECT MIN(grade) AS min_grade, MAX(grade) AS max_grade, AVG(grade) AS avg_grade FROM enrollments;",
+    "alternate_solutions": [
+      "SELECT MIN(grade) AS min_grade, MAX(grade) AS max_grade, AVG(grade) AS avg_grade FROM enrollments WHERE grade IS NOT NULL;"
+    ],
+    "wrong_solutions": [
+      "SELECT MIN(grade), MAX(grade), AVG(grade) FROM enrollments;",
+      "SELECT MIN(grade) AS min_grade, MAX(grade) AS max_grade, SUM(grade) / COUNT(*) AS avg_grade FROM enrollments;"
+    ],
+    "hints": [
+      {
+        "text": "Use SQLite's built-in MIN, MAX, and AVG aggregate functions on grade.",
+        "reveals_solution": false
+      },
+      {
+        "text": "AVG automatically skips NULL inputs, and AS sets each requested column alias.",
+        "reveals_solution": false
+      },
+      {
+        "text": "SELECT MIN(grade) AS min_grade, MAX(grade) AS max_grade, AVG(grade) AS avg_grade FROM enrollments;",
+        "reveals_solution": true
+      }
+    ],
+    "explanation": "The avg() function returns the average value of all non-NULL inputs within a group and returns NULL if there are no non-NULL inputs. Its result is always a floating point value whenever at least one non-NULL input is present, even if all inputs are integers.",
+    "source": {
+      "page_slug": "lang_aggfunc",
+      "page_title": "Built-in Aggregate Functions",
+      "heading_path": "3. Descriptions of built-in aggregate functions > avg(X)"
+    }
+  },
+  {
+    "id": "ex-10",
+    "topic": "aggregates",
+    "difficulty": "hard",
+    "prompt": "Return the total revenue in cents (SUM of orders.quantity * products.price_cents) for orders whose status is 'paid' or 'shipped'.",
+    "dataset_id": "shop",
+    "allow_mutation": false,
+    "ordered": false,
+    "check_column_aliases": false,
+    "reference_solution": "SELECT SUM(o.quantity * p.price_cents) FROM orders o JOIN products p ON o.product_id = p.id WHERE o.status IN ('paid', 'shipped');",
+    "alternate_solutions": [
+      "SELECT SUM(CASE WHEN o.status IN ('paid', 'shipped') THEN o.quantity * p.price_cents ELSE 0 END) FROM orders o INNER JOIN products p ON p.id = o.product_id;"
+    ],
+    "wrong_solutions": [
+      "SELECT SUM(o.quantity * p.price_cents) FROM orders o JOIN products p ON o.product_id = p.id;",
+      "SELECT SUM(p.price_cents) FROM orders o JOIN products p ON o.product_id = p.id WHERE o.status IN ('paid', 'shipped');"
+    ],
+    "hints": [
+      {
+        "text": "Join orders and products on product_id so each order row can access price_cents.",
+        "reveals_solution": false
+      },
+      {
+        "text": "Filter to 'paid' and 'shipped' orders, then sum quantity multiplied by price_cents.",
+        "reveals_solution": false
+      },
+      {
+        "text": "SELECT SUM(o.quantity * p.price_cents) FROM orders o JOIN products p ON o.product_id = p.id WHERE o.status IN ('paid', 'shipped');",
+        "reveals_solution": true
+      }
+    ],
+    "explanation": "The sum() aggregate function returns the sum of all non-NULL values in the group, or NULL if there are no non-NULL input rows. When all non-NULL inputs are integers, sum() returns an integer value unless an integer overflow occurs.",
+    "source": {
+      "page_slug": "lang_aggfunc",
+      "page_title": "Built-in Aggregate Functions",
+      "heading_path": "3. Descriptions of built-in aggregate functions > sum(X), total(X)"
+    }
+  },
+  {
+    "id": "ex-11",
+    "topic": "group-by-having",
+    "difficulty": "easy",
+    "prompt": "Return each major from students alongside the count of students in that major.",
+    "dataset_id": "school",
+    "allow_mutation": false,
+    "ordered": false,
+    "check_column_aliases": false,
+    "reference_solution": "SELECT major, COUNT(*) FROM students GROUP BY major;",
+    "alternate_solutions": [
+      "SELECT major, COUNT(id) AS student_count FROM students GROUP BY major;"
+    ],
+    "wrong_solutions": [
+      "SELECT major, COUNT(*) FROM students;",
+      "SELECT major, COUNT(gpa) FROM students GROUP BY major;"
+    ],
+    "hints": [
+      {
+        "text": "Group rows by major rather than computing one total across the whole table.",
+        "reveals_solution": false
+      },
+      {
+        "text": "Pair GROUP BY major with COUNT(*) so every student in each group is counted.",
+        "reveals_solution": false
+      },
+      {
+        "text": "SELECT major, COUNT(*) FROM students GROUP BY major;",
+        "reveals_solution": true
+      }
+    ],
+    "explanation": "With a GROUP BY clause, each GROUP BY expression is evaluated for each row and rows with the same results are assigned to the same group. Each group contributes a single row to the result set, with aggregate expressions evaluated across all rows in the group.",
+    "source": {
+      "page_slug": "lang_select",
+      "page_title": "SELECT",
+      "heading_path": "2. Simple Select Processing > 2.4. Generation of the set of result rows"
+    }
+  },
+  {
+    "id": "ex-12",
+    "topic": "group-by-having",
+    "difficulty": "medium",
+    "prompt": "Return each genre from films and the count of films in that genre, only for genres that have at least 4 films.",
+    "dataset_id": "film",
+    "allow_mutation": false,
+    "ordered": false,
+    "check_column_aliases": false,
+    "reference_solution": "SELECT genre, COUNT(*) FROM films GROUP BY genre HAVING COUNT(*) >= 4;",
+    "alternate_solutions": [
+      "SELECT genre, film_count FROM (SELECT genre, COUNT(*) AS film_count FROM films GROUP BY genre) WHERE film_count >= 4;"
+    ],
+    "wrong_solutions": [
+      "SELECT genre, COUNT(*) FROM films GROUP BY genre HAVING COUNT(*) > 4;",
+      "SELECT genre, COUNT(*) FROM films GROUP BY genre;"
+    ],
+    "hints": [
+      {
+        "text": "Group films by genre first, then filter out groups smaller than 4.",
+        "reveals_solution": false
+      },
+      {
+        "text": "Use HAVING (not WHERE) to filter on an aggregate result like COUNT(*).",
+        "reveals_solution": false
+      },
+      {
+        "text": "SELECT genre, COUNT(*) FROM films GROUP BY genre HAVING COUNT(*) >= 4;",
+        "reveals_solution": true
+      }
+    ],
+    "explanation": "If a HAVING clause is specified, it is evaluated once for each group of rows as a boolean expression, and any group where the result is false is discarded. When the HAVING clause is an aggregate expression, it is evaluated across all rows in the group.",
+    "source": {
+      "page_slug": "lang_select",
+      "page_title": "SELECT",
+      "heading_path": "2. Simple Select Processing > 2.4. Generation of the set of result rows"
+    }
+  },
+  {
+    "id": "ex-13",
+    "topic": "group-by-having",
+    "difficulty": "hard",
+    "prompt": "For customers who have placed at least 2 non-cancelled orders (status != 'cancelled'), return their full_name and total quantity ordered across those non-cancelled orders, ordered by total quantity descending then full_name ascending.",
+    "dataset_id": "shop",
+    "allow_mutation": false,
+    "ordered": true,
+    "check_column_aliases": false,
+    "reference_solution": "SELECT c.full_name, SUM(o.quantity) FROM customers c JOIN orders o ON o.customer_id = c.id WHERE o.status != 'cancelled' GROUP BY c.id, c.full_name HAVING COUNT(*) >= 2 ORDER BY SUM(o.quantity) DESC, c.full_name ASC;",
+    "alternate_solutions": [
+      "WITH valid_orders AS (SELECT customer_id, quantity FROM orders WHERE status <> 'cancelled') SELECT c.full_name, SUM(v.quantity) FROM customers c INNER JOIN valid_orders v ON c.id = v.customer_id GROUP BY c.id HAVING COUNT(v.customer_id) >= 2 ORDER BY 2 DESC, 1 ASC;"
+    ],
+    "wrong_solutions": [
+      "SELECT c.full_name, SUM(o.quantity) FROM customers c JOIN orders o ON o.customer_id = c.id GROUP BY c.id, c.full_name HAVING COUNT(*) >= 2 ORDER BY SUM(o.quantity) DESC, c.full_name ASC;",
+      "SELECT c.full_name, SUM(o.quantity) FROM customers c JOIN orders o ON o.customer_id = c.id WHERE o.status != 'cancelled' GROUP BY c.id, c.full_name HAVING SUM(o.quantity) >= 2 ORDER BY SUM(o.quantity) DESC, c.full_name ASC;"
+    ],
+    "hints": [
+      {
+        "text": "Filter out cancelled orders in WHERE before grouping by customer.",
+        "reveals_solution": false
+      },
+      {
+        "text": "Use HAVING COUNT(*) >= 2 so groups are filtered by order count rather than summed quantity.",
+        "reveals_solution": false
+      },
+      {
+        "text": "SELECT c.full_name, SUM(o.quantity) FROM customers c JOIN orders o ON o.customer_id = c.id WHERE o.status != 'cancelled' GROUP BY c.id, c.full_name HAVING COUNT(*) >= 2 ORDER BY SUM(o.quantity) DESC, c.full_name ASC;",
+        "reveals_solution": true
+      }
+    ],
+    "explanation": "Once the input data from FROM is filtered by WHERE, result rows and GROUP BY groups are calculated. HAVING evaluates once per group and may refer to aggregate functions such as COUNT(*) that are not in the result.",
+    "source": {
+      "page_slug": "lang_select",
+      "page_title": "SELECT",
+      "heading_path": "2. Simple Select Processing > 2.4. Generation of the set of result rows"
+    }
+  },
+  {
+    "id": "ex-14",
+    "topic": "joins",
+    "difficulty": "easy",
+    "prompt": "Return each film's title and its director's name for all films that have a matching row in directors.",
+    "dataset_id": "film",
+    "allow_mutation": false,
+    "ordered": false,
+    "check_column_aliases": false,
+    "reference_solution": "SELECT f.title, d.name FROM films f INNER JOIN directors d ON f.director_id = d.id;",
+    "alternate_solutions": [
+      "SELECT films.title, directors.name FROM films, directors WHERE films.director_id = directors.id;"
+    ],
+    "wrong_solutions": [
+      "SELECT f.title, d.name FROM films f LEFT JOIN directors d ON f.director_id = d.id;",
+      "SELECT f.title, d.name FROM films f JOIN directors d;"
+    ],
+    "hints": [
+      {
+        "text": "Match films.director_id against directors.id.",
+        "reveals_solution": false
+      },
+      {
+        "text": "Use an INNER JOIN with an ON condition so unmatched NULL director rows are excluded.",
+        "reveals_solution": false
+      },
+      {
+        "text": "SELECT f.title, d.name FROM films f INNER JOIN directors d ON f.director_id = d.id;",
+        "reveals_solution": true
+      }
+    ],
+    "explanation": "All joins in SQLite start from the cartesian product of the left and right datasets, and any ON clause expression is evaluated as a boolean for each combined row. Only rows where the ON expression evaluates to true are included from the dataset.",
+    "source": {
+      "page_slug": "lang_select",
+      "page_title": "SELECT",
+      "heading_path": "2. Simple Select Processing > 2.1. Determination of input data (FROM clause processing)"
+    }
+  },
+  {
+    "id": "ex-15",
+    "topic": "joins",
+    "difficulty": "medium",
+    "prompt": "Return id and full_name for all customers who have never placed an order in orders.",
+    "dataset_id": "shop",
+    "allow_mutation": false,
+    "ordered": false,
+    "check_column_aliases": false,
+    "reference_solution": "SELECT c.id, c.full_name FROM customers c LEFT JOIN orders o ON o.customer_id = c.id WHERE o.id IS NULL;",
+    "alternate_solutions": [
+      "SELECT c.id, c.full_name FROM customers c WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id);"
+    ],
+    "wrong_solutions": [
+      "SELECT c.id, c.full_name FROM customers c JOIN orders o ON o.customer_id = c.id;",
+      "SELECT c.id, c.full_name FROM customers c LEFT JOIN orders o ON o.customer_id = c.id;"
+    ],
+    "hints": [
+      {
+        "text": "Start with customers on the left side of a join that keeps unmatched rows.",
+        "reveals_solution": false
+      },
+      {
+        "text": "After a LEFT JOIN, filter with WHERE on a right-side column being NULL.",
+        "reveals_solution": false
+      },
+      {
+        "text": "SELECT c.id, c.full_name FROM customers c LEFT JOIN orders o ON o.customer_id = c.id WHERE o.id IS NULL;",
+        "reveals_solution": true
+      }
+    ],
+    "explanation": "With a LEFT JOIN, after ON filtering clauses are applied, an extra row is added for each left-hand row that matches no row in the right-hand dataset. Those added rows contain NULL values in the columns from the right-hand dataset.",
+    "source": {
+      "page_slug": "lang_select",
+      "page_title": "SELECT",
+      "heading_path": "2. Simple Select Processing > 2.1. Determination of input data (FROM clause processing)"
+    }
+  },
+  {
+    "id": "ex-16",
+    "topic": "joins",
+    "difficulty": "hard",
+    "prompt": "Return full_name, course code, and grade for all enrollments in 'Spring 2026' where grade is not NULL, ordered by full_name ascending then code ascending.",
+    "dataset_id": "school",
+    "allow_mutation": false,
+    "ordered": true,
+    "check_column_aliases": false,
+    "reference_solution": "SELECT s.full_name, c.code, e.grade FROM enrollments e JOIN students s ON e.student_id = s.id JOIN courses c ON e.course_id = c.id WHERE e.term = 'Spring 2026' AND e.grade IS NOT NULL ORDER BY s.full_name ASC, c.code ASC;",
+    "alternate_solutions": [
+      "SELECT s.full_name, c.code, e.grade FROM students s INNER JOIN enrollments e ON s.id = e.student_id INNER JOIN courses c ON c.id = e.course_id WHERE e.grade IS NOT NULL AND e.term = 'Spring 2026' ORDER BY s.full_name, c.code;"
+    ],
+    "wrong_solutions": [
+      "SELECT s.full_name, c.code, e.grade FROM enrollments e JOIN students s ON e.student_id = s.id JOIN courses c ON e.course_id = c.id WHERE e.term = 'Spring 2026' ORDER BY s.full_name ASC, c.code ASC;",
+      "SELECT s.full_name, c.code, e.grade FROM enrollments e JOIN students s ON e.student_id = s.id JOIN courses c ON e.course_id = c.id WHERE e.grade IS NOT NULL ORDER BY s.full_name ASC, c.code ASC;"
+    ],
+    "hints": [
+      {
+        "text": "Chain two joins to link enrollments to both students and courses.",
+        "reveals_solution": false
+      },
+      {
+        "text": "Filter both e.term = 'Spring 2026' and e.grade IS NOT NULL in WHERE, then sort by full_name and code.",
+        "reveals_solution": false
+      },
+      {
+        "text": "SELECT s.full_name, c.code, e.grade FROM enrollments e JOIN students s ON e.student_id = s.id JOIN courses c ON e.course_id = c.id WHERE e.term = 'Spring 2026' AND e.grade IS NOT NULL ORDER BY s.full_name ASC, c.code ASC;",
+        "reveals_solution": true
+      }
+    ],
+    "explanation": "When more than two tables are joined together in a FROM clause, the join operations are processed from left to right. At each step with an ON clause, only combined rows where the ON boolean expression evaluates to true are kept in the dataset.",
+    "source": {
+      "page_slug": "lang_select",
+      "page_title": "SELECT",
+      "heading_path": "2. Simple Select Processing > 2.1. Determination of input data (FROM clause processing)"
+    }
+  },
+  {
+    "id": "ex-17",
+    "topic": "subqueries",
+    "difficulty": "medium",
+    "prompt": "Return title and rating for all films whose rating is strictly greater than the overall average rating of all rated films.",
+    "dataset_id": "film",
+    "allow_mutation": false,
+    "ordered": false,
+    "check_column_aliases": false,
+    "reference_solution": "SELECT title, rating FROM films WHERE rating > (SELECT AVG(rating) FROM films);",
+    "alternate_solutions": [
+      "WITH avg_r AS (SELECT AVG(rating) AS val FROM films) SELECT f.title, f.rating FROM films f, avg_r WHERE f.rating > avg_r.val;"
+    ],
+    "wrong_solutions": [
+      "SELECT title, rating FROM films WHERE rating < (SELECT AVG(rating) FROM films);",
+      "SELECT title, rating FROM films WHERE rating > (SELECT MIN(rating) FROM films);"
+    ],
+    "hints": [
+      {
+        "text": "An aggregate like AVG(rating) cannot be placed directly inside a WHERE comparison.",
+        "reveals_solution": false
+      },
+      {
+        "text": "Wrap SELECT AVG(rating) FROM films in parentheses to form a scalar subquery.",
+        "reveals_solution": false
+      },
+      {
+        "text": "SELECT title, rating FROM films WHERE rating > (SELECT AVG(rating) FROM films);",
+        "reveals_solution": true
+      }
+    ],
+    "explanation": "A SELECT statement enclosed in parentheses returning a single column is a scalar subquery that can be used in most expression positions. Its value is the first row returned by the enclosed SELECT statement, or NULL if no rows are returned.",
+    "source": {
+      "page_slug": "lang_expr",
+      "page_title": "SQL Language Expressions",
+      "heading_path": "11. Subquery Expressions"
+    }
+  },
+  {
+    "id": "ex-18",
+    "topic": "subqueries",
+    "difficulty": "hard",
+    "prompt": "Return id and code of all courses that have no entries in enrollments, ordered by id ascending.",
+    "dataset_id": "school",
+    "allow_mutation": false,
+    "ordered": true,
+    "check_column_aliases": false,
+    "reference_solution": "WITH enrolled_courses AS (SELECT DISTINCT course_id FROM enrollments) SELECT id, code FROM courses WHERE id NOT IN (SELECT course_id FROM enrolled_courses) ORDER BY id ASC;",
+    "alternate_solutions": [
+      "SELECT c.id, c.code FROM courses c WHERE NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.course_id = c.id) ORDER BY c.id;"
+    ],
+    "wrong_solutions": [
+      "SELECT id, code FROM courses WHERE id IN (SELECT course_id FROM enrollments) ORDER BY id ASC;",
+      "SELECT id, code FROM courses ORDER BY id ASC;"
+    ],
+    "hints": [
+      {
+        "text": "Compare courses.id against the set of course_id values appearing in enrollments.",
+        "reveals_solution": false
+      },
+      {
+        "text": "Factor the enrolled course IDs into a WITH CTE and filter with NOT IN, or use NOT EXISTS.",
+        "reveals_solution": false
+      },
+      {
+        "text": "WITH enrolled_courses AS (SELECT DISTINCT course_id FROM enrollments) SELECT id, code FROM courses WHERE id NOT IN (SELECT course_id FROM enrolled_courses) ORDER BY id ASC;",
+        "reveals_solution": true
+      }
+    ],
+    "explanation": "An ordinary common table expression in a WITH clause works as if it were a view that exists for the duration of a single statement. It is useful for factoring out subqueries so the overall SQL statement is easier to read and understand.",
+    "source": {
+      "page_slug": "lang_with",
+      "page_title": "The WITH Clause",
+      "heading_path": "2. Ordinary Common Table Expressions"
+    }
+  },
+  {
+    "id": "ex-19",
+    "topic": "dml",
+    "difficulty": "easy",
+    "prompt": "Insert a new course row into courses with id = 11, code = 'CS401', title = 'Distributed Systems', department = 'Computer Science', credits = 4, and room = 'Hall 305'.",
+    "dataset_id": "school",
+    "allow_mutation": true,
+    "ordered": false,
+    "check_column_aliases": false,
+    "reference_solution": "INSERT INTO courses (id, code, title, department, credits, room) VALUES (11, 'CS401', 'Distributed Systems', 'Computer Science', 4, 'Hall 305');",
+    "alternate_solutions": [
+      "INSERT INTO courses VALUES (11, 'CS401', 'Distributed Systems', 'Computer Science', 4, 'Hall 305');"
+    ],
+    "wrong_solutions": [
+      "INSERT INTO courses (id, code, title, department, credits, room) VALUES (11, 'CS401', 'Distributed Systems', 'Computer Science', 3, 'Hall 305');",
+      "INSERT INTO courses (id, code, title, department, credits, room) VALUES (11, 'CS401', 'Distributed Systems', 'Computer Science', 4, NULL);"
+    ],
+    "hints": [
+      {
+        "text": "Use INSERT INTO courses with a VALUES tuple matching all six columns.",
+        "reveals_solution": false
+      },
+      {
+        "text": "Match the order: id, code, title, department, credits, and room.",
+        "reveals_solution": false
+      },
+      {
+        "text": "INSERT INTO courses (id, code, title, department, credits, room) VALUES (11, 'CS401', 'Distributed Systems', 'Computer Science', 4, 'Hall 305');",
+        "reveals_solution": true
+      }
+    ],
+    "explanation": "The INSERT ... VALUES form creates one or more new rows in an existing table, populating each named column with the result of evaluating its corresponding VALUES expression. If the column list is omitted, the number of values must match the table's column count from left to right.",
+    "source": {
+      "page_slug": "lang_insert",
+      "page_title": "INSERT",
+      "heading_path": "1. Overview"
+    }
+  },
+  {
+    "id": "ex-20",
+    "topic": "dml",
+    "difficulty": "medium",
+    "prompt": "Increase price_cents by 500 for all products in the 'Accessories' category whose stock_qty is less than 25.",
+    "dataset_id": "shop",
+    "allow_mutation": true,
+    "ordered": false,
+    "check_column_aliases": false,
+    "reference_solution": "UPDATE products SET price_cents = price_cents + 500 WHERE category = 'Accessories' AND stock_qty < 25;",
+    "alternate_solutions": [
+      "UPDATE products SET price_cents = price_cents + 500 WHERE id IN (SELECT id FROM products WHERE category = 'Accessories' AND stock_qty < 25);"
+    ],
+    "wrong_solutions": [
+      "UPDATE products SET price_cents = price_cents + 500 WHERE category = 'Accessories';",
+      "UPDATE products SET price_cents = 500 WHERE category = 'Accessories' AND stock_qty < 25;"
+    ],
+    "hints": [
+      {
+        "text": "Assign price_cents using a scalar expression that reads the existing column value.",
+        "reveals_solution": false
+      },
+      {
+        "text": "Restrict which rows are modified with both category and stock_qty conditions in WHERE.",
+        "reveals_solution": false
+      },
+      {
+        "text": "UPDATE products SET price_cents = price_cents + 500 WHERE category = 'Accessories' AND stock_qty < 25;",
+        "reveals_solution": true
+      }
+    ],
+    "explanation": "An UPDATE statement with a WHERE clause affects only rows where the WHERE boolean expression is true, whereas omitting WHERE modifies all rows in the table. Each SET assignment may refer to columns of the row being updated, with all scalar expressions evaluated before assignments are made.",
+    "source": {
+      "page_slug": "lang_update",
+      "page_title": "UPDATE",
+      "heading_path": "2. Details"
+    }
+  },
+  {
+    "id": "ex-21",
+    "topic": "dml",
+    "difficulty": "medium",
+    "prompt": "Delete all films that have a NULL director_id.",
+    "dataset_id": "film",
+    "allow_mutation": true,
+    "ordered": false,
+    "check_column_aliases": false,
+    "reference_solution": "DELETE FROM films WHERE director_id IS NULL;",
+    "alternate_solutions": [
+      "DELETE FROM films WHERE id IN (SELECT id FROM films WHERE director_id IS NULL);"
+    ],
+    "wrong_solutions": [
+      "DELETE FROM films;",
+      "DELETE FROM films WHERE director_id = NULL;"
+    ],
+    "hints": [
+      {
+        "text": "Include a WHERE clause on DELETE so unrelated films stay in the table.",
+        "reveals_solution": false
+      },
+      {
+        "text": "Use IS NULL rather than = NULL to match missing director_id values.",
+        "reveals_solution": false
+      },
+      {
+        "text": "DELETE FROM films WHERE director_id IS NULL;",
+        "reveals_solution": true
+      }
+    ],
+    "explanation": "The DELETE command removes records from the named table, deleting all records if no WHERE clause is present. When a WHERE clause is supplied, only rows where the WHERE expression is true are deleted while false or NULL rows are retained.",
+    "source": {
+      "page_slug": "lang_delete",
+      "page_title": "DELETE",
+      "heading_path": "1. Overview"
+    }
+  },
+  {
+    "id": "ex-22",
+    "topic": "indexes",
+    "difficulty": "easy",
+    "prompt": "Create a non-unique index named idx_products_category on the category column of the products table.",
+    "dataset_id": "shop",
+    "allow_mutation": false,
+    "allowed_ddl": ["CREATE INDEX"],
+    "grade_mode": "index_definitions",
+    "ordered": false,
+    "check_column_aliases": false,
+    "reference_solution": "CREATE INDEX idx_products_category ON products(category);",
+    "alternate_solutions": [
+      "CREATE INDEX IF NOT EXISTS idx_products_category ON products(category ASC);"
+    ],
+    "wrong_solutions": [
+      "CREATE INDEX idx_products_category ON products(sku);",
+      "CREATE INDEX idx_products_category ON orders(status);",
+      "CREATE INDEX idx_category ON products(category);",
+      "CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);"
+    ],
+    "hints": [
+      {
+        "text": "Use CREATE INDEX followed by the index name and ON.",
+        "reveals_solution": false
+      },
+      {
+        "text": "Name the table products and place the indexed column category in parentheses.",
+        "reveals_solution": false
+      },
+      {
+        "text": "CREATE INDEX idx_products_category ON products(category);",
+        "reveals_solution": true
+      }
+    ],
+    "explanation": "The CREATE INDEX command consists of CREATE INDEX, the new index name, ON, the existing table name to index, and a parenthesized list of table columns or expressions for the index key. Adding IF NOT EXISTS makes the command a no-op if an index with that name already exists.",
+    "source": {
+      "page_slug": "lang_createindex",
+      "page_title": "CREATE INDEX",
+      "heading_path": "1. Syntax"
+    }
+  },
+  {
+    "id": "ex-23",
+    "topic": "indexes",
+    "difficulty": "hard",
+    "prompt": "Return id and full_name for students whose major is 'Computer Science', forcing use of idx_students_major with INDEXED BY and ordering by id ascending.",
+    "dataset_id": "school",
+    "allow_mutation": false,
+    "ordered": true,
+    "check_column_aliases": false,
+    "reference_solution": "SELECT id, full_name FROM students INDEXED BY idx_students_major WHERE major = 'Computer Science' ORDER BY id ASC;",
+    "alternate_solutions": [
+      "SELECT id, full_name FROM students WHERE major = 'Computer Science' ORDER BY id;"
+    ],
+    "wrong_solutions": [
+      "SELECT id, full_name FROM students INDEXED BY idx_enrollments_student WHERE major = 'Computer Science' ORDER BY id ASC;",
+      "SELECT id, full_name FROM students WHERE major = 'Mathematics' ORDER BY id ASC;"
+    ],
+    "hints": [
+      {
+        "text": "Place INDEXED BY <index_name> directly after the table name in FROM.",
+        "reveals_solution": false
+      },
+      {
+        "text": "Specify idx_students_major while keeping WHERE major = 'Computer Science'.",
+        "reveals_solution": false
+      },
+      {
+        "text": "SELECT id, full_name FROM students INDEXED BY idx_students_major WHERE major = 'Computer Science' ORDER BY id ASC;",
+        "reveals_solution": true
+      }
+    ],
+    "explanation": "The INDEXED BY phrase requires SQLite's query planner to use a particular named index on a SELECT, DELETE, or UPDATE statement rather than treating it as an optimizer hint. If the named index does not exist or cannot be used for the query, preparing the statement fails.",
+    "source": {
+      "page_slug": "lang_indexedby",
+      "page_title": "The INDEXED BY Clause",
+      "heading_path": "1. How INDEXED BY Works"
+    }
+  },
+  {
+    "id": "ex-24",
+    "topic": "transactions",
+    "difficulty": "medium",
+    "prompt": "Execute a transaction (BEGIN ... COMMIT) that sets gpa = 3.1 on students for id = 6 and sets grade = 78.0 on enrollments for id = 12.",
+    "dataset_id": "school",
+    "allow_mutation": true,
+    "required_statements": ["BEGIN", "COMMIT"],
+    "ordered": false,
+    "check_column_aliases": false,
+    "reference_solution": "BEGIN; UPDATE students SET gpa = 3.1 WHERE id = 6; UPDATE enrollments SET grade = 78.0 WHERE id = 12; COMMIT;",
+    "alternate_solutions": [
+      "BEGIN IMMEDIATE; UPDATE enrollments SET grade = 78.0 WHERE id = 12; UPDATE students SET gpa = 3.1 WHERE id = 6; COMMIT;"
+    ],
+    "wrong_solutions": [
+      "UPDATE students SET gpa = 3.1 WHERE id = 6; UPDATE enrollments SET grade = 78.0 WHERE id = 12;",
+      "BEGIN; UPDATE students SET gpa = 3.1 WHERE id = 6; UPDATE enrollments SET grade = 78.0 WHERE id = 12; ROLLBACK;",
+      "BEGIN; UPDATE students SET gpa = 3.1; UPDATE enrollments SET grade = 78.0 WHERE id = 12; COMMIT;"
+    ],
+    "hints": [
+      {
+        "text": "Start an explicit transaction with BEGIN before the two UPDATE statements.",
+        "reveals_solution": false
+      },
+      {
+        "text": "Include exact WHERE id = ... filters on both updates and finish with COMMIT.",
+        "reveals_solution": false
+      },
+      {
+        "text": "BEGIN; UPDATE students SET gpa = 3.1 WHERE id = 6; UPDATE enrollments SET grade = 78.0 WHERE id = 12; COMMIT;",
+        "reveals_solution": true
+      }
+    ],
+    "explanation": "Transactions can be started manually with the BEGIN command instead of letting individual statements start and commit separate transactions automatically. A manually started transaction persists until the next COMMIT or ROLLBACK command.",
+    "source": {
+      "page_slug": "lang_transaction",
+      "page_title": "Transaction",
+      "heading_path": "2. Transactions"
+    }
+  },
+  {
+    "id": "ex-25",
+    "topic": "transactions",
+    "difficulty": "hard",
+    "prompt": "Begin a transaction, set stock_qty = 10 on products for id = 9, create a savepoint named sp1, delete order id = 12 from orders, roll back to sp1 so the deletion is undone while the stock update remains, and then commit.",
+    "dataset_id": "shop",
+    "allow_mutation": true,
+    "required_statements": ["BEGIN", "SAVEPOINT", "ROLLBACK TO", "COMMIT"],
+    "ordered": false,
+    "check_column_aliases": false,
+    "reference_solution": "BEGIN; UPDATE products SET stock_qty = 10 WHERE id = 9; SAVEPOINT sp1; DELETE FROM orders WHERE id = 12; ROLLBACK TO sp1; COMMIT;",
+    "alternate_solutions": [
+      "BEGIN TRANSACTION; UPDATE products SET stock_qty = 10 WHERE id = 9; SAVEPOINT sp1; DELETE FROM orders WHERE id = 12; ROLLBACK TO SAVEPOINT sp1; RELEASE SAVEPOINT sp1; COMMIT;"
+    ],
+    "wrong_solutions": [
+      "UPDATE products SET stock_qty = 10 WHERE id = 9;",
+      "BEGIN; UPDATE products SET stock_qty = 10 WHERE id = 9; COMMIT;",
+      "BEGIN; UPDATE products SET stock_qty = 10 WHERE id = 9; SAVEPOINT sp1; DELETE FROM orders WHERE id = 12; COMMIT;",
+      "BEGIN; UPDATE products SET stock_qty = 10 WHERE id = 9; SAVEPOINT sp1; DELETE FROM orders WHERE id = 12; ROLLBACK;"
+    ],
+    "hints": [
+      {
+        "text": "Use SAVEPOINT sp1 after the UPDATE and before the DELETE statement.",
+        "reveals_solution": false
+      },
+      {
+        "text": "Use ROLLBACK TO sp1 (not a plain ROLLBACK) so only changes after sp1 are undone.",
+        "reveals_solution": false
+      },
+      {
+        "text": "BEGIN; UPDATE products SET stock_qty = 10 WHERE id = 9; SAVEPOINT sp1; DELETE FROM orders WHERE id = 12; ROLLBACK TO sp1; COMMIT;",
+        "reveals_solution": true
+      }
+    ],
+    "explanation": "The ROLLBACK TO command reverts the database state back to what it was just after the corresponding SAVEPOINT without cancelling the transaction. The COMMIT command may then be used to release all savepoints and commit the transaction.",
+    "source": {
+      "page_slug": "lang_savepoint",
+      "page_title": "Savepoints",
+      "heading_path": "2. Savepoints"
+    }
+  }
+]
