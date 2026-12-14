@@ -101,3 +101,36 @@ INSERT INTO t1 VALUES (1, 'A', 'one'), (2, 'B', 'two'), (3, 'C', 'three'),
     assert setup_chunks[0].weight < 1.0
     assert setup_chunks[0].is_example_heavy is True
 
+
+def test_definition_list_splits_one_chunk_per_term_with_term_heading() -> None:
+    html = """
+    <html><head><title>Aggregate Functions</title></head><body>
+    <div class="fancy">
+      <h1>1. Syntax</h1>
+      <p>Aggregate functions compute scalar summaries over groups of rows in SQLite queries.</p>
+      <p>
+      <h1>2. Descriptions of built-in aggregate functions</h1>
+      <dl>
+        <dt><p><b>avg(<i>X</i>)</b></p></dt>
+        <dd><p>The avg() function returns the average value of all non-NULL X within a group in SQLite queries and returns NULL if empty.</p></dd>
+        <dt><p><b>count(<i>X</i>)<br/>count(*)</b></p></dt>
+        <dd><p>The count(X) function returns a count of rows where X is not NULL, while count(*) returns the total number of rows.</p></dd>
+      </dl>
+    </div></body></html>
+    """
+    chunks = chunk_html_document(
+        html=html,
+        page_slug="lang_aggfunc",
+        base_url="https://www.sqlite.org/lang_aggfunc.html",
+        topic_tag="aggregates",
+        target_tokens=450,
+        overlap_sentences=2,
+    )
+    avg_chunks = [c for c in chunks if c.heading_path.endswith("> avg(X)")]
+    cnt_chunks = [c for c in chunks if "count(X)" in c.heading_path]
+    assert len(avg_chunks) == 1
+    assert avg_chunks[0].heading_path == "2. Descriptions of built-in aggregate functions > avg(X)"
+    assert len(cnt_chunks) == 1
+    assert cnt_chunks[0].heading_path == "2. Descriptions of built-in aggregate functions > count(X), count(*)"
+    assert "total number of rows" in cnt_chunks[0].text
+

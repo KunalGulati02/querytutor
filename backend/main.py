@@ -15,6 +15,7 @@ from backend.config import (
 )
 from backend.llm import LLMProviderError, LLMService, create_llm_service
 from backend.rag.qa import QAGenerationError, answer_question
+from backend.retrieval.query_rewriter import rewrite_query_for_docs
 from backend.retrieval.retriever import HybridRetriever
 
 
@@ -109,11 +110,27 @@ def create_app(
             )
 
         try:
+            rewrite_variants = (
+                rewrite_query_for_docs(
+                    payload.question,
+                    llm=llm,
+                    cache_path=settings.get_query_rewrite_cache_path(),
+                    model_name=settings.llm_model,
+                ).queries
+                if settings.query_rewrite_enabled
+                else []
+            )
+            retrieve_kwargs = (
+                {"query_variants": rewrite_variants}
+                if len(rewrite_variants) > 1
+                else {}
+            )
             chunks = retriever.retrieve(
                 query=payload.question,
                 dialect=payload.dialect,
                 top_k=settings.retrieval_top_k,
                 mode="hybrid",
+                **retrieve_kwargs,
             )
             result = answer_question(
                 question=payload.question,

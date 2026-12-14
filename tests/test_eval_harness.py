@@ -16,7 +16,14 @@ from eval.run_eval import (
     _score_key_facts,
     compute_call_budget,
     evaluate_human_calibration,
+    heading_matches,
 )
+
+
+def test_heading_prefix_matching() -> None:
+    assert heading_matches("3. Descriptions > count(X), count(*)", "3. Descriptions") is True
+    assert heading_matches("3. Descriptions", "3. Descriptions") is True
+    assert heading_matches("3. Descriptions2", "3. Descriptions") is False
 
 
 def test_retrieval_section_metrics() -> None:

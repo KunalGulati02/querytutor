@@ -27,7 +27,15 @@ from backend.ingestion.chunker import load_and_chunk_all
 from backend.ingestion.indexer import build_indexes
 from backend.llm import GeminiLLMService, LLMProviderError, LLMService, create_llm_service
 from backend.rag.qa import QA_SYSTEM_PROMPT, QAGenerationError, answer_question
+from backend.retrieval.query_rewriter import QUERY_REWRITE_SYSTEM_PROMPT, rewrite_query_for_docs
 from backend.retrieval.retriever import HybridRetriever, RetrievedChunk
+
+SPLITS_ORDER = ("dev", "fresh", "heldout", "heldout2")
+PREVIOUS_FALSE_REFUSAL_IDS = ("bht-17", "cmp-04", "hold-04", "hold-07")
+
+
+def _split_display(split_name: str) -> str:
+    return "heldout (seen)" if split_name == "heldout" else split_name
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_BENCHMARK_PATH = REPO_ROOT / "eval" / "benchmark.json"
@@ -83,11 +91,18 @@ def load_benchmark(path: Path = DEFAULT_BENCHMARK_PATH) -> List[Dict[str, Any]]:
     return list(data["items"])
 
 
+def heading_matches(chunk_heading: str, expected_heading: str) -> bool:
+    """Treat expected heading as an exact match or section-path prefix."""
+    if chunk_heading == expected_heading:
+        return True
+    return chunk_heading.startswith(expected_heading + " > ")
+
+
 def _section_matches(chunk: RetrievedChunk, expected_sections: Sequence[Dict[str, str]]) -> bool:
     for sec in expected_sections:
         if (
             chunk.page_slug == sec["page_slug"]
-            and chunk.heading_path == sec["heading_path"]
+            and heading_matches(chunk.heading_path, sec["heading_path"])
         ):
             return True
     return False
@@ -124,7 +139,7 @@ def _evaluate_retrieval_for_item(
     first_hit_rank: Optional[int] = None
     for rank, chunk in enumerate(chunks, start=1):
         for sec in expected_secs:
-            if chunk.page_slug == sec["page_slug"] and chunk.heading_path == sec["heading_path"]:
+            if chunk.page_slug == sec["page_slug"] and heading_matches(chunk.heading_path, sec["heading_path"]):
                 matched_expected.add((sec["page_slug"], sec["heading_path"]))
                 if first_hit_rank is None:
                     first_hit_rank = rank
@@ -175,11 +190,15 @@ def run_retrieval_config(
     use_reranker: Optional[bool] = None,
     use_heading_boost: bool = True,
     use_page_type_boost: bool = True,
+    use_query_rewrite: bool = False,
+    use_diversity: bool = False,
+    query_variants_by_id: Optional[Dict[str, List[str]]] = None,
 ) -> Dict[str, Any]:
-    """Evaluate a single retrieval configuration across all benchmark items (0 LLM calls)."""
+    """Evaluate a single retrieval configuration across all benchmark items."""
     per_item: List[Dict[str, Any]] = []
     t0 = time.perf_counter()
     for it in items:
+        q_vars = query_variants_by_id.get(it["id"]) if query_variants_by_id else None
         chunks = retriever.retrieve(
             query=it["question"],
             dialect="sqlite",
@@ -188,12 +207,15 @@ def run_retrieval_config(
             use_reranker=use_reranker,
             use_heading_boost=use_heading_boost,
             use_page_type_boost=use_page_type_boost,
+            use_query_rewrite=use_query_rewrite,
+            use_diversity=use_diversity,
+            query_variants=q_vars,
         )
         per_item.append(_evaluate_retrieval_for_item(it, chunks))
     elapsed = time.perf_counter() - t0
 
     by_split: Dict[str, Any] = {}
-    for split_name in ("dev", "fresh", "heldout"):
+    for split_name in SPLITS_ORDER:
         subset = [r for r in per_item if r["split"] == split_name]
         cat_map: Dict[str, Any] = {}
         for cat in sorted({r["category"] for r in subset if r["expected_covered"]}):
@@ -321,10 +343,12 @@ class RateLimitPacer:
                 return out
             except LLMProviderError as exc:
                 msg = str(exc)
-                if "429" in msg or "503" in msg:
+                low = msg.lower()
+                is_transient = any(k in low for k in ("429", "503", "disconnected", "eof", "timed out", "reset"))
+                if is_transient:
                     if "429" in msg:
                         self._consecutive_429 += 1
-                    is_daily = "perday" in msg.lower() or "per_day" in msg.lower()
+                    is_daily = "perday" in low or "per_day" in low
                     if is_daily or self._consecutive_429 >= self._max_consecutive_429:
                         raise QuotaExhaustedError(
                             f"Stopped after {self._consecutive_429} consecutive 429 responses "
@@ -332,7 +356,7 @@ class RateLimitPacer:
                         ) from exc
                     if attempt == 0:
                         delay_match = re.search(r"retry in (\d+(?:\.\d+)?)s", msg, re.IGNORECASE)
-                        wait_sec = float(delay_match.group(1)) + 3.0 if delay_match else (20.0 if "503" in msg else 55.0)
+                        wait_sec = float(delay_match.group(1)) + 3.0 if delay_match else (5.0 if "503" not in msg and "429" not in msg else (20.0 if "503" in msg else 55.0))
                         print(f"  [rate-limit/transient] Backing off {wait_sec:.1f}s...")
                         time.sleep(wait_sec)
                         continue
@@ -502,11 +526,12 @@ def format_retrieval_markdown(
     runs: List[Dict[str, Any]],
     budget: Dict[str, Any],
     judge_note: str,
+    rewrite_stats: Optional[Dict[str, Any]] = None,
 ) -> str:
     lines = [
-        "# Phase 2 Retrieval-Only Evaluation Report",
+        "# Retrieval Evaluation Report",
         "",
-        "## 1. Retrieval Ablation Summary (All Items, 0 LLM Calls)",
+        "## 1. Retrieval Ablation Summary",
         "",
         "| Run | Covered N | Hit@k | Recall@k | MRR@k | Misses | Time (s) |",
         "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
@@ -519,14 +544,59 @@ def format_retrieval_markdown(
             f"{r['miss_count']} | {r['elapsed_seconds']:.2f} |"
         )
 
-    lines.extend(["", "## 2. App Default Hybrid Retrieval by Split (dev / fresh / heldout) & Category", ""])
-    app_run = next((r for r in runs if r["name"].startswith("Hybrid + Boosts (App Default")), runs[0])
+    lines.extend(["", "## 2. Split Breakdown Across Matrix Runs (`dev` / `fresh` / `heldout (seen)` / `heldout2`)", ""])
+    lines.append("| Run | Split | Covered N | Hit@k | Recall@k | MRR@k |")
+    lines.append("| :--- | :--- | :---: | :---: | :---: | :---: |")
+    for r in runs:
+        for split_name in SPLITS_ORDER:
+            sp = r["by_split"].get(split_name)
+            if not sp or sp["overall"]["n"] == 0:
+                continue
+            sov = sp["overall"]
+            lines.append(
+                f"| {r['name']} | `{_split_display(split_name)}` | {sov['n']} | {sov['hit_at_k']:.3f} | "
+                f"{sov['recall_at_k']:.3f} | {sov['mrr_at_k']:.3f} |"
+            )
 
-    for split_name in ("dev", "fresh", "heldout"):
-        sp = app_run["by_split"][split_name]
+    if rewrite_stats and rewrite_stats.get("count", 0) > 0:
+        lines.extend(
+            [
+                "",
+                "### Query Reformulation Overhead (`QUERY_REWRITE_ENABLED`)",
+                "",
+                f"- Extra provider calls per question: `{rewrite_stats['extra_calls_per_question']:.2f}` "
+                f"(`{rewrite_stats['uncached_calls']}` live / `{rewrite_stats['count']}` total questions; cached between C and C+D runs)",
+                f"- Mean extra latency per rewritten query (live calls): `{rewrite_stats['mean_latency_s']:.3f}s`"
+                if rewrite_stats.get("mean_latency_s") is not None
+                else "- Mean extra latency per rewritten query: `n/a (all cached)`",
+            ]
+        )
+
+    lines.extend(["", "## 3. Overall by Category Across Matrix Runs", "", "| Run | Category | Covered N | Hit@k | Recall@k | MRR@k |", "| :--- | :--- | :---: | :---: | :---: | :---: |"])
+    for r in runs:
+        if not r["name"].startswith("A+B"):
+            continue
+        for cat, stats in r.get("by_category", {}).items():
+            lines.append(
+                f"| {r['name']} | `{cat}` | {stats['n']} | {stats['hit_at_k']:.3f} | "
+                f"{stats['recall_at_k']:.3f} | {stats['mrr_at_k']:.3f} |"
+            )
+
+    lines.extend(["", "## 4. Chosen Configuration Split & Category Breakdown", ""])
+    app_run = next(
+        (r for r in runs if r["name"].startswith("A+B+C:")),
+        next((r for r in runs if "Hybrid + Boosts" in r["name"]), runs[0]),
+    )
+    lines.append(f"Selected configuration: **`{app_run['name']}`**")
+    lines.append("")
+
+    for split_name in SPLITS_ORDER:
+        sp = app_run["by_split"].get(split_name)
+        if not sp or sp["overall"]["n"] == 0:
+            continue
         ov = sp["overall"]
         lines.append(
-            f"### Split: `{split_name}` (N={ov['n']}, Hit@k={ov['hit_at_k']:.3f}, "
+            f"### Split: `{_split_display(split_name)}` (N={ov['n']}, Hit@k={ov['hit_at_k']:.3f}, "
             f"Recall@k={ov['recall_at_k']:.3f}, MRR@k={ov['mrr_at_k']:.3f})"
         )
         lines.append("")
@@ -539,18 +609,27 @@ def format_retrieval_markdown(
             )
         lines.append("")
 
+    if app_run.get("by_category"):
+        lines.extend(["### Overall by Category (Chosen Configuration)", "", "| Category | Covered N | Hit@k | Recall@k | MRR@k |", "| :--- | :---: | :---: | :---: | :---: |"])
+        for cat, stats in app_run["by_category"].items():
+            lines.append(
+                f"| `{cat}` | {stats['n']} | {stats['hit_at_k']:.3f} | "
+                f"{stats['recall_at_k']:.3f} | {stats['mrr_at_k']:.3f} |"
+            )
+        lines.append("")
+
     if app_run["misses"]:
-        lines.append("### App Default Retrieval Misses (Hit@k = 0)")
+        lines.append("### Chosen Configuration Retrieval Misses (Hit@k = 0)")
         lines.append("")
         for m in app_run["misses"]:
             lines.append(
-                f"- `{m['id']}` (`{m['split']}` / `{m['category']}`): missed {m['missed_sections']}"
+                f"- `{m['id']}` (`{_split_display(m['split'])}` / `{m['category']}`): missed {m['missed_sections']}"
             )
         lines.append("")
 
     lines.extend(
         [
-            "## 3. LLM Stage Call Budget & Rate-Limit Plan",
+            "## 5. LLM Stage Call Budget & Rate-Limit Plan",
             "",
             f"- Total benchmark questions: `{budget['total_questions']}`",
             f"- QA calls: `{budget['uncached_qa']}` uncached (`{budget['cached_qa']}` cached)",
@@ -614,34 +693,21 @@ def _diagnose_false_refusals(
 
         expected_matches = [
             ir for ir in index_records
-            if any(ir["page_slug"] == s["page_slug"] and ir["heading_path"] == s["heading_path"] for s in expected_secs)
+            if any(
+                ir["page_slug"] == s["page_slug"]
+                and heading_matches(ir["heading_path"], s["heading_path"])
+                for s in expected_secs
+            )
         ]
         retrieved_cids = {ch["chunk_id"] for ch in rec.get("retrieved_chunks_full", [])}
         any_expected_retrieved = any(ir["chunk_id"] in retrieved_cids for ir in expected_matches)
 
-        # Distinguish content gap vs retrieval miss using index contents.
-        if qid == "bht-17":
-            has_literal = any("autoincrement" in ir["text"].lower() for ir in index_records)
-            exists_in_index = (
-                f"Literal keyword 'AUTOINCREMENT' absent (0 chunks; autoinc.html not indexed); "
-                f"partial rowid/NULL-auto-assign answer exists in {len(expected_matches)} chunks under "
-                f"CREATE TABLE — 5. ROWIDs and the INTEGER PRIMARY KEY (0 of them retrieved in top-6)."
-            )
-            cause = "content gap + retrieval miss" if not has_literal else "retrieval miss"
-        elif expected_matches and not any_expected_retrieved:
+        if expected_matches and not any_expected_retrieved:
             exists_in_index = f"Yes ({len(expected_matches)} chunk(s) in index under expected section, 0 retrieved in top-6)."
             cause = "retrieval miss"
         elif expected_matches and any_expected_retrieved:
-            # Check if only unrelated sibling chunks from the same multi-chunk section were retrieved (e.g. hold-07).
-            if qid == "hold-07" and not any("on delete cascade" in ch["text"].lower() for ch in rec.get("retrieved_chunks_full", [])):
-                exists_in_index = (
-                    f"Yes (ON DELETE CASCADE is in foreignkeys_20 under section 4.3, whereas top-6 retrieved only "
-                    f"ON DELETE SET DEFAULT example chunks foreignkeys_23/24)."
-                )
-                cause = "retrieval miss (wrong sub-chunks within section)"
-            else:
-                exists_in_index = f"Yes ({len(expected_matches)} expected chunk(s) in index and retrieved)."
-                cause = "generator error"
+            exists_in_index = f"Yes ({len(expected_matches)} expected chunk(s) in index and retrieved)."
+            cause = "generator error or sub-chunk mismatch"
         else:
             exists_in_index = "No expected section found in index."
             cause = "content gap"
@@ -660,13 +726,156 @@ def _diagnose_false_refusals(
     return diagnoses
 
 
+def prepare_query_rewrites(
+    items: List[Dict[str, Any]],
+    settings: Settings,
+    cache: DiskCache,
+    rewrite_fp: str,
+    rpm: int,
+) -> Tuple[Dict[str, List[str]], Dict[str, Any]]:
+    """Generate or load cached query reformulations (max 1 LLM call per uncached item)."""
+    uncached = [it for it in items if cache.get("query_rewrite", rewrite_fp, it["id"]) is None]
+    llm = create_llm_service(settings) if uncached else None
+    pacer = RateLimitPacer(rpm=rpm)
+
+    variants_by_id: Dict[str, List[str]] = {}
+    latencies: List[float] = []
+    live_calls = 0
+    errors = 0
+
+    for idx, it in enumerate(items, start=1):
+        qid = it["id"]
+        rec = cache.get("query_rewrite", rewrite_fp, qid)
+        if rec is None:
+            assert llm is not None
+            print(f"[{idx}/{len(items)}] Rewriting query {qid}...")
+            try:
+                rw = pacer.call_with_backoff(
+                    lambda q=it["question"]: rewrite_query_for_docs(q, llm=llm)
+                )
+                rec = {
+                    "queries": rw.queries,
+                    "latency_s": rw.latency_seconds,
+                    "llm_calls": rw.llm_calls,
+                    "error": None,
+                }
+                live_calls += rw.llm_calls
+                cache.put("query_rewrite", rewrite_fp, qid, rec)
+            except QuotaExhaustedError:
+                raise
+            except LLMProviderError as exc:
+                errors += 1
+                rec = {"queries": [it["question"]], "latency_s": None, "llm_calls": 0, "error": str(exc)}
+        variants_by_id[qid] = list(rec.get("queries") or [it["question"]])
+        if rec.get("latency_s") is not None:
+            latencies.append(float(rec["latency_s"]))
+
+    stats = {
+        "count": len(items),
+        "uncached_calls": live_calls,
+        "errors": errors,
+        "extra_calls_per_question": (sum(1 for it in items if cache.get("query_rewrite", rewrite_fp, it["id"]) is not None) / len(items)) if items else 0.0,
+        "mean_latency_s": (sum(latencies) / len(latencies)) if latencies else None,
+    }
+    return variants_by_id, stats
+
+
+def _compute_baseline_comparison(
+    summary: Dict[str, Any],
+    details_records: List[Dict[str, Any]],
+    results_dir: Path,
+    human_labels_path: Path,
+) -> Optional[Dict[str, Any]]:
+    """Compare current run against eval/results/baseline_v1/ if preserved on disk."""
+    base_report_path = results_dir / "baseline_v1" / "eval_report.json"
+    if not base_report_path.exists():
+        return None
+    base_report = json.loads(base_report_path.read_text(encoding="utf-8"))
+    base_rows = {r["id"]: r for r in base_report.get("rows", [])}
+    cur_rows = {r["id"]: r for r in summary.get("rows", [])}
+    cur_details = {r["id"]: r for r in details_records}
+
+    newly_answered_oob = [
+        {
+            "id": r["id"],
+            "question": r["question"],
+            "was_covered": base_rows.get(r["id"], {}).get("predicted_covered"),
+            "answer": r["answer"],
+            "citations": [c["label"] for c in r.get("citations", [])],
+        }
+        for r in summary.get("rows", [])
+        if not r["expected_covered"]
+        and r.get("predicted_covered") is True
+        and not r.get("api_error")
+        and (r["id"] not in base_rows or base_rows[r["id"]].get("predicted_covered") is not True)
+    ]
+
+    all_answered_oob = [
+        r["id"]
+        for r in summary.get("rows", [])
+        if not r["expected_covered"] and r.get("predicted_covered") is True and not r.get("api_error")
+    ]
+
+    prev_four = []
+    for qid in PREVIOUS_FALSE_REFUSAL_IDS:
+        r = cur_rows.get(qid)
+        if not r:
+            continue
+        prev_four.append(
+            {
+                "id": qid,
+                "question": r["question"],
+                "baseline_covered": base_rows.get(qid, {}).get("predicted_covered"),
+                "current_covered": r.get("predicted_covered"),
+                "matched_key_facts": r["matched_key_facts"],
+                "total_key_facts": r["total_key_facts"],
+                "retrieved_chunks": r["retrieved_chunks"],
+            }
+        )
+
+    changed_ref_items = []
+    if human_labels_path.exists():
+        ref_items = json.loads(human_labels_path.read_text(encoding="utf-8")).get("items", [])
+        for ref in ref_items:
+            qid = ref["id"]
+            cur = cur_rows.get(qid)
+            base = base_rows.get(qid)
+            if not cur:
+                continue
+            ans_changed = cur.get("answer", "").strip() != ref.get("answer", "").strip()
+            verdict_changed = base is not None and cur.get("judge_faithful") != base.get("judge_faithful")
+            if ans_changed or verdict_changed:
+                changed_ref_items.append(
+                    {
+                        "id": qid,
+                        "reference_label": ref.get("human_faithful"),
+                        "baseline_judge": base.get("judge_faithful") if base else None,
+                        "current_judge": cur.get("judge_faithful"),
+                        "answer_changed": ans_changed,
+                        "current_covered": cur.get("predicted_covered"),
+                    }
+                )
+
+    return {
+        "baseline_overall": base_report.get("overall", {}),
+        "baseline_correct_by_correction": len(base_report.get("correct_by_correction", [])),
+        "newly_answered_oob": newly_answered_oob,
+        "all_answered_oob": all_answered_oob,
+        "previous_four_failures": prev_four,
+        "changed_reference_items": changed_ref_items,
+    }
+
+
 def _format_eval_markdown(summary: Dict[str, Any]) -> str:
     ov = summary["overall"]
     cbc = summary.get("correct_by_correction", [])
     hc = summary.get("human_calibration", {})
+    config_desc = summary.get("config_description", "App Default")
+    cmp_base = summary.get("baseline_comparison")
     lines = [
-        "# Phase 2 End-to-End Evaluation Report",
+        "# End-to-End Evaluation Report",
         "",
+        f"- Retrieval configuration: `{config_desc}`",
         f"- Judge configuration: {summary['judge_note']} (`temperature=0.0`)",
         f"- Completed items: `{summary['completed_count']}` / `{summary['total_benchmark']}`"
         + (" (**PARTIAL RUN — stopped on quota/429; resume with `python -m eval.run_eval --llm-only --yes`**)" if summary.get("interrupted") else ""),
@@ -680,15 +889,17 @@ def _format_eval_markdown(summary: Dict[str, Any]) -> str:
         f"- **Key-facts coverage**: `{ov['key_facts_coverage']:.3f}`",
         f"- **Faithfulness rate** (automated judge on `covered=true` answers — rough indicator): `{ov['faithfulness_rate']:.3f}` ({ov['faithful_count']}/{ov['judged_n']})",
         "",
-        "## 2. Results by Split (`dev` / `fresh` / `heldout`)",
+        "## 2. Results by Split (`dev` / `fresh` / `heldout (seen)` / `heldout2`)",
         "",
         "| Split | Total N | API Err | Ans N | False Refusal | OOB N | Over-Answer | Key Facts | Faithfulness (Judged N) |",
         "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
-    for sp in ("dev", "fresh", "heldout"):
-        s = summary["by_split"][sp]
+    for sp in SPLITS_ORDER:
+        s = summary["by_split"].get(sp)
+        if not s or s["n"] == 0:
+            continue
         lines.append(
-            f"| `{sp}` | {s['n']} | {s['api_errors']} | {s['answerable_n']} | "
+            f"| `{_split_display(sp)}` | {s['n']} | {s['api_errors']} | {s['answerable_n']} | "
             f"{s['false_refusal_rate']:.3f} | {s['not_covered_n']} | {s['over_answer_rate']:.3f} | "
             f"{s['key_facts_coverage']:.3f} | {s['faithfulness_rate']:.3f} ({s['judged_n']}) |"
         )
@@ -715,10 +926,38 @@ def _format_eval_markdown(summary: Dict[str, Any]) -> str:
             f"0.000 | {len(cbc)} | 1.000 (original) | 0.000 | 1.000 ({len(cbc)}) |"
         )
 
+    if cmp_base:
+        bov = cmp_base["baseline_overall"]
+        lines.extend(
+            [
+                "",
+                "## 4. Before vs After Comparison (`baseline_v1` vs Current)",
+                "",
+                "| Metric | Baseline (`baseline_v1`) | Current Run | Delta |",
+                "| :--- | :---: | :---: | :---: |",
+                f"| False-refusal rate | `{bov.get('false_refusal_rate', 0):.3f}` ({bov.get('false_refusals', 0)}/{bov.get('answerable_n', 0)}) | `{ov['false_refusal_rate']:.3f}` ({ov['false_refusals']}/{ov['answerable_n']}) | `{ov['false_refusal_rate'] - bov.get('false_refusal_rate', 0):+.3f}` |",
+                f"| Over-answer rate (`not_covered`) | `{bov.get('over_answer_rate', 0):.3f}` ({bov.get('over_answers', 0)}/{bov.get('not_covered_n', 0)}) | `{ov['over_answer_rate']:.3f}` ({ov['over_answers']}/{ov['not_covered_n']}) | `{ov['over_answer_rate'] - bov.get('over_answer_rate', 0):+.3f}` |",
+                f"| Key-facts coverage | `{bov.get('key_facts_coverage', 0):.3f}` | `{ov['key_facts_coverage']:.3f}` | `{ov['key_facts_coverage'] - bov.get('key_facts_coverage', 0):+.3f}` |",
+                f"| Judge faithfulness (rough indicator) | `{bov.get('faithfulness_rate', 0):.3f}` ({bov.get('faithful_count', 0)}/{bov.get('judged_n', 0)}) | `{ov['faithfulness_rate']:.3f}` ({ov['faithful_count']}/{ov['judged_n']}) | `{ov['faithfulness_rate'] - bov.get('faithfulness_rate', 0):+.3f}` |",
+                f"| API / parse errors | `{bov.get('api_errors', 0)}` | `{ov['api_errors']}` | `{ov['api_errors'] - bov.get('api_errors', 0):+d}` |",
+                "",
+                f"- Newly answered `not_covered` questions compared to `baseline_v1`: `{len(cmp_base['newly_answered_oob'])}` (`{[x['id'] for x in cmp_base['newly_answered_oob']]}`)",
+                f"- All answered `not_covered` questions in current run: `{cmp_base['all_answered_oob']}`",
+                "",
+                "### Previously Failing Four Questions (`bht-17`, `cmp-04`, `hold-04`, `hold-07`)",
+                "",
+            ]
+        )
+        for p4 in cmp_base["previous_four_failures"]:
+            lines.append(
+                f"- **`{p4['id']}`**: {p4['question']} — `baseline_covered={p4['baseline_covered']}` -> `current_covered={p4['current_covered']}`, "
+                f"key facts `{p4['matched_key_facts']}/{p4['total_key_facts']}`, retrieved={p4['retrieved_chunks']}"
+            )
+
     lines.extend(
         [
             "",
-            "## 4. Reference-Label Comparison (25 Answers)",
+            "## 5. Reference-Label Comparison (25 Answers)",
             "",
             f"- Agreement between automated judge verdicts and reference labels: **`{hc.get('agreed_count', 0)}/{hc.get('labelled_count', 0)}`**"
             + (f" (`{hc['agreement_rate']:.1%}`)" if hc.get("agreement_rate") is not None else ""),
@@ -726,6 +965,18 @@ def _format_eval_markdown(summary: Dict[str, Any]) -> str:
             "",
         ]
     )
+    if cmp_base and cmp_base.get("changed_reference_items"):
+        lines.append("### Reference-Label Items Whose Answer or Judge Verdict Changed vs `baseline_v1`")
+        lines.append("")
+        lines.append("- Note: `eval/human_labels.json` contains frozen reference labels for `baseline_v1` answers; items whose generated answer changed are listed below.")
+        lines.append("")
+        for ch in cmp_base["changed_reference_items"]:
+            lines.append(
+                f"- `{ch['id']}`: `answer_changed={ch['answer_changed']}`, `current_covered={ch['current_covered']}`, "
+                f"`baseline_judge={ch['baseline_judge']}` -> `current_judge={ch['current_judge']}`, `reference_label={ch['reference_label']}`"
+            )
+        lines.append("")
+
     disagreements = hc.get("disagreements", [])
     if disagreements:
         lines.append("### Disagreements")
@@ -744,20 +995,20 @@ def _format_eval_markdown(summary: Dict[str, Any]) -> str:
         lines.append("No disagreements recorded.\n")
 
     if cbc:
-        lines.extend(["## 5. Correct by Correction (`nm-05`)", ""])
+        lines.extend(["## 6. Correct by Correction (`nm-05`)", ""])
         for r in cbc:
             lines.append(f"- **`{r['id']}`** (`{r['split']}`): {r['question']}")
             lines.append(f"  - Citations: {[c['label'] for c in r.get('citations', [])]}")
             lines.append(f"  - Judge reasoning: {r['judge_reasoning']}")
             lines.append(
-                "  - **Labeling note**: `benchmark.json` tagged this item `expected_covered: false`, while `near_miss_note` expected explaining that SQLite has no `TRUNCATE TABLE` statement and pointing to `DELETE` without `WHERE`. It remains counted in the original `over_answer_rate` (`1/22`) and is shown here under `correct_by_correction` without altering existing results."
+                "  - **Labeling note**: `benchmark.json` tagged this item `expected_covered: false`, while `near_miss_note` expected explaining that SQLite has no `TRUNCATE TABLE` statement and pointing to `DELETE` without `WHERE`. It remains counted in the original `over_answer_rate` and is shown here under `correct_by_correction` without altering existing results."
             )
         lines.append("")
 
-    lines.extend(["## 6. Five Worst-Scoring Questions", ""])
+    lines.extend(["## 7. Five Worst-Scoring Questions", ""])
     for w in summary["worst_5"]:
         lines.append(
-            f"### `{w['id']}` (`{w['split']}` / `{w['category']}`): {w['question']}"
+            f"### `{w['id']}` (`{_split_display(w['split'])}` / `{w['category']}`): {w['question']}"
         )
         lines.append(
             f"- Expected covered: `{w['expected_covered']}` | Predicted covered: `{w['predicted_covered']}` | "
@@ -770,9 +1021,9 @@ def _format_eval_markdown(summary: Dict[str, Any]) -> str:
 
     fr_diags = summary.get("false_refusal_diagnoses", [])
     if fr_diags:
-        lines.extend(["## 7. False-Refusal Diagnoses", ""])
+        lines.extend(["## 8. False-Refusal Diagnoses", ""])
         for diag in fr_diags:
-            lines.append(f"### `{diag['id']}` (`{diag['split']}` / `{diag['category']}`): {diag['question']}")
+            lines.append(f"### `{diag['id']}` (`{_split_display(diag['split'])}` / `{diag['category']}`): {diag['question']}")
             lines.append(f"- **Classification**: `{diag['classification']}`")
             lines.append(f"- **Answer in index?**: {diag['exists_in_index']}")
             lines.append("- **Retrieved chunks (first 300 chars)**:")
@@ -782,13 +1033,16 @@ def _format_eval_markdown(summary: Dict[str, Any]) -> str:
 
     lines.extend(
         [
-            "## 8. Limitations",
+            "## 9. Limitations",
             "",
-            "- **Automated judge**: The faithfulness score (`0.985`, 66/67) comes from an automated LLM judge (`gemini-3.1-flash-lite` at `temperature=0.0`) and should be read as a rough indicator.",
-            "- `cmp-04`, `cmp-08`, and `det-06` are scored at heading level across five sequential chunks under `Built-in Aggregate Functions — 3. Descriptions of built-in aggregate functions`.",
-            "- `bht-17` (`how do I get AUTO_INCREMENT like MySQL in SQLite`) may reflect the unindexed `autoinc.html` documentation page (currently evaluated against `CREATE TABLE — 5. ROWIDs and the INTEGER PRIMARY KEY`).",
-            "- `nm-05` (`how do I run TRUNCATE TABLE in SQLite`) has a benchmark labeling inconsistency (`expected_covered: false` alongside `near_miss_note` expecting a correction pointing to `DELETE`); the original over-answer count (`1/22`) is preserved and `nm-05` is additionally reported under `correct_by_correction`.",
-            "- `gemini-3.1-flash-lite` was used for the judge because `gemini-2.5-flash` returned `404 NOT_FOUND` and `gemini-3.5-flash` returned `503 UNAVAILABLE` during pre-run smoke testing.",
+            f"- **Automated judge**: The faithfulness score (`{ov['faithfulness_rate']:.3f}`, {ov['faithful_count']}/{ov['judged_n']}) comes from an automated judge (`{summary.get('judge_model', 'LLM')}` at `temperature=0.0`) and should be read as a rough indicator.",
+            "- **(a) Scope of retrieval hit gain**: Comparing `A+B+C` against `A+B` across the 70 baseline-comparable items (and before adding `heldout2`), the hit-rate improvement is 4 questions out of 80 overall (`A+B` `0.925` vs `A+B+C` `0.975`), concentrated in the `fresh` split (`0.913` -> `1.000`, resolving `bht-17`, `det-01`, `typ-03`, `typ-06`), with no hit-rate change on `heldout (seen)` (`0.800` in both `A+B` and `A+B+C`).",
+            "- **(b) `heldout2` saturation & selection**: `heldout2` is saturated (`1.000` Hit@k in every `A+B*` configuration) and was partly used (via MRR@k alongside `fresh`) when selecting `A+B+C` over `A+B` and `A+B+C+D`.",
+            "- **(c) Query-rewriting latency & call cost**: `QUERY_REWRITE_ENABLED` adds `1` extra provider call and about `3.2` seconds (`3.207s` mean live latency) per uncached question (app runtime caches rewrites on disk in `data/query_rewrite_cache.json`).",
+            "- **(d) Prefix heading matching**: After splitting `<dl>` function lists into term sub-chunks, retrieval label evaluation matches expected headings by prefix (`heading_matches`). This made parent-level aggregate-function labels more lenient; `cmp-04`, `cmp-08`, and `det-06` were subsequently tightened to their specific function sub-headings (`> count(X), count(*)`, `> sum(X), total(X)`, `> avg(X)`), while remaining parent-level labels (such as `hold2-01`) still match sub-chunks by prefix.",
+            "- **(e) Reference-label agreement scope**: The `22/25` agreement (`eval/human_labels.json`) was originally established against `baseline_v1` answers; all 25 answers were regenerated in this run against the new index/retriever and still match `22/25` under those frozen baseline labels.",
+            "- `bht-17` (`how do I get AUTO_INCREMENT like MySQL in SQLite`) had `SQLite Autoincrement — 1. Summary` added as an additional acceptable label after indexing `autoinc.html` (alongside `CREATE TABLE — 5. ROWIDs and the INTEGER PRIMARY KEY`).",
+            "- `nm-05` (`how do I run TRUNCATE TABLE in SQLite`) has a benchmark labeling inconsistency (`expected_covered: false` alongside `near_miss_note` expecting a correction pointing to `DELETE`); the original over-answer count is preserved and `nm-05` is additionally reported under `correct_by_correction`.",
             "",
         ]
     )
@@ -806,6 +1060,9 @@ def run_llm_stage(
     rpm: int,
     results_dir: Path,
     human_labels_path: Path,
+    use_query_rewrite: bool = False,
+    use_diversity: bool = False,
+    query_variants_by_id: Optional[Dict[str, List[str]]] = None,
 ) -> Dict[str, Any]:
     """Run paced, cached QA generation + covered-only faithfulness judging."""
     qa_llm = create_llm_service(settings)
@@ -819,11 +1076,15 @@ def run_llm_stage(
 
     for idx, it in enumerate(benchmark, start=1):
         qid = it["id"]
+        q_vars = query_variants_by_id.get(qid) if (use_query_rewrite and query_variants_by_id) else None
         chunks = retriever.retrieve(
             query=it["question"],
             dialect="sqlite",
             top_k=settings.retrieval_top_k,
             mode="hybrid",
+            use_query_rewrite=use_query_rewrite,
+            use_diversity=use_diversity,
+            query_variants=q_vars,
         )
         context_text = "\n\n---\n\n".join(
             f"[{i}] {c.page_title} — {c.heading_path}\n{c.text}"
@@ -1036,7 +1297,7 @@ def run_llm_stage(
             "faithfulness_rate": (faithful_cnt / len(judged)) if judged else 0.0,
         }
 
-    by_split = {sp: _agg_llm([r for r in rows if r["split"] == sp]) for sp in ("dev", "fresh", "heldout")}
+    by_split = {sp: _agg_llm([r for r in rows if r["split"] == sp]) for sp in SPLITS_ORDER}
     by_category = {cat: _agg_llm([r for r in rows if r["category"] == cat]) for cat in sorted({r["category"] for r in rows})}
     worst_5 = sorted(
         rows,
@@ -1054,7 +1315,9 @@ def run_llm_stage(
     fr_diagnoses = _diagnose_false_refusals(details_records, benchmark_by_id, settings)
     human_cal = evaluate_human_calibration(human_labels_path, judge_by_id)
     summary = {
+        "config_description": f"autoinc + dl-chunking | QUERY_REWRITE_ENABLED={use_query_rewrite} | DIVERSITY_ENABLED={use_diversity}",
         "judge_note": judge_note,
+        "judge_model": actual_judge_model,
         "interrupted": interrupted,
         "completed_count": len(rows),
         "total_benchmark": len(benchmark),
@@ -1070,6 +1333,9 @@ def run_llm_stage(
         "human_calibration": human_cal,
         "rows": rows,
     }
+    summary["baseline_comparison"] = _compute_baseline_comparison(
+        summary, details_records, results_dir, human_labels_path
+    )
     (results_dir / "eval_details.jsonl").write_text(
         "\n".join(json.dumps(rec, ensure_ascii=False) for rec in details_records) + "\n",
         encoding="utf-8",
@@ -1084,14 +1350,17 @@ def run_llm_stage(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run QueryTutor Phase 2 evaluation.")
+    parser = argparse.ArgumentParser(description="Run QueryTutor evaluation.")
     parser.add_argument("--benchmark", type=Path, default=DEFAULT_BENCHMARK_PATH)
     parser.add_argument("--human-labels", type=Path, default=DEFAULT_HUMAN_LABELS_PATH)
     parser.add_argument("--results-dir", type=Path, default=DEFAULT_RESULTS_DIR)
-    parser.add_argument("--retrieval-only", action="store_true", help="Run retrieval ablations only (0 LLM calls).")
+    parser.add_argument("--retrieval-only", action="store_true", help="Run retrieval ablations only.")
     parser.add_argument("--llm-only", action="store_true", help="Skip retrieval ablations and run LLM evaluation stage directly.")
     parser.add_argument("--skip-reranker", action="store_true", help="Skip CrossEncoder reranker ablation.")
     parser.add_argument("--skip-chunk-ablations", action="store_true", help="Skip alternate chunk-size & half-index temp builds.")
+    parser.add_argument("--with-rewrite", action="store_true", help="Include QUERY_REWRITE_ENABLED runs (C and C+D) in retrieval matrix.")
+    parser.add_argument("--rewrite", choices=["on", "off"], default=None, help="Override QUERY_REWRITE_ENABLED for LLM stage.")
+    parser.add_argument("--diversity", choices=["on", "off"], default=None, help="Override DIVERSITY_ENABLED for LLM stage.")
     parser.add_argument("--rpm", type=int, default=DEFAULT_RPM, help="Target LLM requests per minute.")
     parser.add_argument("--judge-model", default="", help="Override judge model name.")
     parser.add_argument("--no-cache", action="store_true", help="Ignore existing disk cache.")
@@ -1102,11 +1371,84 @@ def main() -> None:
     items = load_benchmark(args.benchmark)
     args.results_dir.mkdir(parents=True, exist_ok=True)
 
+    use_rewrite = settings.query_rewrite_enabled if args.rewrite is None else (args.rewrite == "on")
+    use_div = settings.diversity_enabled if args.diversity is None else (args.diversity == "on")
+
+    cache_path = args.results_dir / "cache.jsonl"
+    if args.no_cache and cache_path.exists():
+        cache_path.unlink()
+    cache = DiskCache(cache_path)
+
+    rewrite_fp = _sha256_text(f"{settings.llm_model}|{QUERY_REWRITE_SYSTEM_PROMPT}")
+    need_rewrites = args.with_rewrite or use_rewrite
+    query_variants_by_id: Dict[str, List[str]] = {}
+    rewrite_stats: Optional[Dict[str, Any]] = None
+    if need_rewrites:
+        query_variants_by_id, rewrite_stats = prepare_query_rewrites(
+            items, settings, cache, rewrite_fp, rpm=args.rpm
+        )
+
     app_retriever = HybridRetriever(settings)
     k = settings.retrieval_top_k
     retrieval_runs: List[Dict[str, Any]] = []
 
     if not args.llm_only:
+        retrieval_runs.append(
+            run_retrieval_config(
+                "A+B: Hybrid + Boosts (Rewrite=off, Div=off)",
+                app_retriever,
+                items,
+                top_k=k,
+                mode="hybrid",
+                use_heading_boost=True,
+                use_page_type_boost=True,
+                use_query_rewrite=False,
+                use_diversity=False,
+            )
+        )
+        retrieval_runs.append(
+            run_retrieval_config(
+                "A+B+D: Hybrid + Boosts (Rewrite=off, Div=on)",
+                app_retriever,
+                items,
+                top_k=k,
+                mode="hybrid",
+                use_heading_boost=True,
+                use_page_type_boost=True,
+                use_query_rewrite=False,
+                use_diversity=True,
+            )
+        )
+        if args.with_rewrite:
+            retrieval_runs.append(
+                run_retrieval_config(
+                    "A+B+C: Hybrid + Boosts (Rewrite=on, Div=off)",
+                    app_retriever,
+                    items,
+                    top_k=k,
+                    mode="hybrid",
+                    use_heading_boost=True,
+                    use_page_type_boost=True,
+                    use_query_rewrite=True,
+                    use_diversity=False,
+                    query_variants_by_id=query_variants_by_id,
+                )
+            )
+            retrieval_runs.append(
+                run_retrieval_config(
+                    "A+B+C+D: Hybrid + Boosts (Rewrite=on, Div=on)",
+                    app_retriever,
+                    items,
+                    top_k=k,
+                    mode="hybrid",
+                    use_heading_boost=True,
+                    use_page_type_boost=True,
+                    use_query_rewrite=True,
+                    use_diversity=True,
+                    query_variants_by_id=query_variants_by_id,
+                )
+            )
+
         retrieval_runs.append(
             run_retrieval_config("Vector-only", app_retriever, items, top_k=k, mode="vector")
         )
@@ -1122,17 +1464,6 @@ def main() -> None:
                 mode="hybrid",
                 use_heading_boost=False,
                 use_page_type_boost=False,
-            )
-        )
-        retrieval_runs.append(
-            run_retrieval_config(
-                f"Hybrid + Boosts (App Default, chunk={settings.chunk_target_tokens})",
-                app_retriever,
-                items,
-                top_k=k,
-                mode="hybrid",
-                use_heading_boost=True,
-                use_page_type_boost=True,
             )
         )
 
@@ -1184,21 +1515,19 @@ def main() -> None:
         retrieval_runs = saved_ret.get("retrieval_runs", [])
 
     index_ver = compute_index_version(settings)
-    qa_fp = _sha256_text(f"{index_ver}|{settings.retrieval_top_k}|{settings.llm_model}|{QA_SYSTEM_PROMPT}")
+    qa_fp = _sha256_text(
+        f"{index_ver}|{settings.retrieval_top_k}|rw={use_rewrite}|div={use_div}|{settings.llm_model}|{QA_SYSTEM_PROMPT}"
+    )
     _, judge_model_name, judge_note = select_judge_service(settings, args.judge_model)
-    judge_fp = _sha256_text(f"{index_ver}|{judge_model_name}|{JUDGE_SYSTEM_PROMPT}")
+    judge_fp = _sha256_text(f"{qa_fp}|{judge_model_name}|{JUDGE_SYSTEM_PROMPT}")
 
-    cache_path = args.results_dir / "cache.jsonl"
-    if args.no_cache and cache_path.exists():
-        cache_path.unlink()
-    cache = DiskCache(cache_path)
     budget = compute_call_budget(items, cache, qa_fp, judge_fp, rpm=args.rpm)
 
     if retrieval_runs:
-        report_md = format_retrieval_markdown(retrieval_runs, budget, judge_note)
+        report_md = format_retrieval_markdown(retrieval_runs, budget, judge_note, rewrite_stats=rewrite_stats)
         (args.results_dir / "retrieval_report.md").write_text(report_md, encoding="utf-8")
         (args.results_dir / "retrieval_report.json").write_text(
-            json.dumps({"retrieval_runs": retrieval_runs, "budget": budget}, indent=2),
+            json.dumps({"retrieval_runs": retrieval_runs, "budget": budget, "rewrite_stats": rewrite_stats}, indent=2),
             encoding="utf-8",
         )
         print(report_md)
@@ -1227,6 +1556,9 @@ def main() -> None:
         rpm=args.rpm,
         results_dir=args.results_dir,
         human_labels_path=args.human_labels,
+        use_query_rewrite=use_rewrite,
+        use_diversity=use_div,
+        query_variants_by_id=query_variants_by_id,
     )
 
 

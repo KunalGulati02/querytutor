@@ -39,12 +39,17 @@ class Settings(BaseSettings):
     reranker_model: str = Field(
         default="BAAI/bge-reranker-base", alias="RERANKER_MODEL"
     )
+    query_rewrite_enabled: bool = Field(default=True, alias="QUERY_REWRITE_ENABLED")
+    diversity_enabled: bool = Field(default=False, alias="DIVERSITY_ENABLED")
 
     chroma_persist_dir: str = Field(
         default="data/chroma", alias="CHROMA_PERSIST_DIR"
     )
     bm25_index_path: str = Field(
         default="data/bm25_index.pkl", alias="BM25_INDEX_PATH"
+    )
+    query_rewrite_cache_path: str = Field(
+        default="data/query_rewrite_cache.json", alias="QUERY_REWRITE_CACHE_PATH"
     )
     raw_docs_dir: str = Field(default="data/raw_docs", alias="RAW_DOCS_DIR")
 
@@ -63,6 +68,15 @@ class Settings(BaseSettings):
             return p
         repo_root = Path(__file__).resolve().parent.parent
         return repo_root / p
+
+    def get_query_rewrite_cache_path(self) -> Path | None:
+        """Return persisted rewrite cache path, skipping default path in mock tests."""
+        if (
+            self.llm_provider.strip().lower() == "mock"
+            and "query_rewrite_cache_path" not in self.model_fields_set
+        ):
+            return None
+        return self.resolve_path(self.query_rewrite_cache_path)
 
 
 class StartupConfigError(RuntimeError):

@@ -18,6 +18,7 @@ SQLITE_DOCS_LICENSE = "Public Domain (SQLite Documentation)"
 SQLITE_DOC_PAGES: List[Tuple[str, str]] = [
     ("lang_select", "select"),
     ("lang_createtable", "ddl"),
+    ("autoinc", "ddl"),
     ("lang_droptable", "ddl"),
     ("lang_altertable", "ddl"),
     ("lang_createview", "ddl"),

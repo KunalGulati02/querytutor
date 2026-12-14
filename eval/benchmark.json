@@ -215,7 +215,8 @@
       "question": "how do I get AUTO_INCREMENT like MySQL in SQLite",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_createtable", "page_title": "CREATE TABLE", "heading_path": "5. ROWIDs and the INTEGER PRIMARY KEY" }
+        { "page_slug": "lang_createtable", "page_title": "CREATE TABLE", "heading_path": "5. ROWIDs and the INTEGER PRIMARY KEY" },
+        { "page_slug": "autoinc", "page_title": "SQLite Autoincrement", "heading_path": "1. Summary" }
       ],
       "key_facts": ["INTEGER PRIMARY KEY", "rowid", "NULL chooses an integer value automatically"]
     },
@@ -416,7 +417,7 @@
       "question": "what is the difference between count(*) and count(X)",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_aggfunc", "page_title": "Built-in Aggregate Functions", "heading_path": "3. Descriptions of built-in aggregate functions" }
+        { "page_slug": "lang_aggfunc", "page_title": "Built-in Aggregate Functions", "heading_path": "3. Descriptions of built-in aggregate functions > count(X), count(*)" }
       ],
       "key_facts": ["count(X) counts non-NULL X", "count(*) counts total rows in the group"]
     },
@@ -467,7 +468,7 @@
       "question": "what is the difference between sum() and total()",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_aggfunc", "page_title": "Built-in Aggregate Functions", "heading_path": "3. Descriptions of built-in aggregate functions" }
+        { "page_slug": "lang_aggfunc", "page_title": "Built-in Aggregate Functions", "heading_path": "3. Descriptions of built-in aggregate functions > sum(X), total(X)" }
       ],
       "key_facts": ["sum() returns NULL for no non-NULL inputs", "total() returns 0.0 and always floating point", "integer overflow exception in sum()"]
     },
@@ -567,7 +568,7 @@
       "question": "how does avg() handle NULL values and empty groups",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_aggfunc", "page_title": "Built-in Aggregate Functions", "heading_path": "3. Descriptions of built-in aggregate functions" }
+        { "page_slug": "lang_aggfunc", "page_title": "Built-in Aggregate Functions", "heading_path": "3. Descriptions of built-in aggregate functions > avg(X)" }
       ],
       "key_facts": ["average of all non-NULL X", "returns NULL if no non-NULL inputs", "always a floating point value when non-NULL"]
     },
@@ -579,7 +580,8 @@
       "question": "how does INTEGER PRIMARY KEY relate to rowid",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_createtable", "page_title": "CREATE TABLE", "heading_path": "5. ROWIDs and the INTEGER PRIMARY KEY" }
+        { "page_slug": "lang_createtable", "page_title": "CREATE TABLE", "heading_path": "5. ROWIDs and the INTEGER PRIMARY KEY" },
+        { "page_slug": "autoinc", "page_title": "SQLite Autoincrement", "heading_path": "1. Summary" }
       ],
       "key_facts": ["alias for the rowid", "declared type must be exactly INTEGER", "not WITHOUT ROWID or PRIMARY KEY DESC"]
     },
@@ -1099,6 +1101,127 @@
       "expected_covered": false,
       "expected_sections": [],
       "key_facts": []
+    },
+    {
+      "id": "hold2-01",
+      "split": "heldout2",
+      "category": "beginner_how_to",
+      "style": "non_doc_terms",
+      "question": "how do I merge rows into a single comma-separated string in SQLite",
+      "expected_covered": true,
+      "expected_sections": [
+        { "page_slug": "lang_aggfunc", "page_title": "Built-in Aggregate Functions", "heading_path": "3. Descriptions of built-in aggregate functions" }
+      ],
+      "key_facts": ["group_concat", "comma separator if omitted", "optional separator parameter"]
+    },
+    {
+      "id": "hold2-02",
+      "split": "heldout2",
+      "category": "comparison",
+      "style": "standard",
+      "question": "what is the difference between rank() and dense_rank() in window functions",
+      "expected_covered": true,
+      "expected_sections": [
+        { "page_slug": "windowfunctions", "page_title": "Window Functions", "heading_path": "3. Built-in Window Functions" }
+      ],
+      "key_facts": ["rank() with gaps", "dense_rank() without gaps", "peer groups from ORDER BY"]
+    },
+    {
+      "id": "hold2-03",
+      "split": "heldout2",
+      "category": "comparison",
+      "style": "standard",
+      "question": "what is the difference between immediate and deferred foreign key constraints",
+      "expected_covered": true,
+      "expected_sections": [
+        { "page_slug": "foreignkeys", "page_title": "SQLite Foreign Key Support", "heading_path": "4. Advanced Foreign Key Constraint Features > 4.2. Deferred Foreign Key Constraints" }
+      ],
+      "key_facts": ["immediate by default", "checked at statement end vs COMMIT", "DEFERRABLE INITIALLY DEFERRED"]
+    },
+    {
+      "id": "hold2-04",
+      "split": "heldout2",
+      "category": "beginner_how_to",
+      "style": "non_doc_terms",
+      "question": "how do I modify rows in one table using values looked up from another table",
+      "expected_covered": true,
+      "expected_sections": [
+        { "page_slug": "lang_update", "page_title": "UPDATE", "heading_path": "2. Details > 2.2. UPDATE FROM" }
+      ],
+      "key_facts": ["UPDATE FROM", "join target table against other tables", "target table omitted from FROM unless self-join"]
+    },
+    {
+      "id": "hold2-05",
+      "split": "heldout2",
+      "category": "detailed_behavior",
+      "style": "plain",
+      "question": "what happens if I select a column that is not in GROUP BY or an aggregate function",
+      "expected_covered": true,
+      "expected_sections": [
+        { "page_slug": "lang_select", "page_title": "SELECT", "heading_path": "2. Simple Select Processing > 2.5. Bare columns in an aggregate query" }
+      ],
+      "key_facts": ["bare column value from arbitrary input row", "min() or max() chooses row with minimum or maximum", "SQLite extension"]
+    },
+    {
+      "id": "hold2-06",
+      "split": "heldout2",
+      "category": "detailed_behavior",
+      "style": "plain",
+      "question": "can you insert or update rows directly through a view in SQLite",
+      "expected_covered": true,
+      "expected_sections": [
+        { "page_slug": "lang_createview", "page_title": "CREATE VIEW", "heading_path": "2. Description" }
+      ],
+      "key_facts": ["views are read-only", "cannot DELETE, INSERT, or UPDATE a view", "INSTEAD OF trigger"]
+    },
+    {
+      "id": "hold2-07",
+      "split": "heldout2",
+      "category": "beginner_how_to",
+      "style": "non_doc_terms",
+      "question": "how do I force SQLite to skip indexes and scan a table directly",
+      "expected_covered": true,
+      "expected_sections": [
+        { "page_slug": "lang_indexedby", "page_title": "The INDEXED BY Clause", "heading_path": "1. How INDEXED BY Works" }
+      ],
+      "key_facts": ["NOT INDEXED", "no index used including UNIQUE and PRIMARY KEY", "rowid lookup still allowed"]
+    },
+    {
+      "id": "hold2-08",
+      "split": "heldout2",
+      "category": "detailed_behavior",
+      "style": "standard",
+      "question": "how does SQLite determine a column's type affinity from its declared type",
+      "expected_covered": true,
+      "expected_sections": [
+        { "page_slug": "datatype3", "page_title": "Datatypes In SQLite", "heading_path": "3. Type Affinity > 3.1. Determination Of Column Affinity" }
+      ],
+      "key_facts": ["INT gives INTEGER", "CHAR, CLOB, or TEXT gives TEXT", "BLOB or none gives BLOB; REAL, FLOA, or DOUB gives REAL; otherwise NUMERIC"]
+    },
+    {
+      "id": "hold2-09",
+      "split": "heldout2",
+      "category": "beginner_how_to",
+      "style": "non_doc_terms",
+      "question": "how do I convert an epoch timestamp in seconds into a readable datetime",
+      "expected_covered": true,
+      "expected_sections": [
+        { "page_slug": "lang_datefunc", "page_title": "Date And Time Functions", "heading_path": "3. Modifiers" },
+        { "page_slug": "lang_datefunc", "page_title": "Date And Time Functions", "heading_path": "4. Examples" }
+      ],
+      "key_facts": ["datetime()", "'unixepoch' modifier", "seconds since 1970"]
+    },
+    {
+      "id": "hold2-10",
+      "split": "heldout2",
+      "category": "detailed_behavior",
+      "style": "standard",
+      "question": "which constraints trigger an UPSERT ON CONFLICT clause and which do not",
+      "expected_covered": true,
+      "expected_sections": [
+        { "page_slug": "lang_upsert", "page_title": "UPSERT", "heading_path": "2. Description" }
+      ],
+      "key_facts": ["uniqueness constraints (UNIQUE, PRIMARY KEY, unique index)", "does not intervene for NOT NULL, CHECK, or foreign key constraints", "first matching ON CONFLICT clause runs"]
     }
   ]
 }

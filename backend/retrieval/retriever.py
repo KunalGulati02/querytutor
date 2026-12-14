@@ -11,6 +11,8 @@ from rank_bm25 import BM25Okapi
 from sentence_transformers import CrossEncoder, SentenceTransformer
 
 from backend.config import Settings
+from backend.llm import LLMService
+from backend.retrieval.query_rewriter import rewrite_query_for_docs
 
 TOKEN_RE = re.compile(r"[a-zA-Z0-9_]+")
 RRF_K = 60
@@ -154,6 +156,10 @@ class HybridRetriever:
         use_reranker: Optional[bool] = None,
         use_heading_boost: bool = True,
         use_page_type_boost: bool = True,
+        use_query_rewrite: Optional[bool] = None,
+        use_diversity: Optional[bool] = None,
+        llm: Optional[LLMService] = None,
+        query_variants: Optional[List[str]] = None,
     ) -> List[RetrievedChunk]:
         """Retrieve ranked chunks filtered by dialect."""
         self._ensure_indexes_loaded()
@@ -162,109 +168,149 @@ class HybridRetriever:
         rerank_active = (
             self._settings.reranker_enabled if use_reranker is None else use_reranker
         )
+        rewrite_active = (
+            self._settings.query_rewrite_enabled
+            if use_query_rewrite is None
+            else use_query_rewrite
+        )
+        diversity_active = (
+            self._settings.diversity_enabled
+            if use_diversity is None
+            else use_diversity
+        )
+
+        if query_variants:
+            variants = [v.strip() for v in query_variants if v.strip()] or [query]
+        elif rewrite_active and llm is not None and mode in ("vector", "bm25", "hybrid"):
+            variants = (
+                rewrite_query_for_docs(
+                    query,
+                    llm=llm,
+                    cache_path=self._settings.get_query_rewrite_cache_path(),
+                    model_name=self._settings.llm_model,
+                ).queries
+                or [query]
+            )
+        else:
+            variants = [query]
 
         candidates: Dict[str, RetrievedChunk] = {}
-        vec_ranks: Dict[str, int] = {}
-        bm25_ranks: Dict[str, int] = {}
+        vec_ranks_list: List[Dict[str, int]] = []
+        bm25_ranks_list: List[Dict[str, int]] = []
 
         if mode in ("vector", "hybrid"):
             assert self._collection is not None
-            query_vec = self._get_embedder().encode(
-                [query], normalize_embeddings=True
-            )[0].tolist()
-            res = self._collection.query(
-                query_embeddings=[query_vec],
-                n_results=candidate_k,
-                where={"dialect": dialect},
-                include=["documents", "metadatas", "distances"],
+            query_vecs = self._get_embedder().encode(
+                variants, normalize_embeddings=True
             )
-            ids = res.get("ids", [[]])[0]
-            docs = res.get("documents", [[]])[0]
-            metas = res.get("metadatas", [[]])[0]
-            dists = res.get("distances", [[]])[0]
-
-            for rank_idx, (cid, doc_text, meta, dist) in enumerate(
-                zip(ids, docs, metas, dists), start=1
-            ):
-                vec_sim = max(0.0, 1.0 - float(dist))
-                vec_ranks[cid] = rank_idx
-                candidates[cid] = RetrievedChunk(
-                    chunk_id=cid,
-                    page_slug=str(meta["page_slug"]),
-                    page_title=str(meta["page_title"]),
-                    heading_path=str(meta["heading_path"]),
-                    source_url=str(meta["source_url"]),
-                    dialect=str(meta["dialect"]),
-                    topic_tag=str(meta["topic_tag"]),
-                    text=str(meta.get("raw_text", doc_text)),
-                    weight=float(meta.get("weight", 1.0)),
-                    page_type=str(
-                        meta.get(
-                            "page_type",
-                            "reference" if str(meta["page_slug"]).startswith("lang_") else "explanatory",
-                        )
-                    ),
-                    vector_score=vec_sim,
+            for query_vec in query_vecs:
+                v_ranks: Dict[str, int] = {}
+                res = self._collection.query(
+                    query_embeddings=[query_vec.tolist()],
+                    n_results=candidate_k,
+                    where={"dialect": dialect},
+                    include=["documents", "metadatas", "distances"],
                 )
+                ids = res.get("ids", [[]])[0]
+                docs = res.get("documents", [[]])[0]
+                metas = res.get("metadatas", [[]])[0]
+                dists = res.get("distances", [[]])[0]
+
+                for rank_idx, (cid, doc_text, meta, dist) in enumerate(
+                    zip(ids, docs, metas, dists), start=1
+                ):
+                    vec_sim = max(0.0, 1.0 - float(dist))
+                    v_ranks[cid] = rank_idx
+                    if cid not in candidates:
+                        candidates[cid] = RetrievedChunk(
+                            chunk_id=cid,
+                            page_slug=str(meta["page_slug"]),
+                            page_title=str(meta["page_title"]),
+                            heading_path=str(meta["heading_path"]),
+                            source_url=str(meta["source_url"]),
+                            dialect=str(meta["dialect"]),
+                            topic_tag=str(meta["topic_tag"]),
+                            text=str(meta.get("raw_text", doc_text)),
+                            weight=float(meta.get("weight", 1.0)),
+                            page_type=str(
+                                meta.get(
+                                    "page_type",
+                                    "reference" if str(meta["page_slug"]).startswith("lang_") else "explanatory",
+                                )
+                            ),
+                            vector_score=vec_sim,
+                        )
+                    else:
+                        candidates[cid].vector_score = max(
+                            candidates[cid].vector_score, vec_sim
+                        )
+                vec_ranks_list.append(v_ranks)
 
         if mode in ("bm25", "hybrid"):
             assert self._bm25 is not None
-            q_tokens = tokenize_for_bm25(query)
-            scores = self._bm25.get_scores(q_tokens) if q_tokens else []
-            scored_indices = sorted(
-                [
-                    (idx, float(scores[idx]))
-                    for idx in range(len(self._bm25_records))
-                    if self._bm25_records[idx]["dialect"] == dialect and scores[idx] > 0.0
-                ],
-                key=lambda item: item[1],
-                reverse=True,
-            )[:candidate_k]
+            for q_var in variants:
+                b_ranks: Dict[str, int] = {}
+                q_tokens = tokenize_for_bm25(q_var)
+                scores = self._bm25.get_scores(q_tokens) if q_tokens else []
+                scored_indices = sorted(
+                    [
+                        (idx, float(scores[idx]))
+                        for idx in range(len(self._bm25_records))
+                        if self._bm25_records[idx]["dialect"] == dialect and scores[idx] > 0.0
+                    ],
+                    key=lambda item: item[1],
+                    reverse=True,
+                )[:candidate_k]
 
-            for rank_idx, (rec_idx, b_score) in enumerate(scored_indices, start=1):
-                rec = self._bm25_records[rec_idx]
-                cid = rec["chunk_id"]
-                bm25_ranks[cid] = rank_idx
-                if cid not in candidates:
-                    candidates[cid] = RetrievedChunk(
-                        chunk_id=cid,
-                        page_slug=rec["page_slug"],
-                        page_title=rec["page_title"],
-                        heading_path=rec["heading_path"],
-                        source_url=rec["source_url"],
-                        dialect=rec["dialect"],
-                        topic_tag=rec["topic_tag"],
-                        text=rec["text"],
-                        weight=float(rec.get("weight", 1.0)),
-                        page_type=str(
-                            rec.get(
-                                "page_type",
-                                "reference" if rec["page_slug"].startswith("lang_") else "explanatory",
-                            )
-                        ),
+                for rank_idx, (rec_idx, b_score) in enumerate(scored_indices, start=1):
+                    rec = self._bm25_records[rec_idx]
+                    cid = rec["chunk_id"]
+                    b_ranks[cid] = rank_idx
+                    if cid not in candidates:
+                        candidates[cid] = RetrievedChunk(
+                            chunk_id=cid,
+                            page_slug=rec["page_slug"],
+                            page_title=rec["page_title"],
+                            heading_path=rec["heading_path"],
+                            source_url=rec["source_url"],
+                            dialect=rec["dialect"],
+                            topic_tag=rec["topic_tag"],
+                            text=rec["text"],
+                            weight=float(rec.get("weight", 1.0)),
+                            page_type=str(
+                                rec.get(
+                                    "page_type",
+                                    "reference" if rec["page_slug"].startswith("lang_") else "explanatory",
+                                )
+                            ),
+                        )
+                    candidates[cid].bm25_score = max(
+                        candidates[cid].bm25_score, b_score
                     )
-                candidates[cid].bm25_score = b_score
+                bm25_ranks_list.append(b_ranks)
 
         if not candidates:
             return []
 
-        q_terms = set(tokenize_for_bm25(query))
+        q_terms = set(tokenize_for_bm25(" ".join(variants)))
         q_lower = query.lower().strip()
         is_reference_intent = q_lower.startswith(
             ("how do i", "how to ", "what is ", "what are ", "what does ")
         )
 
         for cid, chunk in candidates.items():
-            if mode == "vector":
+            if mode == "vector" and len(variants) == 1:
                 base_score = chunk.vector_score
-            elif mode == "bm25":
+            elif mode == "bm25" and len(variants) == 1:
                 base_score = chunk.bm25_score
             else:
                 rrf = 0.0
-                if cid in vec_ranks:
-                    rrf += 1.0 / (RRF_K + vec_ranks[cid])
-                if cid in bm25_ranks:
-                    rrf += 1.0 / (RRF_K + bm25_ranks[cid])
+                for r_map in vec_ranks_list:
+                    if cid in r_map:
+                        rrf += 1.0 / (RRF_K + r_map[cid])
+                for r_map in bm25_ranks_list:
+                    if cid in r_map:
+                        rrf += 1.0 / (RRF_K + r_map[cid])
                 chunk.rrf_score = rrf
                 base_score = rrf
 
@@ -298,7 +344,11 @@ class HybridRetriever:
                 chunk.final_score = float(r_score) * chunk.weight
             ranked = sorted(rerank_pool, key=lambda c: c.final_score, reverse=True)
 
-        top_results = ranked[:k]
+        if diversity_active and len(ranked) > 1:
+            top_results = self._apply_mmr_diversity(ranked=ranked, k=k)
+        else:
+            top_results = ranked[:k]
+
         if mode == "hybrid" and top_results and self._bm25_records:
             top_results = self._include_preceding_section_siblings(
                 query=query,
@@ -307,6 +357,69 @@ class HybridRetriever:
                 k=k,
             )
         return top_results
+
+    def _get_chunk_embeddings(self, chunks: List[RetrievedChunk]) -> List[List[float]]:
+        """Fetch persisted normalized embeddings from Chroma, encoding if unavailable."""
+        ids = [c.chunk_id for c in chunks]
+        emb_by_id: Dict[str, List[float]] = {}
+        if self._collection is not None and hasattr(self._collection, "get"):
+            try:
+                got = self._collection.get(ids=ids, include=["embeddings"])
+                got_ids = got.get("ids", []) or []
+                got_embs = got.get("embeddings")
+                if got_embs is None:
+                    got_embs = []
+                for gid, gemb in zip(got_ids, got_embs):
+                    if gemb is not None:
+                        emb_by_id[gid] = [float(v) for v in gemb]
+            except Exception:
+                emb_by_id = {}
+
+        if len(emb_by_id) == len(chunks):
+            return [emb_by_id[c.chunk_id] for c in chunks]
+
+        texts = [f"{c.page_title} | {c.heading_path}\n{c.text}" for c in chunks]
+        encoded = self._get_embedder().encode(texts, normalize_embeddings=True)
+        return [[float(v) for v in vec] for vec in encoded]
+
+    def _apply_mmr_diversity(
+        self,
+        ranked: List[RetrievedChunk],
+        k: int,
+        lambda_param: float = 0.55,
+    ) -> List[RetrievedChunk]:
+        """Select top-k chunks via Maximal Marginal Relevance to reduce near-duplicates."""
+        pool = ranked[: max(k * 3, 20)]
+        if len(pool) <= 1:
+            return pool[:k]
+
+        embeddings = self._get_chunk_embeddings(pool)
+        scores = [c.final_score for c in pool]
+        max_s = max(scores)
+        rel_scores = [
+            max(0.0, s) / max_s if max_s > 0.0 else 1.0 for s in scores
+        ]
+
+        selected_idxs: List[int] = [0]
+        remaining = list(range(1, len(pool)))
+
+        while remaining and len(selected_idxs) < min(k, len(pool)):
+            best_idx = remaining[0]
+            best_mmr = float("-inf")
+            for idx in remaining:
+                emb_i = embeddings[idx]
+                max_sim = max(
+                    sum(a * b for a, b in zip(emb_i, embeddings[s_idx]))
+                    for s_idx in selected_idxs
+                )
+                mmr = lambda_param * rel_scores[idx] - (1.0 - lambda_param) * max_sim
+                if mmr > best_mmr:
+                    best_mmr = mmr
+                    best_idx = idx
+            selected_idxs.append(best_idx)
+            remaining.remove(best_idx)
+
+        return [pool[idx] for idx in selected_idxs]
 
     def _include_preceding_section_siblings(
         self,

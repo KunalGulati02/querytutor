@@ -4,9 +4,11 @@ from dataclasses import dataclass
 import hashlib
 from pathlib import Path
 import re
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from bs4 import BeautifulSoup, Tag
+
+UNCLOSED_P_BREAK_TAGS = {"h1", "h2", "h3", "h4", "dl", "ul", "ol", "table", "pre", "blockquote", "div", "p"}
 
 from backend.ingestion.download_docs import SQLITE_BASE_URL, SQLITE_DOC_PAGES, extract_html_title
 
@@ -165,6 +167,136 @@ def _extract_block_text(tag: Tag) -> Tuple[str, bool]:
     return text, False
 
 
+def _normalize_unclosed_paragraphs(soup: BeautifulSoup, container: Tag) -> None:
+    """Close <p> tags before nested block/heading elements produced by legacy HTML."""
+    break_list = list(UNCLOSED_P_BREAK_TAGS)
+    changed = True
+    while changed:
+        changed = False
+        for p in list(container.find_all("p")):
+            if getattr(p, "attrs", None) is None or not p.find(break_list):
+                continue
+            changed = True
+            new_nodes: List[Any] = []
+            inline_buf: List[Any] = []
+
+            def _flush_inline() -> None:
+                if not inline_buf:
+                    return
+                has_text = any(
+                    (getattr(n, "name", None) is not None and n.get_text(strip=True))
+                    or (getattr(n, "name", None) is None and str(n).strip())
+                    for n in inline_buf
+                )
+                if has_text:
+                    frag_p = soup.new_tag("p")
+                    for n in inline_buf:
+                        frag_p.append(n)
+                    new_nodes.append(frag_p)
+                inline_buf.clear()
+
+            for ch in list(p.children):
+                ch.extract()
+                ch_name = getattr(ch, "name", None)
+                if ch_name in UNCLOSED_P_BREAK_TAGS or (ch_name is not None and ch.find(break_list)):
+                    _flush_inline()
+                    new_nodes.append(ch)
+                else:
+                    inline_buf.append(ch)
+            _flush_inline()
+            for node in new_nodes:
+                p.insert_before(node)
+            p.decompose()
+
+
+def _clean_dt_label(dt: Tag) -> str:
+    """Extract a clean single-line term label (e.g., 'count(X), count(*)') from <dt>."""
+    parts: List[str] = []
+    cur: List[str] = []
+    for desc in dt.descendants:
+        name = getattr(desc, "name", None)
+        if name == "br":
+            seg = WHITESPACE_RE.sub(" ", "".join(cur)).strip()
+            if seg:
+                parts.append(seg)
+            cur = []
+        elif name is None:
+            cur.append(str(desc))
+    tail = WHITESPACE_RE.sub(" ", "".join(cur)).strip()
+    if tail:
+        parts.append(tail)
+    cleaned = [re.sub(r"\(\s+|\s+(?=[),])", lambda m: "(" if "(" in m.group(0) else "", p) for p in parts]
+    return ", ".join(p for p in cleaned if p)
+
+
+def _extract_dd_blocks(dd: Tag) -> List[Tuple[str, bool]]:
+    """Extract ordered (text, is_code) blocks from a <dd> description element."""
+    if not dd.find(list(BLOCK_TAGS)):
+        text = WHITESPACE_RE.sub(" ", dd.get_text(" ", strip=True)).strip()
+        return [(text, False)] if text else []
+
+    blocks: List[Tuple[str, bool]] = []
+    inline_buf: List[str] = []
+
+    def _flush_inline() -> None:
+        txt = WHITESPACE_RE.sub(" ", " ".join(inline_buf)).strip()
+        if txt:
+            blocks.append((txt, False))
+        inline_buf.clear()
+
+    for ch in dd.children:
+        ch_name = getattr(ch, "name", None)
+        if ch_name is None:
+            s = str(ch).strip()
+            if s:
+                inline_buf.append(s)
+        elif ch_name in BLOCK_TAGS:
+            _flush_inline()
+            txt, is_code = _extract_block_text(ch)
+            if txt:
+                blocks.append((txt, is_code))
+        elif ch.find(list(BLOCK_TAGS)):
+            _flush_inline()
+            blocks.extend(_extract_dd_blocks(ch))
+        else:
+            s = ch.get_text(" ", strip=True)
+            if s:
+                inline_buf.append(s)
+    _flush_inline()
+    return blocks
+
+
+def _extract_dl_entries(dl: Tag) -> List[Tuple[str, str, List[Tuple[str, bool]]]]:
+    """Split a <dl> into one (term_label, anchor, blocks) entry per term group."""
+    entries: List[Tuple[str, str, List[Tuple[str, bool]]]] = []
+    pending_terms: List[str] = []
+    pending_anchor = ""
+    pending_blocks: List[Tuple[str, bool]] = []
+
+    def _flush_entry() -> None:
+        nonlocal pending_anchor
+        if pending_terms and pending_blocks:
+            entries.append((", ".join(pending_terms), pending_anchor, list(pending_blocks)))
+        pending_terms.clear()
+        pending_anchor = ""
+        pending_blocks.clear()
+
+    for child in dl.children:
+        name = getattr(child, "name", None)
+        if name == "dt":
+            if pending_blocks:
+                _flush_entry()
+            label = _clean_dt_label(child)
+            if label:
+                pending_terms.append(label)
+                if not pending_anchor:
+                    pending_anchor = _extract_anchor(child)
+        elif name == "dd":
+            pending_blocks.extend(_extract_dd_blocks(child))
+    _flush_entry()
+    return entries
+
+
 def _split_block_units(text: str, is_code: bool, target_tokens: int) -> List[str]:
     """Split an oversized block cleanly at line (code) or sentence (prose) boundaries."""
     if estimate_tokens(text) <= target_tokens:
@@ -266,6 +398,7 @@ def chunk_html_document(
 
     container = soup.find("div", class_="fancy") or soup.body or soup
     _remove_non_content(container)
+    _normalize_unclosed_paragraphs(soup, container)
 
     # Walk headings and top-level content blocks in document order.
     heading_stack: List[Tuple[int, str, str]] = []
@@ -303,6 +436,17 @@ def chunk_html_document(
             current_anchor = next(
                 (item[2] for item in reversed(heading_stack) if item[2]), ""
             )
+        elif el.name == "dl":
+            dl_entries = _extract_dl_entries(el)
+            if dl_entries:
+                _flush_section()
+                for term_label, term_anchor, dl_blocks in dl_entries:
+                    term_path = f"{current_path} > {term_label}" if current_path else term_label
+                    sections.append((term_path, term_anchor or current_anchor, dl_blocks))
+            else:
+                text, is_code = _extract_block_text(el)
+                if text:
+                    current_blocks.append((text, is_code))
         elif el.name in BLOCK_TAGS:
             text, is_code = _extract_block_text(el)
             if text:
