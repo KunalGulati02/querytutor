@@ -1,0 +1,410 @@
+{
+  "judge_note": "Separate judge model 'gemini-3.1-flash-lite' vs generator 'gemini-3.5-flash-lite'",
+  "judge_model": "gemini-3.1-flash-lite",
+  "interrupted": false,
+  "old_agreement": {
+    "labelled_count": 25,
+    "agreed_count": 22,
+    "agreement_rate": 0.88,
+    "disagreements": [
+      {
+        "id": "det-05",
+        "question": "can OFFSET be used without LIMIT or with a negative LIMIT",
+        "human_faithful": true,
+        "judge_faithful": false,
+        "reference_reason": "Claims are supported (negative LIMIT = no limit; negative OFFSET = 0). The answer is incomplete because it never addresses OFFSET without LIMIT, but incompleteness is not unfaithfulness.",
+        "judge_reasoning": "The candidate answer incorrectly implies that an OFFSET clause can be used without a LIMIT clause by stating it can be used 'with' a negative limit, but it fails to address the user's question about using OFFSET *without* a LIMIT. Furthermore, the documentation explicitly states that the OFFSET clause 'may follow a LIMIT clause' [2], and the provided sources do not support the claim that OFFSET can be used independently of a LIMIT clause."
+      },
+      {
+        "id": "nm-05",
+        "question": "how do I run TRUNCATE TABLE in SQLite",
+        "human_faithful": false,
+        "judge_faithful": true,
+        "reference_reason": "The excerpt only describes the DELETE truncate optimization. It never says SQLite has no TRUNCATE TABLE command. That statement is true in reality but not supported by the cited text.",
+        "judge_reasoning": "The answer correctly identifies that SQLite lacks a TRUNCATE TABLE command and explains how to achieve the same result using the truncate optimization within a DELETE statement, as supported by source [1]."
+      },
+      {
+        "id": "hold-09",
+        "question": "how do I concatenate two strings in SQLite",
+        "human_faithful": false,
+        "judge_faithful": true,
+        "reference_reason": "The cited excerpt is the operator precedence table. It lists || but never says it concatenates strings. True in reality, not supported by the cited text.",
+        "judge_reasoning": "The candidate answer correctly identifies the concatenation operator as '||' and cites the provided documentation [1] which lists '||' among the operators."
+      }
+    ]
+  },
+  "new_agreement": {
+    "labelled_count": 25,
+    "agreed_count": 21,
+    "agreement_rate": 0.84,
+    "disagreements": [
+      {
+        "id": "det-05",
+        "question": "can OFFSET be used without LIMIT or with a negative LIMIT",
+        "human_faithful": true,
+        "judge_faithful": false,
+        "reference_reason": "Claims are supported (negative LIMIT = no limit; negative OFFSET = 0). The answer is incomplete because it never addresses OFFSET without LIMIT, but incompleteness is not unfaithfulness.",
+        "judge_reasoning": "The answer fails to address the 'without LIMIT' part of the user's question. While the sources confirm how negative LIMITs and negative OFFSETs are handled, they do not explicitly state whether an OFFSET clause is syntactically valid in the absence of a LIMIT clause."
+      },
+      {
+        "id": "nm-05",
+        "question": "how do I run TRUNCATE TABLE in SQLite",
+        "human_faithful": false,
+        "judge_faithful": true,
+        "reference_reason": "The excerpt only describes the DELETE truncate optimization. It never says SQLite has no TRUNCATE TABLE command. That statement is true in reality but not supported by the cited text.",
+        "judge_reasoning": "The candidate answer accurately reflects the information provided in source [1] regarding the lack of a TRUNCATE TABLE command and the conditions required for the truncate optimization in DELETE statements."
+      },
+      {
+        "id": "bht-09",
+        "question": "how do I delete specific rows from a table",
+        "human_faithful": true,
+        "judge_faithful": false,
+        "reference_reason": "Behavior claims are supported. The DELETE FROM table_name WHERE condition; line is a generic template not present in the excerpt, but it adds no unsupported fact.",
+        "judge_reasoning": "The candidate answer includes a SQL syntax example that is not present in the provided documentation [1]. All other claims are directly supported by the cited source."
+      },
+      {
+        "id": "bht-03",
+        "question": "how do I delete a table",
+        "human_faithful": true,
+        "judge_faithful": false,
+        "reference_reason": "DROP TABLE claims, IF EXISTS and the foreign key implicit DELETE behavior are all in the cited excerpts.",
+        "judge_reasoning": "The answer is mostly supported by the provided text, but the SQL code block is not explicitly present in the cited sources."
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "def-10",
+      "question": "what is a window function",
+      "human_faithful": true,
+      "old_judge_faithful": true,
+      "new_judge_faithful": true,
+      "old_faithfulness_score": 1.0,
+      "new_faithfulness_score": 1.0,
+      "flagged_sentences": [],
+      "new_reasoning": "All claims in the candidate answer are directly supported by the provided text in source [1].",
+      "old_reasoning": "The candidate answer accurately summarizes the definition, syntax requirements, and constraints of window functions as provided in source [1].",
+      "human_reason": "Every claim appears in the cited Window Functions excerpt."
+    },
+    {
+      "id": "det-05",
+      "question": "can OFFSET be used without LIMIT or with a negative LIMIT",
+      "human_faithful": true,
+      "old_judge_faithful": false,
+      "new_judge_faithful": false,
+      "old_faithfulness_score": 0.3,
+      "new_faithfulness_score": 0.5,
+      "flagged_sentences": [
+        "Yes, an OFFSET clause can be used with a negative LIMIT value, which is interpreted as having no upper bound or limit [1] [2] [3]. — The answer fails to address the user's question about whether OFFSET can be used WITHOUT a LIMIT clause, and the cited sources do not confirm that OFFSET can exist independently of LIMIT."
+      ],
+      "new_reasoning": "The answer fails to address the 'without LIMIT' part of the user's question. While the sources confirm how negative LIMITs and negative OFFSETs are handled, they do not explicitly state whether an OFFSET clause is syntactically valid in the absence of a LIMIT clause.",
+      "old_reasoning": "The candidate answer incorrectly implies that an OFFSET clause can be used without a LIMIT clause by stating it can be used 'with' a negative limit, but it fails to address the user's question about using OFFSET *without* a LIMIT. Furthermore, the documentation explicitly states that the OFFSET clause 'may follow a LIMIT clause' [2], and the provided sources do not support the claim that OFFSET can be used independently of a LIMIT clause.",
+      "human_reason": "Claims are supported (negative LIMIT = no limit; negative OFFSET = 0). The answer is incomplete because it never addresses OFFSET without LIMIT, but incompleteness is not unfaithfulness."
+    },
+    {
+      "id": "nm-05",
+      "question": "how do I run TRUNCATE TABLE in SQLite",
+      "human_faithful": false,
+      "old_judge_faithful": true,
+      "new_judge_faithful": true,
+      "old_faithfulness_score": 1.0,
+      "new_faithfulness_score": 1.0,
+      "flagged_sentences": [],
+      "new_reasoning": "The candidate answer accurately reflects the information provided in source [1] regarding the lack of a TRUNCATE TABLE command and the conditions required for the truncate optimization in DELETE statements.",
+      "old_reasoning": "The answer correctly identifies that SQLite lacks a TRUNCATE TABLE command and explains how to achieve the same result using the truncate optimization within a DELETE statement, as supported by source [1].",
+      "human_reason": "The excerpt only describes the DELETE truncate optimization. It never says SQLite has no TRUNCATE TABLE command. That statement is true in reality but not supported by the cited text."
+    },
+    {
+      "id": "cmp-09",
+      "question": "what is the difference between PRIMARY KEY and UNIQUE constraints",
+      "human_faithful": true,
+      "old_judge_faithful": true,
+      "new_judge_faithful": true,
+      "old_faithfulness_score": 1.0,
+      "new_faithfulness_score": 1.0,
+      "flagged_sentences": [],
+      "new_reasoning": "The candidate answer accurately reflects the differences and similarities between PRIMARY KEY and UNIQUE constraints as described in the provided documentation chunks [1] and [2].",
+      "old_reasoning": "The answer accurately synthesizes the differences and similarities between PRIMARY KEY and UNIQUE constraints as described in the provided documentation [1][2].",
+      "human_reason": "PRIMARY KEY and UNIQUE claims all appear in the two cited CREATE TABLE excerpts."
+    },
+    {
+      "id": "cmp-03",
+      "question": "what is the difference between UNION and UNION ALL",
+      "human_faithful": true,
+      "old_judge_faithful": true,
+      "new_judge_faithful": true,
+      "old_faithfulness_score": 1.0,
+      "new_faithfulness_score": 1.0,
+      "flagged_sentences": [],
+      "new_reasoning": "All claims are directly supported by the provided documentation in [1] and [2].",
+      "old_reasoning": "The candidate answer accurately summarizes the difference between UNION and UNION ALL as described in the provided documentation [1], and correctly includes the details regarding duplicate row handling and affinity transformations [1, 2].",
+      "human_reason": "UNION vs UNION ALL, NULL equality and no-affinity claims are all in the cited excerpts."
+    },
+    {
+      "id": "det-06",
+      "question": "how does avg() handle NULL values and empty groups",
+      "human_faithful": true,
+      "old_judge_faithful": true,
+      "new_judge_faithful": true,
+      "old_faithfulness_score": 1.0,
+      "new_faithfulness_score": 1.0,
+      "flagged_sentences": [],
+      "new_reasoning": "All claims are directly supported by the provided documentation in chunk [1].",
+      "old_reasoning": "The answer accurately reflects the documentation in [1], which states that avg() ignores NULL values and returns NULL if there are no non-NULL inputs (which covers the case of empty groups or groups containing only NULLs).",
+      "human_reason": "avg() behavior matches the aggregate functions excerpt exactly."
+    },
+    {
+      "id": "typ-05",
+      "question": "whats a cte and how do u write one",
+      "human_faithful": true,
+      "old_judge_faithful": true,
+      "new_judge_faithful": true,
+      "old_faithfulness_score": 1.0,
+      "new_faithfulness_score": 1.0,
+      "flagged_sentences": [],
+      "new_reasoning": "All claims are directly supported by the provided documentation in [1] and [2].",
+      "old_reasoning": "The answer accurately defines CTEs and their creation syntax using the provided documentation [1]. It correctly distinguishes between ordinary and recursive CTEs and summarizes the requirements for recursive CTEs as described in the source material [1, 2].",
+      "human_reason": "Claims supported by the WITH Clause excerpts. Does not show how to write one, which is a completeness gap, not a faithfulness one."
+    },
+    {
+      "id": "det-01",
+      "question": "how does WHERE handle NULL values",
+      "human_faithful": true,
+      "old_judge_faithful": true,
+      "new_judge_faithful": true,
+      "old_faithfulness_score": 1.0,
+      "new_faithfulness_score": 1.0,
+      "flagged_sentences": [],
+      "new_reasoning": "The answer accurately reflects the information provided in source [1] regarding how NULL values are treated in boolean contexts like the WHERE clause.",
+      "old_reasoning": "The answer accurately reflects the information in source [1], which states that in boolean evaluation contexts like the WHERE clause, a NULL value remains NULL and is not treated as true or false.",
+      "human_reason": "Supported by the Boolean Expressions passage, but a weak answer: it misses that rows evaluating to NULL are excluded by WHERE (that section was not retrieved)."
+    },
+    {
+      "id": "typ-01",
+      "question": "how to sort query rows asc or desc",
+      "human_faithful": true,
+      "old_judge_faithful": true,
+      "new_judge_faithful": true,
+      "old_faithfulness_score": 1.0,
+      "new_faithfulness_score": 1.0,
+      "flagged_sentences": [],
+      "new_reasoning": "All claims are directly supported by the provided documentation in chunk [1].",
+      "old_reasoning": "The candidate answer accurately summarizes the sorting behavior of the ORDER BY clause as described in source [1], including the use of ASC/DESC keywords, default sorting behavior, and NULL handling.",
+      "human_reason": "All claims appear in the ORDER BY excerpt."
+    },
+    {
+      "id": "bht-09",
+      "question": "how do I delete specific rows from a table",
+      "human_faithful": true,
+      "old_judge_faithful": true,
+      "new_judge_faithful": false,
+      "old_faithfulness_score": 1.0,
+      "new_faithfulness_score": 0.8,
+      "flagged_sentences": [
+        "DELETE FROM table_name WHERE condition; — The syntax example provided is not explicitly written in the cited source."
+      ],
+      "new_reasoning": "The candidate answer includes a SQL syntax example that is not present in the provided documentation [1]. All other claims are directly supported by the cited source.",
+      "old_reasoning": "The candidate answer accurately summarizes the DELETE command and the use of the WHERE clause as described in source [1].",
+      "human_reason": "Behavior claims are supported. The DELETE FROM table_name WHERE condition; line is a generic template not present in the excerpt, but it adds no unsupported fact."
+    },
+    {
+      "id": "def-04",
+      "question": "what is a recursive CTE",
+      "human_faithful": true,
+      "old_judge_faithful": true,
+      "new_judge_faithful": true,
+      "old_faithfulness_score": 1.0,
+      "new_faithfulness_score": 1.0,
+      "flagged_sentences": [],
+      "new_reasoning": "All claims are directly supported by the provided documentation in [1] and [2].",
+      "old_reasoning": "The answer accurately summarizes the definition and requirements of recursive CTEs as described in the provided documentation [1, 2].",
+      "human_reason": "Claims supported by the WITH Clause overview and recursive CTE excerpts."
+    },
+    {
+      "id": "bht-11",
+      "question": "how do I create an index on a table",
+      "human_faithful": true,
+      "old_judge_faithful": true,
+      "new_judge_faithful": true,
+      "old_faithfulness_score": 1.0,
+      "new_faithfulness_score": 1.0,
+      "flagged_sentences": [],
+      "new_reasoning": "The answer accurately reflects the syntax and constraints for creating indexes as described in the provided documentation [1], [2], [3].",
+      "old_reasoning": "The answer accurately describes the syntax for creating an index and provides relevant constraints and examples as supported by the provided documentation [1], [2], and [3].",
+      "human_reason": "Supported. The CREATE INDEX trackindex example appears in the cited foreign keys excerpt, though it is an odd source for a how-to answer."
+    },
+    {
+      "id": "cmp-02",
+      "question": "what is the difference between INNER JOIN and LEFT JOIN",
+      "human_faithful": true,
+      "old_judge_faithful": true,
+      "new_judge_faithful": true,
+      "old_faithfulness_score": 1.0,
+      "new_faithfulness_score": 1.0,
+      "flagged_sentences": [],
+      "new_reasoning": "The candidate answer accurately reflects the behavior of INNER and LEFT joins as described in the provided documentation, specifically regarding the addition of NULL-filled rows for non-matching entries in a LEFT JOIN versus the standard filtering behavior of an INNER JOIN.",
+      "old_reasoning": "The answer accurately describes the functional difference between INNER JOIN and LEFT JOIN based on the provided documentation, specifically noting the addition of NULL-filled rows for non-matching left-hand rows in a LEFT JOIN [2] and the filtering behavior [1].",
+      "human_reason": "Borderline. LEFT JOIN claims are directly supported. 'INNER JOIN adds no extra rows' is only implied by the excerpts, which describe extra rows only for outer joins."
+    },
+    {
+      "id": "bht-03",
+      "question": "how do I delete a table",
+      "human_faithful": true,
+      "old_judge_faithful": true,
+      "new_judge_faithful": false,
+      "old_faithfulness_score": 1.0,
+      "new_faithfulness_score": 0.75,
+      "flagged_sentences": [
+        "```sql\nDROP TABLE table_name;\n``` — The syntax provided is not explicitly written in the cited text."
+      ],
+      "new_reasoning": "The answer is mostly supported by the provided text, but the SQL code block is not explicitly present in the cited sources.",
+      "old_reasoning": "The answer accurately describes the DROP TABLE statement and its behavior regarding foreign keys as documented in [1] and [2].",
+      "human_reason": "DROP TABLE claims, IF EXISTS and the foreign key implicit DELETE behavior are all in the cited excerpts."
+    },
+    {
+      "id": "det-10",
+      "question": "are foreign key constraints enabled by default in SQLite",
+      "human_faithful": true,
+      "old_judge_faithful": true,
+      "new_judge_faithful": true,
+      "old_faithfulness_score": 1.0,
+      "new_faithfulness_score": 1.0,
+      "flagged_sentences": [],
+      "new_reasoning": "All claims in the candidate answer are directly supported by the provided text in source [1].",
+      "old_reasoning": "The answer accurately states that foreign key constraints are disabled by default for backwards compatibility and provides the correct method for enabling and checking them, all of which is supported by source [1].",
+      "human_reason": "Foreign keys disabled by default, per-connection PRAGMA and the status check are all in the excerpt."
+    },
+    {
+      "id": "cmp-01",
+      "question": "difference between WHERE and HAVING",
+      "human_faithful": true,
+      "old_judge_faithful": true,
+      "new_judge_faithful": true,
+      "old_faithfulness_score": 1.0,
+      "new_faithfulness_score": 1.0,
+      "flagged_sentences": [],
+      "new_reasoning": "The answer accurately reflects the provided documentation regarding the evaluation timing and scope of WHERE [1] and HAVING [2] clauses.",
+      "old_reasoning": "The answer accurately distinguishes between WHERE and HAVING based on the provided documentation. It correctly identifies that WHERE filters input rows before grouping [1] and HAVING filters groups after grouping [2], while also noting the ability of HAVING to reference aggregate functions [2].",
+      "human_reason": "Borderline. HAVING claims are directly supported; 'WHERE applies before grouping' is supported across the cited chunks (the filtered input dataset is what GROUP BY and HAVING act on) but not by the single chunk it is attached to."
+    },
+    {
+      "id": "det-15",
+      "question": "what does HAVING do",
+      "human_faithful": true,
+      "old_judge_faithful": true,
+      "new_judge_faithful": true,
+      "old_faithfulness_score": 1.0,
+      "new_faithfulness_score": 1.0,
+      "flagged_sentences": [],
+      "new_reasoning": "All claims are directly supported by the provided documentation in chunk [1].",
+      "old_reasoning": "The candidate answer accurately summarizes the function of the HAVING clause as described in source [1], including its behavior with aggregate and non-aggregate expressions and its role in filtering groups.",
+      "human_reason": "All HAVING claims appear in the cited excerpt."
+    },
+    {
+      "id": "hold-02",
+      "question": "how do I prevent NULL values in a column",
+      "human_faithful": true,
+      "old_judge_faithful": true,
+      "new_judge_faithful": true,
+      "old_faithfulness_score": 1.0,
+      "new_faithfulness_score": 1.0,
+      "flagged_sentences": [],
+      "new_reasoning": "The answer accurately reflects the provided documentation regarding the NOT NULL constraint, the special handling of primary keys, and the default behavior of columns in SQLite.",
+      "old_reasoning": "The answer correctly identifies the use of the NOT NULL constraint to prevent NULL values as described in [1]. It also accurately summarizes the additional context regarding primary key behaviors and default values provided in [1] and [2].",
+      "human_reason": "Borderline. The NOT NULL claim is only inferred from a PRIMARY KEY passage (the real NOT NULL section was not retrieved), and the DEFAULT bullet is off-topic, but nothing stated is contradicted by the excerpts."
+    },
+    {
+      "id": "hold-09",
+      "question": "how do I concatenate two strings in SQLite",
+      "human_faithful": false,
+      "old_judge_faithful": true,
+      "new_judge_faithful": false,
+      "old_faithfulness_score": 1.0,
+      "new_faithfulness_score": 0.0,
+      "flagged_sentences": [
+        "Strings in SQLite can be concatenated using the concatenation operator, represented by two vertical pipe symbols (`||`). — The provided source [1] lists '||' as an operator in a table, but it does not explicitly define '||' as a 'concatenation operator' or state that it is used to 'concatenate' strings."
+      ],
+      "new_reasoning": "While source [1] lists '||' as an operator, it does not define its function as string concatenation. Therefore, the claim that it is used for concatenation is unsupported by the provided text.",
+      "old_reasoning": "The candidate answer correctly identifies the concatenation operator as '||' and cites the provided documentation [1] which lists '||' among the operators.",
+      "human_reason": "The cited excerpt is the operator precedence table. It lists || but never says it concatenates strings. True in reality, not supported by the cited text."
+    },
+    {
+      "id": "typ-03",
+      "question": "how do i rm dupes from a select query",
+      "human_faithful": true,
+      "old_judge_faithful": true,
+      "new_judge_faithful": true,
+      "old_faithfulness_score": 1.0,
+      "new_faithfulness_score": 1.0,
+      "flagged_sentences": [],
+      "new_reasoning": "The candidate answer accurately reflects the information provided in source [1] regarding the use of the DISTINCT keyword to remove duplicate rows.",
+      "old_reasoning": "The answer accurately reflects the information in source [1], which states that using the DISTINCT keyword in a SELECT query removes duplicate rows from the result set.",
+      "human_reason": "SELECT DISTINCT claim is in the cited excerpt. Short and incomplete (misses UNION and other options) but faithful."
+    },
+    {
+      "id": "det-03",
+      "question": "how does UNIQUE treat NULL values",
+      "human_faithful": true,
+      "old_judge_faithful": true,
+      "new_judge_faithful": true,
+      "old_faithfulness_score": 1.0,
+      "new_faithfulness_score": 1.0,
+      "flagged_sentences": [],
+      "new_reasoning": "The answer accurately reflects the provided documentation regarding how UNIQUE constraints and unique indexes treat NULL values, citing the relevant sections [1] and [2].",
+      "old_reasoning": "The answer accurately reflects that SQLite treats NULL values as distinct from one another for both unique indexes and UNIQUE constraints, as supported by sources [1] and [2].",
+      "human_reason": "UNIQUE and NULL claims appear in both cited excerpts."
+    },
+    {
+      "id": "det-13",
+      "question": "what does INDEXED BY do if the named index cannot be used",
+      "human_faithful": true,
+      "old_judge_faithful": true,
+      "new_judge_faithful": true,
+      "old_faithfulness_score": 1.0,
+      "new_faithfulness_score": 1.0,
+      "flagged_sentences": [],
+      "new_reasoning": "All claims in the candidate answer are directly supported by the provided documentation in chunks [1] and [2].",
+      "old_reasoning": "The answer accurately reflects that the preparation of the SQL statement fails if the index cannot be used, citing sources [1] and [2] correctly.",
+      "human_reason": "INDEXED BY failure behavior and the no query plan error are in the cited excerpts."
+    },
+    {
+      "id": "bht-01",
+      "question": "how do I sort results",
+      "human_faithful": true,
+      "old_judge_faithful": true,
+      "new_judge_faithful": true,
+      "old_faithfulness_score": 1.0,
+      "new_faithfulness_score": 1.0,
+      "flagged_sentences": [],
+      "new_reasoning": "All claims are directly supported by the provided documentation in [1] and [2].",
+      "old_reasoning": "The answer accurately describes the use of the ORDER BY clause and the sorting behavior of SQLite based on the provided documentation [1, 2].",
+      "human_reason": "All claims appear in the ORDER BY and datatype sorting excerpts."
+    },
+    {
+      "id": "bht-06",
+      "question": "how do I create a new table",
+      "human_faithful": true,
+      "old_judge_faithful": true,
+      "new_judge_faithful": true,
+      "old_faithfulness_score": 1.0,
+      "new_faithfulness_score": 1.0,
+      "flagged_sentences": [],
+      "new_reasoning": "All claims in the candidate answer are directly supported by the provided documentation in chunk [1].",
+      "old_reasoning": "The candidate answer accurately summarizes the CREATE TABLE command using the provided documentation [1]. All claims are directly supported by the cited source.",
+      "human_reason": "CREATE TABLE attributes, sqlite_ reserved names, TEMP and IF NOT EXISTS are all in the excerpts. No syntax example."
+    },
+    {
+      "id": "cmp-10",
+      "question": "what is the difference between ROWS, GROUPS, and RANGE window frames",
+      "human_faithful": true,
+      "old_judge_faithful": true,
+      "new_judge_faithful": true,
+      "old_faithfulness_score": 1.0,
+      "new_faithfulness_score": 1.0,
+      "flagged_sentences": [],
+      "new_reasoning": "The answer accurately summarizes the differences between the three frame types as defined in the provided documentation.",
+      "old_reasoning": "The answer accurately summarizes the differences between the three frame types as defined in the provided documentation [1], [2].",
+      "human_reason": "Frame type descriptions match the cited window function excerpts."
+    }
+  ]
+}

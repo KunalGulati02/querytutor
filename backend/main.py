@@ -13,6 +13,11 @@ from backend.config import (
     get_settings,
     validate_startup_config,
 )
+from backend.curriculum.lesson_service import (
+    LessonVariant,
+    generate_or_get_lesson,
+)
+from backend.curriculum.loader import get_topic_by_id, load_curriculum
 from backend.llm import LLMProviderError, LLMService, create_llm_service
 from backend.rag.qa import QAGenerationError, answer_question
 from backend.retrieval.query_rewriter import rewrite_query_for_docs
@@ -46,6 +51,36 @@ class IngestedPageOut(BaseModel):
     topic_tag: str
     dialect: str
     chunk_count: int
+
+
+class CurriculumSectionOut(BaseModel):
+    page_slug: str
+    page_title: str
+    heading_path: str
+
+
+class CurriculumTopicOut(BaseModel):
+    id: str
+    order: int
+    title: str
+    summary: str
+    prerequisites: List[str]
+    sections: List[CurriculumSectionOut]
+
+
+class LessonRequest(BaseModel):
+    variant: LessonVariant = Field(default="standard")
+    dialect: str = Field(default="sqlite")
+
+
+class LessonResponse(BaseModel):
+    topic_id: str
+    title: str
+    variant: LessonVariant
+    content: str
+    citations: List[CitationOut]
+    cached: bool
+    model: str
 
 
 def create_app(
@@ -93,6 +128,81 @@ def create_app(
         except RuntimeError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         return [IngestedPageOut(**p) for p in pages]
+
+    @app.get("/curriculum", response_model=List[CurriculumTopicOut])
+    def get_curriculum() -> List[CurriculumTopicOut]:
+        topics = load_curriculum()
+        return [
+            CurriculumTopicOut(
+                id=t.id,
+                order=t.order,
+                title=t.title,
+                summary=t.summary,
+                prerequisites=t.prerequisites,
+                sections=[
+                    CurriculumSectionOut(
+                        page_slug=s.page_slug,
+                        page_title=s.page_title,
+                        heading_path=s.heading_path,
+                    )
+                    for s in t.sections
+                ],
+            )
+            for t in topics
+        ]
+
+    @app.post("/lessons/{topic_id}", response_model=LessonResponse)
+    def get_or_generate_lesson(
+        topic_id: str,
+        payload: LessonRequest,
+        request: Request,
+    ) -> LessonResponse:
+        if payload.dialect != "sqlite":
+            raise HTTPException(
+                status_code=400,
+                detail=f"Unsupported dialect '{payload.dialect}'. Only 'sqlite' is enabled.",
+            )
+        topic = get_topic_by_id(topic_id)
+        if topic is None:
+            raise HTTPException(status_code=404, detail=f"Unknown topic '{topic_id}'.")
+
+        llm: Optional[LLMService] = request.app.state.llm
+        try:
+            result = generate_or_get_lesson(
+                topic=topic,
+                settings=settings,
+                llm=llm,
+                variant=payload.variant,
+            )
+        except QAGenerationError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        except LLMProviderError as exc:
+            raise HTTPException(
+                status_code=502,
+                detail=f"The language model request could not be completed: {exc}",
+            ) from exc
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+        return LessonResponse(
+            topic_id=result.topic_id,
+            title=result.title,
+            variant=result.variant,
+            content=result.content,
+            citations=[
+                CitationOut(
+                    index=c.index,
+                    label=c.label,
+                    page_title=c.page_title,
+                    heading_path=c.heading_path,
+                    source_url=c.source_url,
+                    excerpt=c.excerpt,
+                )
+                for c in result.citations
+            ],
+            cached=result.cached,
+            model=result.model,
+        )
 
     @app.post("/ask", response_model=AskResponse)
     def ask(payload: AskRequest, request: Request) -> AskResponse:

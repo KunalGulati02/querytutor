@@ -51,6 +51,9 @@ class Settings(BaseSettings):
     query_rewrite_cache_path: str = Field(
         default="data/query_rewrite_cache.json", alias="QUERY_REWRITE_CACHE_PATH"
     )
+    lessons_cache_path: str = Field(
+        default="data/lessons_cache.json", alias="LESSONS_CACHE_PATH"
+    )
     raw_docs_dir: str = Field(default="data/raw_docs", alias="RAW_DOCS_DIR")
 
     langfuse_enabled: bool = Field(default=False, alias="LANGFUSE_ENABLED")
@@ -77,6 +80,15 @@ class Settings(BaseSettings):
         ):
             return None
         return self.resolve_path(self.query_rewrite_cache_path)
+
+    def get_lessons_cache_path(self) -> Path | None:
+        """Return persisted lessons cache path, skipping default path in mock tests."""
+        if (
+            self.llm_provider.strip().lower() == "mock"
+            and "lessons_cache_path" not in self.model_fields_set
+        ):
+            return None
+        return self.resolve_path(self.lessons_cache_path)
 
 
 class StartupConfigError(RuntimeError):

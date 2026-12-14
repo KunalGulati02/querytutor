@@ -47,23 +47,46 @@ DEFAULT_RPM = 14
 FREE_TIER_RPM_LIMIT = 15
 FREE_TIER_RPD_NOTE = "~200-1500 RPD depending on model (Google AI Studio free tier)"
 
-JUDGE_SYSTEM_PROMPT = """You are an impartial, strict documentation-grounding auditor.
+JUDGE_SYSTEM_PROMPT = """You are an impartial, literal-text documentation-grounding auditor.
 Given:
 1. A user question about SQLite.
-2. <cited_sources>: the numbered documentation chunks [1]..[M] corresponding to the candidate answer's [1]..[M] citations, plus <additional_retrieved_context> showing any uncited retrieved chunks.
+2. <cited_sources>: numbered documentation chunks [1]..[M] corresponding to the candidate answer's [1]..[M] citations, plus optional <additional_retrieved_context> showing uncited retrieved chunks.
 3. A candidate assistant answer.
 
-Evaluate two properties strictly from the documentation excerpts:
-- "faithful": true ONLY if every factual SQLite claim in the candidate answer is supported by its cited [N] source(s) in <cited_sources> (synthesizing across multiple cited excerpts is allowed; adding outside facts not present in the excerpts or mis-citing a numbered source makes faithful=false).
-- "context_relevant": true if the retrieved chunks (<cited_sources> and <additional_retrieved_context>) contain sufficient facts to answer the question (for in-scope questions), OR (for out-of-scope questions) true if none of the excerpts falsely cover an unsupported feature.
-- "faithfulness_score": float in [0.0, 1.0] (1.0 = completely grounded and accurately cited, 0.5 = minor unsupported detail or imprecise citation, 0.0 = fabricated/unsupported claims).
-- "reasoning": 1-2 concise sentences citing specific chunk numbers explaining your verdict.
+Audit EVERY sentence (or bullet/numbered step) containing a factual SQLite claim using these strict rules BEFORE setting "faithful":
+- SENTENCE-LEVEL CITATION CHECK ONLY: Check each sentence's claim strictly against ONLY the <cited_sources> chunk(s) whose exact [N] number(s) appear on THAT sentence. Do NOT use <additional_retrieved_context>, uncited chunks, or other [M] numbers not cited on that sentence to excuse an unsupported claim.
+- ZERO OUTSIDE KNOWLEDGE / NO TRUE-IN-REALITY PASSES: Act as if you know ZERO SQLite or SQL outside the provided text. A statement that is true in reality (for example claiming SQLite lacks or does not support a feature/statement, explaining what a symbol or operator does when the cited table only lists the symbol without defining its purpose, or showing a syntax example not in the chunk) MUST be marked supported=false if the cited chunk(s) for that sentence do NOT explicitly state those words. Do NOT extrapolate or read meaning into a symbol from prior knowledge.
+- STRICT COMMAND / CLAUSE ISOLATION: A claim about one SQL statement, command, clause, or operator supported ONLY by cited text about a different command, clause, or operator MUST be marked supported=false. Never transfer behavior from one command to another unless the cited text explicitly names both.
+- UN-CITED CLAIMS: Any factual sentence with no valid [N] citation MUST be marked supported=false.
+
+Work step-by-step in this exact JSON field order:
+1. "sentence_checks": list one object per factual sentence/step/bullet:
+   - "sentence": short copy of the sentence or code block
+   - "cited_indices": list of integer [N] markers on that sentence (empty [] if none)
+   - "unwritten_claims": check whether EVERY claim in that sentence (including command names, whether a feature/command exists or does not exist, operator meanings/roles, and exact behavior) is EXPLICITLY written in words inside those exact [N] chunk(s). List any claim, command, negative existence statement, or operator purpose NOT literally written in those chunks (even if standard in SQL!), or write "none".
+   - "evidence_quote": exact verbatim phrase copied from those [N] chunk(s) proving the sentence, or "NONE"
+   - "supported": true ONLY if cited_indices is non-empty, unwritten_claims is "none", and evidence_quote explicitly states every claim in words; false otherwise.
+2. "flagged_sentences": list of concise strings "<sentence> — <reason>" for every sentence where supported=false; [] when all are supported.
+3. "faithful": true ONLY if every entry in sentence_checks has supported=true and flagged_sentences is []; false if even one sentence is unsupported.
+4. "context_relevant": true if <cited_sources> plus <additional_retrieved_context> contain sufficient facts to answer the question (for in-scope questions), OR (for out-of-scope questions) true if none of the excerpts falsely cover an unsupported feature.
+5. "faithfulness_score": float in [0.0, 1.0] (1.0 only if faithful=true, 0.5 if minor unsupported/uncited detail, 0.0 if clear unsupported/outside claims).
+6. "reasoning": 1-2 concise sentences citing specific [N] chunk numbers explaining your verdict.
 
 Return ONLY valid JSON:
 {
-  "faithful": true or false,
-  "context_relevant": true or false,
-  "faithfulness_score": 0.0 to 1.0,
+  "sentence_checks": [
+    {
+      "sentence": "...",
+      "cited_indices": [1],
+      "unwritten_claims": "none",
+      "evidence_quote": "...",
+      "supported": true
+    }
+  ],
+  "flagged_sentences": [],
+  "faithful": true,
+  "context_relevant": true,
+  "faithfulness_score": 1.0,
   "reasoning": "..."
 }"""
 
@@ -477,6 +500,44 @@ def _parse_judge_json(raw_text: str) -> Dict[str, Any]:
     if start != -1 and end != -1 and end > start:
         text = text[start : end + 1]
     return json.loads(text, strict=False)
+
+
+def _format_flagged_entry(entry: Any) -> str:
+    if isinstance(entry, dict):
+        sent = str(entry.get("sentence", "")).strip()
+        reason = str(entry.get("reason", "")).strip()
+        return f"{sent} — {reason}".strip(" —") if (sent or reason) else ""
+    return str(entry).strip()
+
+
+def normalize_judge_verdict(parsed: Dict[str, Any]) -> Dict[str, Any]:
+    """Extract verdict fields deterministically, deriving flagged sentences from sentence checks."""
+    checks = parsed.get("sentence_checks") or []
+    flagged = [
+        txt
+        for s in (parsed.get("flagged_sentences") or [])
+        if (txt := _format_flagged_entry(s))
+    ]
+    for chk in checks:
+        if isinstance(chk, dict) and chk.get("supported") is False:
+            sent = str(chk.get("sentence", "")).strip()
+            unwritten = str(chk.get("unwritten_claims", "")).strip()
+            note = f"{sent} — {unwritten}" if (sent and unwritten and unwritten.lower() != "none") else sent
+            if sent and not any(sent in f for f in flagged):
+                flagged.append(note)
+    raw_faithful = bool(parsed.get("faithful", False))
+    any_unsupported = any(
+        isinstance(chk, dict) and chk.get("supported") is False for chk in checks
+    )
+    faithful = raw_faithful and not any_unsupported and len(flagged) == 0
+    return {
+        "faithful": faithful,
+        "context_relevant": bool(parsed.get("context_relevant", False)),
+        "faithfulness_score": float(parsed.get("faithfulness_score", 0.0)),
+        "flagged_sentences": flagged,
+        "reasoning": str(parsed.get("reasoning", "")),
+        "error": False,
+    }
 
 
 def evaluate_human_calibration(
@@ -1193,11 +1254,7 @@ def run_llm_stage(
                     )
                     parsed_j = _parse_judge_json(j_resp.text)
                     cached_j = {
-                        "faithful": bool(parsed_j.get("faithful", False)),
-                        "context_relevant": bool(parsed_j.get("context_relevant", False)),
-                        "faithfulness_score": float(parsed_j.get("faithfulness_score", 0.0)),
-                        "reasoning": str(parsed_j.get("reasoning", "")),
-                        "error": False,
+                        **normalize_judge_verdict(parsed_j),
                         "skipped_uncovered": False,
                     }
                     cache.put("judge_verdict", judge_fp, qid, cached_j)

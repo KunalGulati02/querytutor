@@ -1,16 +1,15 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, type KeyboardEvent } from "react";
 import {
   AlertCircle,
   ArrowUp,
   BookOpen,
-  Check,
-  Copy,
   Database,
   RotateCcw,
 } from "lucide-react";
 import type { ChatMessage, Citation } from "../types/api";
+import { MarkdownWithCitations } from "./MarkdownWithCitations";
 import { TopoMap } from "./TopoMap";
-import { Button, Card, Chip, CitationChip, Textarea } from "./ui";
+import { Button, Card, Chip, Textarea } from "./ui";
 
 const QUICK_PROMPTS = [
   {
@@ -40,177 +39,6 @@ interface ChatViewProps {
   onRetry: (question: string) => void;
   onOpenCitation: (citation: Citation, allCitations: Citation[], answerText: string) => void;
   activeCitation: Citation | null;
-}
-
-function renderInlineWithCitations(
-  text: string,
-  citations: Citation[] | undefined,
-  activeCitation: Citation | null,
-  onOpenCitation: (citation: Citation, allCitations: Citation[], answerText: string) => void,
-  answerText: string
-): ReactNode[] {
-  // Split around inline code (`...`) and citation markers ([1]).
-  const tokens = text.split(/(`[^`\n]+`|\[\d+\])/g);
-  return tokens.map((token, idx) => {
-    if (token.startsWith("`") && token.endsWith("`") && token.length >= 2) {
-      return (
-        <code
-          key={idx}
-          className="rounded-sm border border-border bg-surface px-1 py-0.5 font-mono text-code-md text-accent"
-        >
-          {token.slice(1, -1)}
-        </code>
-      );
-    }
-    const citMatch = token.match(/^\[(\d+)\]$/);
-    if (citMatch && citations && citations.length > 0) {
-      const citNum = Number(citMatch[1]);
-      const found = citations.find((c) => c.index === citNum);
-      if (found) {
-        return (
-          <CitationChip
-            key={idx}
-            index={found.index}
-            label={found.label}
-            active={
-              activeCitation?.index === found.index &&
-              activeCitation?.label === found.label
-            }
-            onClick={() => onOpenCitation(found, citations, answerText)}
-            className="mx-1 align-baseline"
-          />
-        );
-      }
-    }
-    // Support simple **bold** inline segments.
-    const boldParts = token.split(/(\*\*[^*]+\*\*)/g);
-    return (
-      <span key={idx}>
-        {boldParts.map((part, bIdx) =>
-          part.startsWith("**") && part.endsWith("**") ? (
-            <strong key={bIdx} className="font-semibold text-ink">
-              {part.slice(2, -2)}
-            </strong>
-          ) : (
-            part
-          )
-        )}
-      </span>
-    );
-  });
-}
-
-function CodeBlock({ code, lang }: { code: string; lang: string }) {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // Ignore clipboard failures in restricted environments.
-    }
-  };
-
-  return (
-    <div className="my-3 overflow-hidden rounded-lg border border-border bg-surface-card">
-      <div className="flex items-center justify-between border-b border-border bg-surface px-3 py-2">
-        <span className="font-mono text-label-sm uppercase text-ink-muted">
-          {lang || "sql"}
-        </span>
-        <button
-          type="button"
-          onClick={handleCopy}
-          className="inline-flex items-center gap-1 rounded-sm px-2 py-1 font-mono text-label-sm text-ink-muted hover:bg-surface-high hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          {copied ? (
-            <>
-              <Check className="h-3 w-3 text-success" aria-hidden="true" />
-              <span>Copied</span>
-            </>
-          ) : (
-            <>
-              <Copy className="h-3 w-3" aria-hidden="true" />
-              <span>Copy</span>
-            </>
-          )}
-        </button>
-      </div>
-      <pre className="overflow-x-auto p-4 font-mono text-code-md text-ink">
-        <code>{code}</code>
-      </pre>
-    </div>
-  );
-}
-
-function AssistantMarkdown({
-  content,
-  citations,
-  activeCitation,
-  onOpenCitation,
-}: {
-  content: string;
-  citations?: Citation[];
-  activeCitation: Citation | null;
-  onOpenCitation: (citation: Citation, allCitations: Citation[], answerText: string) => void;
-}) {
-  const blocks = content.split(/(```[\s\S]*?```)/g);
-
-  return (
-    <div className="flex flex-col gap-3 text-body-md text-ink leading-relaxed">
-      {blocks.map((block, bIdx) => {
-        if (block.startsWith("```") && block.endsWith("```")) {
-          const inner = block.slice(3, -3);
-          const firstNewline = inner.indexOf("\n");
-          const lang = firstNewline === -1 ? "sql" : inner.slice(0, firstNewline).trim();
-          const code = firstNewline === -1 ? inner : inner.slice(firstNewline + 1).trim();
-          return <CodeBlock key={bIdx} code={code} lang={lang} />;
-        }
-
-        const lines = block
-          .split(/\n{2,}/)
-          .map((l) => l.trim())
-          .filter(Boolean);
-
-        return lines.map((para, pIdx) => {
-          const listLines = para.split("\n").map((l) => l.trim());
-          const isList = listLines.every((l) => l.startsWith("- ") || l.startsWith("* "));
-          if (isList) {
-            return (
-              <ul key={`${bIdx}-${pIdx}`} className="list-disc pl-6 flex flex-col gap-1">
-                {listLines.map((item, lIdx) => (
-                  <li key={lIdx}>
-                    {renderInlineWithCitations(
-                      item.slice(2),
-                      citations,
-                      activeCitation,
-                      onOpenCitation,
-                      content
-                    )}
-                  </li>
-                ))}
-              </ul>
-            );
-          }
-
-          if (para.startsWith("### ")) {
-            return (
-              <h4 key={`${bIdx}-${pIdx}`} className="text-headline-sm text-ink mt-1">
-                {para.slice(4)}
-              </h4>
-            );
-          }
-
-          return (
-            <p key={`${bIdx}-${pIdx}`} className="break-words">
-              {renderInlineWithCitations(para, citations, activeCitation, onOpenCitation, content)}
-            </p>
-          );
-        });
-      })}
-    </div>
-  );
 }
 
 export function ChatView({
@@ -401,7 +229,7 @@ export function ChatView({
                   </Chip>
                 </div>
 
-                <AssistantMarkdown
+                <MarkdownWithCitations
                   content={msg.content}
                   citations={citations}
                   activeCitation={activeCitation}

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import {
   BookOpen,
+  Check,
   Code2,
   Compass,
   Menu,
@@ -10,8 +11,11 @@ import {
   Sun,
   X,
 } from "lucide-react";
+import type { CurriculumTopic } from "../types/api";
 import { TopoMap } from "./TopoMap";
 import { Button, Chip } from "./ui";
+
+export type AppMode = "ask" | "learn";
 
 export interface CurriculumTopicItem {
   id: string;
@@ -24,10 +28,10 @@ export const PHASE1_TOPICS: CurriculumTopicItem[] = [
   { id: "where", label: "2. WHERE", starterPrompt: "How does the WHERE clause filter rows in SELECT?" },
   { id: "order-limit", label: "3. ORDER BY & LIMIT", starterPrompt: "How do ORDER BY and LIMIT work in SQLite?" },
   { id: "aggregates", label: "4. Aggregates", starterPrompt: "What built-in aggregate functions does SQLite provide?" },
-  { id: "group-by", label: "5. GROUP BY & HAVING", starterPrompt: "How do GROUP BY and HAVING differ in SELECT?" },
+  { id: "group-by-having", label: "5. GROUP BY & HAVING", starterPrompt: "How do GROUP BY and HAVING differ in SELECT?" },
   { id: "joins", label: "6. JOINs", starterPrompt: "How do INNER JOIN and LEFT JOIN work in SQLite?" },
-  { id: "cte", label: "7. Subqueries & CTEs", starterPrompt: "What is a CTE and how does WITH work?" },
-  { id: "dml", label: "8. INSERT / UPDATE / DELETE", starterPrompt: "How does UPSERT work in SQLite?" },
+  { id: "subqueries", label: "7. Subqueries", starterPrompt: "What is a CTE and how does WITH work?" },
+  { id: "dml", label: "8. INSERT UPDATE DELETE", starterPrompt: "How does INSERT, UPDATE, and DELETE work in SQLite?" },
   { id: "indexes", label: "9. Indexes", starterPrompt: "What are indexes and how does CREATE INDEX work?" },
   { id: "transactions", label: "10. Transactions", starterPrompt: "How do I roll back a transaction in SQLite?" },
 ];
@@ -35,8 +39,13 @@ export const PHASE1_TOPICS: CurriculumTopicItem[] = [
 interface AppShellProps {
   theme: "light" | "dark";
   onToggleTheme: () => void;
+  activeMode: AppMode;
+  onChangeMode: (mode: AppMode) => void;
   onNewSession: () => void;
-  onSelectTopicPrompt: (prompt: string) => void;
+  topics: CurriculumTopic[];
+  selectedTopicId: string | null;
+  completedTopicIds: string[];
+  onSelectSidebarTopic: (topicId: string, fallbackPrompt: string) => void;
   ingestedPageCount: number | null;
   children: ReactNode;
 }
@@ -44,13 +53,31 @@ interface AppShellProps {
 export function AppShell({
   theme,
   onToggleTheme,
+  activeMode,
+  onChangeMode,
   onNewSession,
-  onSelectTopicPrompt,
+  topics,
+  selectedTopicId,
+  completedTopicIds,
+  onSelectSidebarTopic,
   ingestedPageCount,
   children,
 }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+
+  const completedSet = new Set(completedTopicIds);
+  const sidebarTopics: CurriculumTopicItem[] =
+    topics.length > 0
+      ? topics.map((t) => {
+        const match = PHASE1_TOPICS.find((p) => p.id === t.id);
+        return {
+          id: t.id,
+          label: `${t.order}. ${t.title}`,
+          starterPrompt: match?.starterPrompt ?? `How does ${t.title} work in SQLite?`,
+        };
+      })
+      : PHASE1_TOPICS;
 
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between bg-surface-low border-r border-border">
@@ -90,53 +117,95 @@ export function AppShell({
       <div className="flex-1 overflow-y-auto px-3 py-4 flex flex-col gap-6">
         <div className="flex flex-col gap-1">
           <div className="px-2 pb-1 font-mono text-label-sm uppercase text-ink-subtle">
-            SQLite Topics
-          </div>
-          <nav aria-label="SQLite curriculum topics" className="flex flex-col gap-1">
-            {PHASE1_TOPICS.map((topic) => (
-              <button
-                key={topic.id}
-                type="button"
-                onClick={() => {
-                  onSelectTopicPrompt(topic.starterPrompt);
-                  setMobileDrawerOpen(false);
-                }}
-                className="flex min-h-10 w-full items-center justify-between rounded-md px-3 py-2 text-left text-body-sm text-ink-muted transition-colors hover:bg-surface-high hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <span className="truncate">{topic.label}</span>
-                <BookOpen className="h-4 w-4 shrink-0 text-ink-subtle" aria-hidden="true" />
-              </button>
-            ))}
-          </nav>
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <div className="px-2 pb-1 font-mono text-label-sm uppercase text-ink-subtle">
             Workspace
           </div>
           <div className="flex flex-col gap-1">
-            <div className="flex min-h-10 items-center justify-between rounded-md bg-surface px-3 py-2 text-body-sm font-medium text-accent">
+            <button
+              type="button"
+              onClick={() => {
+                onChangeMode("ask");
+                setMobileDrawerOpen(false);
+              }}
+              className={`flex min-h-10 w-full items-center justify-between rounded-md px-3 py-2 text-left text-body-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${activeMode === "ask"
+                ? "bg-surface font-medium text-accent"
+                : "text-ink-muted hover:bg-surface-high hover:text-ink"
+                }`}
+            >
               <span className="flex items-center gap-2">
                 <MessageSquare className="h-4 w-4" aria-hidden="true" />
                 <span>Ask Docs</span>
               </span>
-              <Chip tone="accent">Active</Chip>
-            </div>
+              {activeMode === "ask" && <Chip tone="accent">Active</Chip>}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                onChangeMode("learn");
+                setMobileDrawerOpen(false);
+              }}
+              className={`flex min-h-10 w-full items-center justify-between rounded-md px-3 py-2 text-left text-body-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${activeMode === "learn"
+                ? "bg-surface font-medium text-accent"
+                : "text-ink-muted hover:bg-surface-high hover:text-ink"
+                }`}
+            >
+              <span className="flex items-center gap-2">
+                <BookOpen className="h-4 w-4" aria-hidden="true" />
+                <span>Learn</span>
+              </span>
+              <Chip tone={activeMode === "learn" ? "accent" : "neutral"}>
+                {completedTopicIds.length}/{sidebarTopics.length}
+              </Chip>
+            </button>
+
             <div className="flex min-h-10 items-center justify-between rounded-md px-3 py-2 text-body-sm text-ink-subtle opacity-75">
               <span className="flex items-center gap-2">
                 <Code2 className="h-4 w-4" aria-hidden="true" />
                 <span>Practice Arena</span>
               </span>
-              <span className="font-mono text-label-sm text-ink-subtle">Coming soon</span>
+              <span className="font-mono text-label-sm text-ink-subtle">Soon</span>
             </div>
             <div className="flex min-h-10 items-center justify-between rounded-md px-3 py-2 text-body-sm text-ink-subtle opacity-75">
               <span className="flex items-center gap-2">
                 <Compass className="h-4 w-4" aria-hidden="true" />
                 <span>Progress Map</span>
               </span>
-              <span className="font-mono text-label-sm text-ink-subtle">Coming soon</span>
+              <span className="font-mono text-label-sm text-ink-subtle">Soon</span>
             </div>
           </div>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <div className="px-2 pb-1 font-mono text-label-sm uppercase text-ink-subtle">
+            SQLite Topics
+          </div>
+          <nav aria-label="SQLite curriculum topics" className="flex flex-col gap-1">
+            {sidebarTopics.map((topic) => {
+              const isSelected = activeMode === "learn" && selectedTopicId === topic.id;
+              const isDone = completedSet.has(topic.id);
+              return (
+                <button
+                  key={topic.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectSidebarTopic(topic.id, topic.starterPrompt);
+                    setMobileDrawerOpen(false);
+                  }}
+                  className={`flex min-h-10 lg:min-h-8 w-full items-center justify-between rounded-md px-3 py-2 lg:py-1.5 text-left text-body-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${isSelected
+                    ? "bg-surface-high font-medium text-ink"
+                    : "text-ink-muted hover:bg-surface-high hover:text-ink"
+                    }`}
+                >
+                  <span className="truncate">{topic.label}</span>
+                  {isDone ? (
+                    <Check className="h-4 w-4 shrink-0 text-success" aria-label="Completed" />
+                  ) : (
+                    <BookOpen className="h-4 w-4 shrink-0 text-ink-subtle" aria-hidden="true" />
+                  )}
+                </button>
+              );
+            })}
+          </nav>
         </div>
       </div>
 
@@ -165,14 +234,12 @@ export function AppShell({
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-bg text-ink">
-      {/* Desktop sidebar */}
       {sidebarOpen && (
         <aside className="hidden lg:block w-72 shrink-0 h-full">
           {sidebarContent}
         </aside>
       )}
 
-      {/* Mobile drawer */}
       {mobileDrawerOpen && (
         <div
           className="fixed inset-0 z-50 flex lg:hidden bg-ink/40"
@@ -195,15 +262,14 @@ export function AppShell({
         </div>
       )}
 
-      {/* Main content column */}
       <div className="flex min-w-0 flex-1 flex-col h-full">
-        <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-bg px-4 sm:px-6">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-bg px-4 sm:px-6">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
               aria-label="Open navigation menu"
-              className="flex h-10 w-10 items-center justify-center rounded-md text-ink-muted hover:bg-surface-high hover:text-ink lg:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-ink-muted hover:bg-surface-high hover:text-ink lg:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <Menu className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -211,18 +277,45 @@ export function AppShell({
               type="button"
               onClick={() => setSidebarOpen((v) => !v)}
               aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
-              className="hidden lg:flex h-10 w-10 items-center justify-center rounded-md text-ink-muted hover:bg-surface-high hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="hidden lg:flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-ink-muted hover:bg-surface-high hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <Menu className="h-4 w-4" aria-hidden="true" />
             </button>
-            <div className="flex items-center gap-2 text-body-sm min-w-0">
-              <span className="text-ink-subtle hidden sm:inline">QueryTutor</span>
-              <span className="text-ink-subtle hidden sm:inline">/</span>
-              <span className="font-medium text-ink truncate">Ask SQLite Docs</span>
+
+            <div className="inline-flex items-center rounded-md border border-border bg-surface-low p-1">
+              <button
+                type="button"
+                onClick={() => onChangeMode("ask")}
+                className={`inline-flex min-h-10 sm:min-h-0 items-center gap-1 rounded-sm px-2 sm:px-3 py-1 text-label-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${activeMode === "ask"
+                  ? "bg-surface-card text-accent font-medium shadow-sm"
+                  : "text-ink-muted hover:text-ink"
+                  }`}
+              >
+                <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Ask</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onChangeMode("learn")}
+                className={`inline-flex min-h-10 sm:min-h-0 items-center gap-1 rounded-sm px-2 sm:px-3 py-1 text-label-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${activeMode === "learn"
+                  ? "bg-surface-card text-accent font-medium shadow-sm"
+                  : "text-ink-muted hover:text-ink"
+                  }`}
+              >
+                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Learn</span>
+              </button>
+            </div>
+
+            <div className="hidden md:flex items-center gap-2 text-body-sm min-w-0">
+              <span className="text-ink-subtle">/</span>
+              <span className="font-medium text-ink truncate">
+                {activeMode === "learn" ? "Curriculum & Lessons" : "Ask SQLite Docs"}
+              </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <Chip tone="success" className="hidden sm:inline-flex">
               <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />
               <span>SQLite Active</span>

@@ -1,0 +1,336 @@
+{
+  "version": "1.0",
+  "dialect": "sqlite",
+  "topics": [
+    {
+      "id": "select",
+      "order": 1,
+      "title": "SELECT",
+      "summary": "Retrieve columns or expressions with SELECT and FROM, filter rows with WHERE, and remove duplicates with DISTINCT.",
+      "prerequisites": [],
+      "sections": [
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "1. Overview"
+        },
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "2. Simple Select Processing > 2.1. Determination of input data (FROM clause processing)"
+        },
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "2. Simple Select Processing > 2.4. Generation of the set of result rows"
+        },
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "2. Simple Select Processing > 2.3. WHERE clause filtering."
+        },
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "2. Simple Select Processing > 2.6. Removal of duplicate rows (DISTINCT processing)"
+        }
+      ]
+    },
+    {
+      "id": "where",
+      "order": 2,
+      "title": "WHERE",
+      "summary": "Filter input rows with boolean expressions, NULL-aware logic, BETWEEN ranges, and LIKE/GLOB pattern matching.",
+      "prerequisites": [
+        "select"
+      ],
+      "sections": [
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "2. Simple Select Processing > 2.3. WHERE clause filtering."
+        },
+        {
+          "page_slug": "lang_expr",
+          "page_title": "SQL Language Expressions",
+          "heading_path": "14. Boolean Expressions"
+        },
+        {
+          "page_slug": "lang_expr",
+          "page_title": "SQL Language Expressions",
+          "heading_path": "6. The BETWEEN operator"
+        },
+        {
+          "page_slug": "lang_expr",
+          "page_title": "SQL Language Expressions",
+          "heading_path": "5. The LIKE, GLOB, REGEXP, MATCH, and extract operators"
+        }
+      ]
+    },
+    {
+      "id": "order-limit",
+      "order": 3,
+      "title": "ORDER BY and LIMIT",
+      "summary": "Sort query results explicitly with ASC/DESC and NULLS ordering, and bound output rows using LIMIT and OFFSET.",
+      "prerequisites": [
+        "select",
+        "where"
+      ],
+      "sections": [
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "4. The ORDER BY clause"
+        },
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "5. The LIMIT clause"
+        },
+        {
+          "page_slug": "datatype3",
+          "page_title": "Datatypes In SQLite",
+          "heading_path": "6. Sorting, Grouping and Compound SELECTs"
+        }
+      ]
+    },
+    {
+      "id": "aggregates",
+      "order": 4,
+      "title": "Aggregates",
+      "summary": "Compute summary values across rows with count(), sum(), total(), avg(), min(), and max().",
+      "prerequisites": [
+        "where"
+      ],
+      "sections": [
+        {
+          "page_slug": "lang_aggfunc",
+          "page_title": "Built-in Aggregate Functions",
+          "heading_path": "1. Syntax"
+        },
+        {
+          "page_slug": "lang_aggfunc",
+          "page_title": "Built-in Aggregate Functions",
+          "heading_path": "3. Descriptions of built-in aggregate functions > count(X), count(*)"
+        },
+        {
+          "page_slug": "lang_aggfunc",
+          "page_title": "Built-in Aggregate Functions",
+          "heading_path": "3. Descriptions of built-in aggregate functions > sum(X), total(X)"
+        },
+        {
+          "page_slug": "lang_aggfunc",
+          "page_title": "Built-in Aggregate Functions",
+          "heading_path": "3. Descriptions of built-in aggregate functions > avg(X)"
+        },
+        {
+          "page_slug": "lang_aggfunc",
+          "page_title": "Built-in Aggregate Functions",
+          "heading_path": "3. Descriptions of built-in aggregate functions > min(X)"
+        },
+        {
+          "page_slug": "lang_aggfunc",
+          "page_title": "Built-in Aggregate Functions",
+          "heading_path": "3. Descriptions of built-in aggregate functions > max(X)"
+        }
+      ]
+    },
+    {
+      "id": "group-by-having",
+      "order": 5,
+      "title": "GROUP BY and HAVING",
+      "summary": "Group filtered rows by key expressions, filter groups with HAVING, and understand SQLite bare columns.",
+      "prerequisites": [
+        "aggregates"
+      ],
+      "sections": [
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "2. Simple Select Processing"
+        },
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "2. Simple Select Processing > 2.4. Generation of the set of result rows"
+        },
+        {
+          "page_slug": "datatype3",
+          "page_title": "Datatypes In SQLite",
+          "heading_path": "6. Sorting, Grouping and Compound SELECTs"
+        },
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "2. Simple Select Processing > 2.3. WHERE clause filtering."
+        }
+      ]
+    },
+    {
+      "id": "joins",
+      "order": 6,
+      "title": "JOINs",
+      "summary": "Combine datasets in the FROM clause using INNER JOIN, LEFT OUTER JOIN, ON/USING constraints, and CROSS JOIN.",
+      "prerequisites": [
+        "where"
+      ],
+      "sections": [
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "2. Simple Select Processing > 2.1. Determination of input data (FROM clause processing)"
+        },
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "2. Simple Select Processing > 2.3. WHERE clause filtering."
+        },
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "2. Simple Select Processing > 2.2. Special handling of CROSS JOIN."
+        }
+      ]
+    },
+    {
+      "id": "subqueries",
+      "order": 7,
+      "title": "Subqueries",
+      "summary": "Nest SELECT queries in expressions with IN and EXISTS, and factor reusable query steps using WITH CTEs.",
+      "prerequisites": [
+        "joins"
+      ],
+      "sections": [
+        {
+          "page_slug": "lang_expr",
+          "page_title": "SQL Language Expressions",
+          "heading_path": "11. Subquery Expressions"
+        },
+        {
+          "page_slug": "lang_expr",
+          "page_title": "SQL Language Expressions",
+          "heading_path": "8. The IN and NOT IN operators"
+        },
+        {
+          "page_slug": "lang_expr",
+          "page_title": "SQL Language Expressions",
+          "heading_path": "10. The EXISTS operator"
+        },
+        {
+          "page_slug": "lang_with",
+          "page_title": "The WITH Clause",
+          "heading_path": "1. Overview"
+        },
+        {
+          "page_slug": "lang_with",
+          "page_title": "The WITH Clause",
+          "heading_path": "2. Ordinary Common Table Expressions"
+        }
+      ]
+    },
+    {
+      "id": "dml",
+      "order": 8,
+      "title": "INSERT UPDATE DELETE",
+      "summary": "Create new rows with INSERT, modify matching rows with UPDATE, and remove records with DELETE.",
+      "prerequisites": [
+        "where"
+      ],
+      "sections": [
+        {
+          "page_slug": "lang_insert",
+          "page_title": "INSERT",
+          "heading_path": "1. Overview"
+        },
+        {
+          "page_slug": "lang_update",
+          "page_title": "UPDATE",
+          "heading_path": "2. Details"
+        },
+        {
+          "page_slug": "lang_delete",
+          "page_title": "DELETE",
+          "heading_path": "1. Overview"
+        },
+        {
+          "page_slug": "lang_update",
+          "page_title": "UPDATE",
+          "heading_path": "1. Overview"
+        }
+      ]
+    },
+    {
+      "id": "indexes",
+      "order": 9,
+      "title": "Indexes",
+      "summary": "Create standard and unique indexes, drop unused indexes, and understand B-tree lookups and covering indexes.",
+      "prerequisites": [
+        "select",
+        "where"
+      ],
+      "sections": [
+        {
+          "page_slug": "queryplanner",
+          "page_title": "Query Planning",
+          "heading_path": "1. Searching > 1.3. Lookup By Index"
+        },
+        {
+          "page_slug": "queryplanner",
+          "page_title": "Query Planning",
+          "heading_path": "1. Searching > 1.1. Tables Without Indices"
+        },
+        {
+          "page_slug": "lang_createindex",
+          "page_title": "CREATE INDEX",
+          "heading_path": "1. Syntax"
+        },
+        {
+          "page_slug": "lang_createindex",
+          "page_title": "CREATE INDEX",
+          "heading_path": "1. Syntax > 1.1. Unique Indexes"
+        },
+        {
+          "page_slug": "lang_dropindex",
+          "page_title": "DROP INDEX",
+          "heading_path": "DROP INDEX"
+        },
+        {
+          "page_slug": "queryplanner",
+          "page_title": "Query Planning",
+          "heading_path": "1. Searching > 1.7. Covering Indexes"
+        }
+      ]
+    },
+    {
+      "id": "transactions",
+      "order": 10,
+      "title": "Transactions",
+      "summary": "Group database changes atomically using BEGIN, COMMIT, ROLLBACK, DEFERRED/IMMEDIATE locks, and SAVEPOINTs.",
+      "prerequisites": [
+        "dml"
+      ],
+      "sections": [
+        {
+          "page_slug": "lang_transaction",
+          "page_title": "Transaction",
+          "heading_path": "2. Transactions"
+        },
+        {
+          "page_slug": "lang_transaction",
+          "page_title": "Transaction",
+          "heading_path": "2. Transactions > 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions"
+        },
+        {
+          "page_slug": "lang_transaction",
+          "page_title": "Transaction",
+          "heading_path": "2. Transactions > 2.3. Implicit versus explicit transactions"
+        },
+        {
+          "page_slug": "lang_savepoint",
+          "page_title": "Savepoints",
+          "heading_path": "2. Savepoints"
+        }
+      ]
+    }
+  ]
+}

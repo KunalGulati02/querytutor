@@ -168,6 +168,22 @@ def test_should_answer_pipeline_returns_covered_with_citations(question: str) ->
     assert len(res.citations) == 2
 
 
+def test_filter_citations_deduplicates_non_adjacent_repeats_in_run() -> None:
+    """Collapse '[1] [2] [1]' -> '[1] [2]' after same-section chunks renumber to the same index."""
+    chunks = [
+        RetrievedChunk("c1", "queryplanner", "Query Planning", "1.3. Lookup By Index", "u1", "sqlite", "indexes", "a", 1.0, vector_score=0.70, bm25_score=5.0),
+        RetrievedChunk("c2", "queryplanner", "Query Planning", "1.7. Covering Indexes", "u2", "sqlite", "indexes", "b", 1.0, vector_score=0.68, bm25_score=4.5),
+        RetrievedChunk("c3", "queryplanner", "Query Planning", "1.3. Lookup By Index", "u1", "sqlite", "indexes", "c", 1.0, vector_score=0.65, bm25_score=4.0),
+    ]
+    llm = MockLLMService(
+        responder=lambda _s, _u: '{"covered": true, "answer": "Indexes use B-trees [1] [2] [3].", "used_indices": [1, 2, 3]}'
+    )
+    res = answer_question("what are indexes", chunks, llm)
+    assert res.covered is True
+    assert res.answer == "Indexes use B-trees [1] [2]."
+    assert [c.index for c in res.citations] == [1, 2]
+
+
 @pytest.mark.parametrize("question", SHOULD_REFUSE_QUESTIONS + ["what is ILIKE"])
 def test_should_refuse_questions_return_not_covered(question: str) -> None:
     """Verify answer_question refuses out-of-scope questions with NOT_COVERED_MESSAGE and no citations."""

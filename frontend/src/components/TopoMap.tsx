@@ -135,7 +135,7 @@ export function TopoMap({
       <svg
         viewBox={`0 0 ${width} ${height}`}
         preserveAspectRatio="xMidYMid slice"
-        className={`block h-full w-full ${isAnimating ? "topo-animated" : ""}`}
+        className={`block h-full w-full overflow-hidden ${isAnimating ? "topo-animated" : ""}`}
       >
         <g fill="none" stroke="var(--color-topo-ink)" strokeLinecap="round">
           {contours.map((c) => (

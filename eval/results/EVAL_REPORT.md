@@ -153,3 +153,9 @@
 - **(e) Reference-label agreement scope**: The `22/25` agreement (`eval/human_labels.json`) was originally established against `baseline_v1` answers; all 25 answers were regenerated in this run against the new index/retriever and still match `22/25` under those frozen baseline labels.
 - `bht-17` (`how do I get AUTO_INCREMENT like MySQL in SQLite`) had `SQLite Autoincrement — 1. Summary` added as an additional acceptable label after indexing `autoinc.html` (alongside `CREATE TABLE — 5. ROWIDs and the INTEGER PRIMARY KEY`).
 - `nm-05` (`how do I run TRUNCATE TABLE in SQLite`) has a benchmark labeling inconsistency (`expected_covered: false` alongside `near_miss_note` expecting a correction pointing to `DELETE`); the original over-answer count is preserved and `nm-05` is additionally reported under `correct_by_correction`.
+
+## 10. Stricter Judge Audit & Lesson Scores Caveat
+
+- Under the updated stricter automated judge prompt ([eval/results/HUMAN_LABELS_STRICTER_JUDGE.md](file:///c:/Users/Kunal%20Gulati/Desktop/QueryTutor/eval/results/HUMAN_LABELS_STRICTER_JUDGE.md)), the judge agrees with the 25 frozen reference labels in `eval/human_labels.json` on **21 of 25** answers (`84.0%`, compared to `22/25` under the earlier judge).
+- The stricter judge catches `hold-09` and flags uncited syntax templates (`bht-03`, `bht-09`), but still does not catch true statements missing from the cited text (for example `nm-05`, where the cited chunk describes DELETE truncate optimization without stating that SQLite lacks `TRUNCATE TABLE`).
+- Automated faithfulness scores on the generated curriculum lessons (`eval/results/LESSONS_CHECK.md`) come from this automated judge and must be treated as a rough indicator only.

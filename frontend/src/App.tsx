@@ -1,14 +1,38 @@
-import { useEffect, useState } from "react";
-import { AppShell } from "./components/AppShell";
+import { useCallback, useEffect, useState } from "react";
+import { AppShell, type AppMode } from "./components/AppShell";
 import { ChatView } from "./components/ChatView";
+import { LearnView, toggleTopicCompleted } from "./components/LearnView";
 import { SourceDrawer } from "./components/SourceDrawer";
 import { Toast, type ToastItem } from "./components/ui";
-import type { AskResponse, ChatMessage, Citation, IngestedPage } from "./types/api";
+import type {
+  AskResponse,
+  ChatMessage,
+  Citation,
+  CurriculumTopic,
+  IngestedPage,
+  LessonResponse,
+  LessonVariant,
+} from "./types/api";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api";
+const COMPLETED_STORAGE_KEY = "qt-completed-topics";
 
 function formatNow(): string {
   return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+function loadCompletedTopics(): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(COMPLETED_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((x): x is string => typeof x === "string")
+      : [];
+  } catch {
+    return [];
+  }
 }
 
 export default function App() {
@@ -20,14 +44,36 @@ export default function App() {
     return saved === "dark" ? "dark" : "light";
   });
 
+  const [activeMode, setActiveMode] = useState<AppMode>(() => {
+    if (typeof window === "undefined") return "ask";
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("view") === "learn" || params.get("topic")) return "learn";
+    return "ask";
+  });
+
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(false);
   const [ingestedPageCount, setIngestedPageCount] = useState<number | null>(null);
+
+  const [topics, setTopics] = useState<CurriculumTopic[]>([]);
+  const [curriculumLoading, setCurriculumLoading] = useState(true);
+  const [curriculumError, setCurriculumError] = useState<string | null>(null);
+  const [selectedTopicId, setSelectedTopicId] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    return new URLSearchParams(window.location.search).get("topic");
+  });
+  const [completedTopicIds, setCompletedTopicIds] = useState<string[]>(loadCompletedTopics);
+
+  const [lessonVariant, setLessonVariant] = useState<LessonVariant>("standard");
+  const [lessonCache, setLessonCache] = useState<Record<string, LessonResponse>>({});
+  const [lessonLoading, setLessonLoading] = useState(false);
+  const [lessonError, setLessonError] = useState<string | null>(null);
+  const [lessonRequestTick, setLessonRequestTick] = useState(0);
+
   const [drawerState, setDrawerState] = useState<{
     citation: Citation | null;
     allCitations: Citation[];
-    /** The answer text that the citations belong to, used for sentence highlighting. */
     answerText: string;
   }>({ citation: null, allCitations: [], answerText: "" });
   const [toast, setToast] = useState<ToastItem | null>(null);
@@ -43,6 +89,33 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem(
+      COMPLETED_STORAGE_KEY,
+      JSON.stringify(completedTopicIds)
+    );
+  }, [completedTopicIds]);
+
+  const fetchCurriculum = useCallback(async () => {
+    setCurriculumLoading(true);
+    setCurriculumError(null);
+    try {
+      const res = await fetch(`${API_BASE}/curriculum`);
+      if (!res.ok) {
+        throw new Error(`Failed to load curriculum (${res.status})`);
+      }
+      const data = (await res.json()) as CurriculumTopic[];
+      setTopics(data);
+    } catch (err) {
+      setCurriculumError(
+        err instanceof Error ? err.message : "Unable to load SQLite curriculum."
+      );
+    } finally {
+      setCurriculumLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
     fetch(`${API_BASE}/sources`)
       .then((res) => (res.ok ? res.json() : null))
@@ -54,10 +127,65 @@ export default function App() {
       .catch(() => {
         // Backend may not be running during static preview.
       });
+    fetchCurriculum();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [fetchCurriculum]);
+
+  const activeLessonKey = selectedTopicId
+    ? `${selectedTopicId}:${lessonVariant}`
+    : null;
+  const activeLesson = activeLessonKey ? lessonCache[activeLessonKey] ?? null : null;
+
+  useEffect(() => {
+    if (activeMode !== "learn" || !selectedTopicId) return;
+    const key = `${selectedTopicId}:${lessonVariant}`;
+    if (lessonCache[key]) {
+      setLessonError(null);
+      setLessonLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLessonLoading(true);
+    setLessonError(null);
+
+    fetch(`${API_BASE}/lessons/${encodeURIComponent(selectedTopicId)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ variant: lessonVariant, dialect: "sqlite" }),
+    })
+      .then(async (resp) => {
+        if (!resp.ok) {
+          const errBody = await resp.json().catch(() => ({}));
+          const detail =
+            typeof errBody.detail === "string"
+              ? errBody.detail
+              : `Lesson request failed (${resp.status})`;
+          throw new Error(detail);
+        }
+        return (await resp.json()) as LessonResponse;
+      })
+      .then((data) => {
+        if (cancelled) return;
+        setLessonCache((prev) => ({ ...prev, [key]: data }));
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        const msg =
+          err instanceof Error ? err.message : "Unable to generate lesson.";
+        setLessonError(msg);
+        setToast({ id: String(Date.now()), tone: "error", message: msg });
+      })
+      .finally(() => {
+        if (!cancelled) setLessonLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeMode, selectedTopicId, lessonVariant, lessonRequestTick, lessonCache]);
 
   const submitQuestion = async (question: string) => {
     if (!question.trim() || loading) return;
@@ -70,6 +198,7 @@ export default function App() {
       timestamp: formatNow(),
     };
 
+    setActiveMode("ask");
     setMessages((prev) => [...prev, userMsg]);
     setDraft("");
     setLoading(true);
@@ -122,31 +251,84 @@ export default function App() {
   };
 
   const handleNewSession = () => {
+    setActiveMode("ask");
     setMessages([]);
     setDraft("");
     setDrawerState({ citation: null, allCitations: [], answerText: "" });
+  };
+
+  const handleSelectTopic = (topicId: string | null) => {
+    setSelectedTopicId(topicId);
+    setLessonVariant("standard");
+    setLessonError(null);
+    setDrawerState({ citation: null, allCitations: [], answerText: "" });
+  };
+
+  const handleSelectSidebarTopic = (topicId: string, fallbackPrompt: string) => {
+    if (activeMode === "learn") {
+      handleSelectTopic(topicId);
+    } else {
+      submitQuestion(fallbackPrompt);
+    }
   };
 
   return (
     <AppShell
       theme={theme}
       onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+      activeMode={activeMode}
+      onChangeMode={(mode) => {
+        setActiveMode(mode);
+        setDrawerState({ citation: null, allCitations: [], answerText: "" });
+      }}
       onNewSession={handleNewSession}
-      onSelectTopicPrompt={(prompt) => submitQuestion(prompt)}
+      topics={topics}
+      selectedTopicId={selectedTopicId}
+      completedTopicIds={completedTopicIds}
+      onSelectSidebarTopic={handleSelectSidebarTopic}
       ingestedPageCount={ingestedPageCount}
     >
-      <ChatView
-        messages={messages}
-        draft={draft}
-        onDraftChange={setDraft}
-        loading={loading}
-        onSubmit={submitQuestion}
-        onRetry={submitQuestion}
-        onOpenCitation={(citation, allCitations, answerText) =>
-          setDrawerState({ citation, allCitations, answerText })
-        }
-        activeCitation={drawerState.citation}
-      />
+      {activeMode === "learn" ? (
+        <LearnView
+          topics={topics}
+          curriculumLoading={curriculumLoading}
+          curriculumError={curriculumError}
+          onRetryCurriculum={fetchCurriculum}
+          selectedTopicId={selectedTopicId}
+          onSelectTopic={handleSelectTopic}
+          completedTopicIds={completedTopicIds}
+          onCompleteTopic={(tid) =>
+            setCompletedTopicIds((prev) => toggleTopicCompleted(prev, tid))
+          }
+          lessonVariant={lessonVariant}
+          lessonData={activeLesson}
+          lessonLoading={lessonLoading}
+          lessonError={lessonError}
+          onRetryLesson={() => setLessonRequestTick((t) => t + 1)}
+          onToggleVariant={() =>
+            setLessonVariant((v) =>
+              v === "standard" ? "alternative" : "standard"
+            )
+          }
+          onOpenCitation={(citation, allCitations, answerText) =>
+            setDrawerState({ citation, allCitations, answerText })
+          }
+          activeCitation={drawerState.citation}
+        />
+      ) : (
+        <ChatView
+          messages={messages}
+          draft={draft}
+          onDraftChange={setDraft}
+          loading={loading}
+          onSubmit={submitQuestion}
+          onRetry={submitQuestion}
+          onOpenCitation={(citation, allCitations, answerText) =>
+            setDrawerState({ citation, allCitations, answerText })
+          }
+          activeCitation={drawerState.citation}
+        />
+      )}
 
       <SourceDrawer
         citation={drawerState.citation}
@@ -155,7 +337,9 @@ export default function App() {
         onSelectCitation={(c) =>
           setDrawerState((prev) => ({ ...prev, citation: c }))
         }
-        onClose={() => setDrawerState({ citation: null, allCitations: [], answerText: "" })}
+        onClose={() =>
+          setDrawerState({ citation: null, allCitations: [], answerText: "" })
+        }
       />
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />

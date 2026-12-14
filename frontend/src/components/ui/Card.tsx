@@ -4,12 +4,18 @@ interface CardProps {
   children: ReactNode;
   className?: string;
   elevated?: boolean;
+  padded?: boolean;
 }
 
-export function Card({ children, className = "", elevated = false }: CardProps) {
+export function Card({
+  children,
+  className = "",
+  elevated = false,
+  padded = true,
+}: CardProps) {
   return (
     <div
-      className={`rounded-lg border border-border p-6 ${
+      className={`rounded-lg border border-border ${padded ? "p-6" : "p-0"} ${
         elevated ? "bg-surface-card shadow-md" : "bg-surface-low shadow-sm"
       } ${className}`}
     >

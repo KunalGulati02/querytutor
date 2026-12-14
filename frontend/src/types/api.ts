@@ -31,3 +31,30 @@ export interface ChatMessage {
   timestamp: string;
   error?: boolean;
 }
+
+export interface CurriculumSection {
+  page_slug: string;
+  page_title: string;
+  heading_path: string;
+}
+
+export interface CurriculumTopic {
+  id: string;
+  order: number;
+  title: string;
+  summary: string;
+  prerequisites: string[];
+  sections: CurriculumSection[];
+}
+
+export type LessonVariant = "standard" | "alternative";
+
+export interface LessonResponse {
+  topic_id: string;
+  title: string;
+  variant: LessonVariant;
+  content: string;
+  citations: Citation[];
+  cached: boolean;
+  model: string;
+}

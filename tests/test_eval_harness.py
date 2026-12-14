@@ -8,6 +8,7 @@ import pytest
 from backend.llm import LLMProviderError
 from backend.retrieval.retriever import RetrievedChunk
 from eval.run_eval import (
+    JUDGE_SYSTEM_PROMPT,
     DiskCache,
     QuotaExhaustedError,
     RateLimitPacer,
@@ -123,3 +124,11 @@ def test_correct_by_correction_classification() -> None:
     ]
     cbc = _classify_correct_by_correction(rows, bm)
     assert [r["id"] for r in cbc] == ["nm-05"]
+
+
+def test_stricter_judge_prompt_enforces_sentence_level_and_command_isolation() -> None:
+    prompt_lower = JUDGE_SYSTEM_PROMPT.lower()
+    assert "each sentence" in prompt_lower
+    assert "true in reality" in prompt_lower
+    assert "different command" in prompt_lower
+    assert "flagged_sentences" in JUDGE_SYSTEM_PROMPT

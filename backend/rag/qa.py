@@ -174,9 +174,18 @@ def _filter_and_renumber_citations(
                 mapped.append(f"[{new_num}]")
         return " ".join(mapped)
 
+    def _dedup_run(run_match: re.Match[str]) -> str:
+        seen_in_run: set[str] = set()
+        kept: List[str] = []
+        for marker in re.findall(r"\[\d+\]", run_match.group(0)):
+            if marker not in seen_in_run:
+                seen_in_run.add(marker)
+                kept.append(marker)
+        return " ".join(kept)
+
     renumbered_answer = CITATION_MARKER_RE.sub(_replace_marker, answer)
-    # Collapse consecutive duplicate citation markers like "[1] [1]" or "[2] [2]".
-    renumbered_answer = re.sub(r"(\[\d+\])(?:\s*\1)+", r"\1", renumbered_answer)
+    # Collapse repeated citation markers in any adjacent run (e.g., "[1] [1]" or "[1] [2] [1]").
+    renumbered_answer = re.sub(r"\[\d+\](?:\s*\[\d+\])*", _dedup_run, renumbered_answer)
     renumbered_answer = re.sub(r"[ \t]+([.,;:])", r"\1", renumbered_answer).strip()
     return renumbered_answer, citations
 
