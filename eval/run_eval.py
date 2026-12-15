@@ -375,7 +375,7 @@ class RateLimitPacer:
                     if is_daily or self._consecutive_429 >= self._max_consecutive_429:
                         raise QuotaExhaustedError(
                             f"Stopped after {self._consecutive_429} consecutive 429 responses "
-                            "(cache preserved for resumable continuation)."
+                            f"(cache preserved for resumable continuation): {msg[:240]}"
                         ) from exc
                     if attempt < 3:
                         delay_match = re.search(r"retry in (\d+(?:\.\d+)?)s", msg, re.IGNORECASE)

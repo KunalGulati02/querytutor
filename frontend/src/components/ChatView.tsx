@@ -1,15 +1,16 @@
-import { useEffect, useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef } from "react";
 import {
   AlertCircle,
-  ArrowUp,
   BookOpen,
   Database,
   RotateCcw,
 } from "lucide-react";
 import type { ChatMessage, Citation } from "../types/api";
 import { MarkdownWithCitations } from "./MarkdownWithCitations";
-import { TopoMap } from "./TopoMap";
-import { Button, Card, Chip, Textarea } from "./ui";
+import PromptBar from "./PromptBar";
+import LatticeLoader from "./LatticeLoader";
+import { ScannerBackground } from "./ScannerBackground";
+import { Button, Card, Chip } from "./ui";
 
 const QUICK_PROMPTS = [
   {
@@ -57,81 +58,61 @@ export function ChatView({
     scrollEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
 
-  const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      if (!loading && draft.trim()) {
-        onSubmit(draft.trim());
-      }
-    }
-  };
-
   const composer = (
-    <div className="rounded-lg border border-border bg-surface-card p-4 shadow-sm focus-within:border-accent">
-      <Textarea
-        id="tutor-prompt"
-        rows={messages.length === 0 ? 3 : 2}
-        value={draft}
-        onChange={(e) => onDraftChange(e.target.value)}
-        onKeyDown={handleKeyDown}
-        disabled={loading}
-        placeholder="Ask anything about SQLite syntax, functions, indexes, or transactions..."
-        aria-label="Ask a SQLite documentation question"
-      />
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+    <PromptBar
+      inputId="tutor-prompt"
+      inputAriaLabel="Ask a SQLite documentation question"
+      placeholder="Ask anything about SQLite syntax, functions, indexes, or transactions..."
+      value={draft}
+      onValueChange={onDraftChange}
+      disabled={loading}
+      busy={loading}
+      sources={[]}
+      commands={[]}
+      models={[]}
+      efforts={[]}
+      width={768}
+      radius={12}
+      background="var(--color-surface-card)"
+      color="var(--color-text)"
+      menuBackground="var(--color-surface-low)"
+      sparkColor="var(--color-accent)"
+      onSend={(text) => {
+        if (text.trim()) {
+          onSubmit(text.trim());
+        }
+      }}
+      footerHint={
         <div className="flex items-center gap-2 text-ink-subtle min-w-0">
           <Database className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
           <span className="font-mono text-label-sm truncate">
             Grounded in sqlite.org docs
           </span>
         </div>
-        <div className="flex items-center gap-3 ml-auto">
-          <span className="hidden sm:inline font-mono text-label-sm text-ink-subtle">
-            Enter to send
-          </span>
-          <Button
-            variant="primary"
-            size="sm"
-            disabled={loading || !draft.trim()}
-            onClick={() => onSubmit(draft.trim())}
-          >
-            <span>Ask Tutor</span>
-            <ArrowUp className="h-4 w-4" aria-hidden="true" />
-          </Button>
-        </div>
-      </div>
-    </div>
+      }
+    />
   );
 
   if (messages.length === 0 && !loading) {
     return (
       <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 sm:py-12">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 min-w-0">
-          {/* Home Hero with Topographic Map motif and opaque AA-contrast text card */}
+          {/* Home Hero with full-bleed Scanner background and AA-contrast card */}
           <div className="relative overflow-hidden rounded-lg border border-border shadow-sm min-w-0">
-            <TopoMap
+            <ScannerBackground
               seed="querytutor-home-hero"
               width={768}
-              height={240}
-              density={14}
-              scale={1}
-              showMarker
-              markerPosition={{ x: 0.86, y: 0.28 }}
+              height={260}
               variant="hero"
-              className="h-32 w-full sm:h-48"
+              scanDirection="diagonal"
+              className="pointer-events-none absolute inset-0 h-full w-full"
             />
-            <div className="relative z-10 -mt-8 mx-3 mb-3 sm:-mt-12 sm:mx-6 sm:mb-6 rounded-lg border border-border bg-surface-card p-4 sm:p-6 shadow-sm">
-              <div className="mb-2 flex flex-wrap items-center gap-2">
-                <Chip tone="accent">SQLite Reference</Chip>
-                <span className="font-mono text-label-sm text-ink-subtle">
-                  Cited Documentation Q&A
-                </span>
-              </div>
+            <div className="relative z-10 m-3 sm:m-6 rounded-lg border border-border bg-surface-card/90 backdrop-blur-sm p-4 sm:p-6 shadow-sm">
               <h1 className="text-headline-md sm:text-headline-xl text-ink break-words">
                 Learn SQL from the official SQLite docs
               </h1>
               <p className="mt-2 text-body-sm sm:text-body-md text-ink-muted">
-                Ask conceptual questions, inspect syntax details, and click citation chips to read the exact source section.
+                Ask questions about SQL syntax and behavior, and view the exact documentation source behind every answer.
               </p>
             </div>
           </div>
@@ -166,7 +147,7 @@ export function ChatView({
       <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-6">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
           {messages.map((msg, idx) => {
-                if (msg.role === "user") {
+            if (msg.role === "user") {
               return (
                 <div key={msg.id} className="flex justify-end">
                   <div className="min-w-0 max-w-full sm:max-w-xl rounded-lg border border-border bg-surface-card p-4 shadow-sm">
@@ -261,25 +242,8 @@ export function ChatView({
           })}
 
           {loading && (
-            <div className="overflow-hidden rounded-lg border border-border bg-surface-card shadow-sm">
-              <div className="relative h-24 w-full">
-                <TopoMap
-                  seed="querytutor-thinking"
-                  width={720}
-                  height={96}
-                  density={10}
-                  animated
-                  variant="loading"
-                  className="h-full w-full"
-                />
-                <div className="absolute inset-0 flex items-center justify-center p-4">
-                  <div className="rounded-md border border-border bg-surface-card px-4 py-2 shadow-sm">
-                    <span className="font-mono text-label-sm text-ink">
-                      Searching SQLite documentation...
-                    </span>
-                  </div>
-                </div>
-              </div>
+            <div className="flex justify-start py-1">
+              <LatticeLoader label="Thinking" showTimer={false} className="text-ink" />
             </div>
           )}
 

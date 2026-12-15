@@ -16,7 +16,8 @@ import type {
   LessonVariant,
 } from "../types/api";
 import { MarkdownWithCitations } from "./MarkdownWithCitations";
-import { TopoMap } from "./TopoMap";
+import LatticeLoader from "./LatticeLoader";
+import { ScannerBackground } from "./ScannerBackground";
 import { Button, Card, Chip } from "./ui";
 
 export function toggleTopicCompleted(
@@ -125,14 +126,12 @@ export function LearnView({
 
           <Card padded={false} className="overflow-hidden flex flex-col">
             <div className="h-24 w-full border-b border-border">
-              <TopoMap
+              <ScannerBackground
                 seed={selectedTopic.id}
                 width={768}
                 height={96}
-                density={10}
-                showMarker={isCompleted}
-                markerPosition={{ x: 0.85, y: 0.45 }}
                 variant="card"
+                scanDirection="horizontal"
                 className="h-full w-full"
               />
             </div>
@@ -171,27 +170,8 @@ export function LearnView({
           </Card>
 
           {lessonLoading && (
-            <div className="overflow-hidden rounded-lg border border-border bg-surface-card shadow-sm">
-              <div className="h-36 w-full">
-                <TopoMap
-                  seed={`${selectedTopic.id}-${lessonVariant}`}
-                  width={768}
-                  height={144}
-                  density={10}
-                  animated
-                  showMarker
-                  variant="loading"
-                  className="h-full w-full"
-                />
-              </div>
-              <div className="border-t border-border bg-surface-card px-4 py-3 flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-accent animate-pulse" />
-                <span className="text-body-sm font-medium text-ink">
-                  {lessonVariant === "alternative"
-                    ? `Rewording ${selectedTopic.title} lesson from SQLite docs...`
-                    : `Preparing ${selectedTopic.title} lesson from SQLite docs...`}
-                </span>
-              </div>
+            <div className="flex justify-start py-2">
+              <LatticeLoader label="Thinking" showTimer={false} className="text-ink" />
             </div>
           )}
 
@@ -373,11 +353,10 @@ export function LearnView({
                 {topics.map((t) => (
                   <div
                     key={t.id}
-                    className={`h-2 rounded-full transition-colors ${
-                      completedSet.has(t.id)
+                    className={`h-2 rounded-full transition-colors ${completedSet.has(t.id)
                         ? "bg-success"
                         : "bg-surface-highest"
-                    }`}
+                      }`}
                   />
                 ))}
               </div>
@@ -437,13 +416,10 @@ export function LearnView({
                   className="group flex flex-col overflow-hidden rounded-lg border border-border bg-surface-card text-left shadow-sm transition-colors hover:border-accent hover:bg-surface-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <div className="h-24 w-full border-b border-border">
-                    <TopoMap
+                    <ScannerBackground
                       seed={topic.id}
                       width={420}
                       height={96}
-                      density={8}
-                      showMarker={isDone}
-                      markerPosition={{ x: 0.82, y: 0.42 }}
                       variant="thumbnail"
                       className="h-full w-full"
                     />
@@ -479,15 +455,14 @@ export function LearnView({
                         {topic.prerequisites.length === 0
                           ? "No prerequisites"
                           : `Prereq: ${topic.prerequisites
-                              .map((pid) => titleById.get(pid) ?? pid)
-                              .join(", ")}`}
+                            .map((pid) => titleById.get(pid) ?? pid)
+                            .join(", ")}`}
                       </span>
                       <span
-                        className={`inline-flex items-center gap-1 font-mono text-label-sm shrink-0 ${
-                          prereqsDone || topic.prerequisites.length === 0
+                        className={`inline-flex items-center gap-1 font-mono text-label-sm shrink-0 ${prereqsDone || topic.prerequisites.length === 0
                             ? "text-accent"
                             : "text-ink-muted"
-                        }`}
+                          }`}
                       >
                         <span>{isDone ? "Review" : "Start"}</span>
                         <ArrowRight className="h-3 w-3" aria-hidden="true" />

@@ -21,7 +21,7 @@ export function Toast({ toast, onDismiss }: ToastProps) {
     <div
       role="status"
       aria-live="polite"
-      className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-lg border px-4 py-3 shadow-md ${
+      className={`fixed bottom-6 right-6 z-50 flex max-w-md items-center gap-3 rounded-lg border px-4 py-3 shadow-md ${
         isError
           ? "border-error bg-error-tint text-error-tint-text"
           : isSuccess
@@ -34,7 +34,7 @@ export function Toast({ toast, onDismiss }: ToastProps) {
       ) : (
         <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
       )}
-      <span className="text-body-sm font-medium">{toast.message}</span>
+      <span className="min-w-0 break-words text-body-sm font-medium">{toast.message}</span>
       <button
         type="button"
         onClick={onDismiss}

@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import type { Exercise, GradeResult, ResultPreview, RunResult, SqlCellValue } from "../practice/types";
 import { SqlText } from "./SqlText";
-import { TopoMap } from "./TopoMap";
+import LatticeLoader from "./LatticeLoader";
 import { Chip, ScrollableRegion } from "./ui";
 
 export type PracticePanelState =
@@ -98,9 +98,8 @@ function ResultPreviewTable({
                   {row.map((cell, cIdx) => (
                     <td
                       key={cIdx}
-                      className={`px-3 py-1 whitespace-nowrap border-r last:border-r-0 border-border ${
-                        cell === null ? "italic text-ink-subtle" : "text-ink"
-                      }`}
+                      className={`px-3 py-1 whitespace-nowrap border-r last:border-r-0 border-border ${cell === null ? "italic text-ink-subtle" : "text-ink"
+                        }`}
                     >
                       {formatCellValue(cell)}
                     </td>
@@ -137,27 +136,15 @@ export function PracticeResultPanel({
 
   if (state.kind === "running") {
     return (
-      <div className="overflow-hidden rounded-lg border border-border bg-surface-card shadow-sm">
-        <div className="h-28 w-full">
-          <TopoMap
-            seed={`${exercise.id}-${state.mode}`}
-            width={640}
-            height={112}
-            density={8}
-            animated
-            showMarker
-            variant="loading"
-            className="h-full w-full"
-          />
-        </div>
-        <div className="border-t border-border bg-surface-card px-4 py-3 flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-accent animate-pulse" aria-hidden="true" />
-          <span className="text-body-sm font-medium text-ink">
-            {state.mode === "submit"
-              ? "Grading submission against visible and hidden datasets..."
-              : "Executing SQL against fresh sample data..."}
-          </span>
-        </div>
+      <div className="flex justify-start py-2">
+        <LatticeLoader
+          label={
+            state.mode === "submit"
+              ? "Grading submission"
+              : "Executing SQL"
+          }
+          className="text-ink"
+        />
       </div>
     );
   }

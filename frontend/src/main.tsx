@@ -13,9 +13,9 @@ const savedTheme = window.localStorage.getItem("qt-theme");
 const initialTheme =
   paramTheme === "dark" || paramTheme === "light"
     ? paramTheme
-    : savedTheme === "dark"
-      ? "dark"
-      : "light";
+    : savedTheme === "light"
+      ? "light"
+      : "dark";
 if (initialTheme === "dark") {
   document.documentElement.classList.add("dark");
 } else {

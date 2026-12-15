@@ -2,12 +2,12 @@
   "retrieval_runs": [
     {
       "name": "A+B: Hybrid + Boosts (Rewrite=off, Div=off)",
-      "elapsed_seconds": 3.79,
+      "elapsed_seconds": 45.35,
       "overall": {
         "n": 86,
         "hit_at_k": 0.9418604651162791,
         "recall_at_k": 0.8468992248062015,
-        "mrr_at_k": 0.7711240310077518
+        "mrr_at_k": 0.7643410852713178
       },
       "by_split": {
         "dev": {
@@ -15,26 +15,26 @@
             "n": 14,
             "hit_at_k": 1.0,
             "recall_at_k": 0.8452380952380952,
-            "mrr_at_k": 0.7285714285714285
+            "mrr_at_k": 0.6773809523809523
           },
           "by_category": {
             "beginner_how_to": {
               "n": 8,
               "hit_at_k": 1.0,
               "recall_at_k": 0.8541666666666666,
-              "mrr_at_k": 0.7125
+              "mrr_at_k": 0.775
             },
             "comparison": {
               "n": 2,
               "hit_at_k": 1.0,
               "recall_at_k": 1.0,
-              "mrr_at_k": 0.625
+              "mrr_at_k": 0.26666666666666666
             },
             "definition": {
               "n": 3,
               "hit_at_k": 1.0,
               "recall_at_k": 0.6666666666666666,
-              "mrr_at_k": 0.75
+              "mrr_at_k": 0.5833333333333334
             },
             "detailed_behavior": {
               "n": 1,
@@ -49,7 +49,7 @@
             "n": 46,
             "hit_at_k": 0.9347826086956522,
             "recall_at_k": 0.855072463768116,
-            "mrr_at_k": 0.8068840579710145
+            "mrr_at_k": 0.7989130434782609
           },
           "by_category": {
             "beginner_how_to": {
@@ -62,13 +62,13 @@
               "n": 9,
               "hit_at_k": 1.0,
               "recall_at_k": 0.8888888888888888,
-              "mrr_at_k": 0.8703703703703703
+              "mrr_at_k": 0.8148148148148148
             },
             "definition": {
               "n": 11,
               "hit_at_k": 1.0,
               "recall_at_k": 0.8787878787878788,
-              "mrr_at_k": 0.7227272727272728
+              "mrr_at_k": 0.7348484848484849
             },
             "detailed_behavior": {
               "n": 14,
@@ -105,7 +105,7 @@
             "n": 10,
             "hit_at_k": 1.0,
             "recall_at_k": 0.95,
-            "mrr_at_k": 0.7166666666666667
+            "mrr_at_k": 0.7666666666666667
           },
           "by_category": {
             "beginner_how_to": {
@@ -124,7 +124,7 @@
               "n": 4,
               "hit_at_k": 1.0,
               "recall_at_k": 1.0,
-              "mrr_at_k": 0.75
+              "mrr_at_k": 0.875
             }
           }
         },
@@ -162,25 +162,25 @@
           "n": 33,
           "hit_at_k": 0.8484848484848485,
           "recall_at_k": 0.7424242424242424,
-          "mrr_at_k": 0.6373737373737374
+          "mrr_at_k": 0.6525252525252526
         },
         "comparison": {
           "n": 14,
           "hit_at_k": 1.0,
           "recall_at_k": 0.9285714285714286,
-          "mrr_at_k": 0.8630952380952381
+          "mrr_at_k": 0.7761904761904762
         },
         "definition": {
           "n": 17,
           "hit_at_k": 1.0,
           "recall_at_k": 0.8137254901960784,
-          "mrr_at_k": 0.776470588235294
+          "mrr_at_k": 0.7549019607843137
         },
         "detailed_behavior": {
           "n": 22,
           "hit_at_k": 1.0,
           "recall_at_k": 0.9772727272727273,
-          "mrr_at_k": 0.9090909090909091
+          "mrr_at_k": 0.9318181818181818
         }
       },
       "miss_count": 5,
@@ -241,11 +241,11 @@
           "retrieved_sections": [
             [
               "lang_select",
-              "2. Simple Select Processing > 2.4. Generation of the set of result rows"
+              "2. Simple Select Processing"
             ],
             [
               "lang_select",
-              "2. Simple Select Processing"
+              "2. Simple Select Processing > 2.4. Generation of the set of result rows"
             ],
             [
               "lang_select",
@@ -915,17 +915,17 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 0.6666666666666666,
-          "mrr_at_k": 0.5,
+          "mrr_at_k": 1.0,
           "max_vec": 0.7461748123168945,
           "max_bm25": 19.23428913857901,
           "retrieved_sections": [
             [
-              "lang_transaction",
-              "3. Response To Errors Within A Transaction"
-            ],
-            [
               "lang_savepoint",
               "3. Transaction Nesting Rules"
+            ],
+            [
+              "lang_transaction",
+              "3. Response To Errors Within A Transaction"
             ],
             [
               "lang_transaction",
@@ -965,12 +965,12 @@
               "3. Transaction Nesting Rules"
             ],
             [
-              "lang_transaction",
-              "2. Transactions"
-            ],
-            [
               "lang_savepoint",
               "2. Savepoints"
+            ],
+            [
+              "lang_transaction",
+              "2. Transactions"
             ],
             [
               "foreignkeys",
@@ -1095,16 +1095,16 @@
               "1. Syntax"
             ],
             [
+              "queryplanner",
+              "1. Searching > 1.7. Covering Indexes"
+            ],
+            [
               "lang_createindex",
               "1. Syntax > 1.4. NULLS FIRST and NULLS LAST"
             ],
             [
               "lang_createindex",
               "1. Syntax > 1.3. Descending Indexes"
-            ],
-            [
-              "lang_dropindex",
-              "DROP INDEX"
             ]
           ],
           "missed_sections": [
@@ -1119,33 +1119,33 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 1.0,
+          "mrr_at_k": 0.5,
           "max_vec": 0.7949575185775757,
           "max_bm25": 9.680755708359222,
           "retrieved_sections": [
             [
-              "lang_createtable",
-              "3. Column Definitions > 3.5. The PRIMARY KEY"
-            ],
-            [
-              "lang_createtable",
-              "5. ROWIDs and the INTEGER PRIMARY KEY"
-            ],
-            [
-              "lang_createtable",
-              "3. Column Definitions > 3.5. The PRIMARY KEY"
-            ],
-            [
-              "lang_createtable",
-              "5. ROWIDs and the INTEGER PRIMARY KEY"
-            ],
-            [
-              "lang_createtable",
-              "5. ROWIDs and the INTEGER PRIMARY KEY"
-            ],
-            [
               "quirks",
               "5. PRIMARY KEYs Can Sometimes Contain NULLs"
+            ],
+            [
+              "lang_createtable",
+              "3. Column Definitions > 3.5. The PRIMARY KEY"
+            ],
+            [
+              "lang_createtable",
+              "5. ROWIDs and the INTEGER PRIMARY KEY"
+            ],
+            [
+              "lang_createtable",
+              "3. Column Definitions > 3.5. The PRIMARY KEY"
+            ],
+            [
+              "lang_createtable",
+              "5. ROWIDs and the INTEGER PRIMARY KEY"
+            ],
+            [
+              "lang_createtable",
+              "5. ROWIDs and the INTEGER PRIMARY KEY"
             ]
           ],
           "missed_sections": []
@@ -1238,25 +1238,13 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 0.2,
+          "mrr_at_k": 1.0,
           "max_vec": 0.7683917284011841,
           "max_bm25": 22.711708846294137,
           "retrieved_sections": [
             [
-              "lang_createindex",
-              "1. Syntax"
-            ],
-            [
-              "lang_indexedby",
-              "1. How INDEXED BY Works"
-            ],
-            [
-              "lang_indexedby",
-              "2. See Also"
-            ],
-            [
-              "lang_indexedby",
-              "1. How INDEXED BY Works"
+              "queryplanner",
+              "1. Searching > 1.7. Covering Indexes"
             ],
             [
               "queryplanner",
@@ -1264,7 +1252,19 @@
             ],
             [
               "queryplanner",
-              "1. Searching > 1.7. Covering Indexes"
+              "3. Searching And Sorting At The Same Time > 3.2. Searching And Sorting With A Covering Index"
+            ],
+            [
+              "lang_createindex",
+              "1. Syntax"
+            ],
+            [
+              "queryplanner",
+              "3. Searching And Sorting At The Same Time > 3.3. Partial Sorting Using An Index (a.k.a. Block Sorting)"
+            ],
+            [
+              "lang_indexedby",
+              "1. How INDEXED BY Works"
             ]
           ],
           "missed_sections": []
@@ -1277,10 +1277,14 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 1.0,
+          "mrr_at_k": 0.5,
           "max_vec": 0.7386395335197449,
           "max_bm25": 11.977301416328027,
           "retrieved_sections": [
+            [
+              "queryplanner",
+              "3. Searching And Sorting At The Same Time > 3.3. Partial Sorting Using An Index (a.k.a. Block Sorting)"
+            ],
             [
               "lang_createindex",
               "1. Syntax"
@@ -1298,12 +1302,8 @@
               "2. See Also"
             ],
             [
-              "lang_indexedby",
-              "1. How INDEXED BY Works"
-            ],
-            [
               "queryplanner",
-              "3. Searching And Sorting At The Same Time > 3.3. Partial Sorting Using An Index (a.k.a. Block Sorting)"
+              "1. Searching > 1.6. Multi-Column Indices"
             ]
           ],
           "missed_sections": []
@@ -1325,16 +1325,16 @@
               "1. Syntax > 1.1. Unique Indexes"
             ],
             [
+              "quirks",
+              "15. UNIQUE constraints are strict"
+            ],
+            [
               "lang_createtable",
               "3. Column Definitions > 3.6. UNIQUE constraints"
             ],
             [
               "foreignkeys",
               "3. Required and Suggested Database Indexes"
-            ],
-            [
-              "quirks",
-              "15. UNIQUE constraints are strict"
             ],
             [
               "lang_createindex",
@@ -1368,8 +1368,8 @@
               "1. Introduction to Foreign Key Constraints"
             ],
             [
-              "foreignkeys",
-              "4. Advanced Foreign Key Constraint Features > 4.2. Deferred Foreign Key Constraints"
+              "quirks",
+              "4. Foreign Key Enforcement Is Off By Default"
             ],
             [
               "foreignkeys",
@@ -1377,7 +1377,7 @@
             ],
             [
               "foreignkeys",
-              "4. Advanced Foreign Key Constraint Features > 4.1. Composite Foreign Key Constraints"
+              "4. Advanced Foreign Key Constraint Features > 4.2. Deferred Foreign Key Constraints"
             ],
             [
               "foreignkeys",
@@ -1452,16 +1452,16 @@
               "3. Built-in Window Functions > nth_value(expr, N)"
             ],
             [
-              "lang_expr",
-              "15. Functions"
-            ],
-            [
               "windowfunctions",
               "2. Aggregate Window Functions"
             ],
             [
               "windowfunctions",
               "4. Window Chaining"
+            ],
+            [
+              "windowfunctions",
+              "1. Introduction to Window Functions"
             ]
           ],
           "missed_sections": []
@@ -1474,10 +1474,14 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 0.5,
+          "mrr_at_k": 0.3333333333333333,
           "max_vec": 0.7996726036071777,
           "max_bm25": 12.803668954064932,
           "retrieved_sections": [
+            [
+              "omitted",
+              "SQL Features That SQLite Does Not Implement"
+            ],
             [
               "datatype3",
               "3. Type Affinity > 3.3. Column Affinity For Views And Subqueries > 3.3.1. Column Affinity For Compound Views"
@@ -1487,16 +1491,12 @@
               "2. Description"
             ],
             [
-              "omitted",
-              "SQL Features That SQLite Does Not Implement"
+              "about",
+              "About SQLite > Executive Summary"
             ],
             [
               "datatype3",
               "3. Type Affinity > 3.3. Column Affinity For Views And Subqueries"
-            ],
-            [
-              "about",
-              "About SQLite > Executive Summary"
             ],
             [
               "lang_altertable",
@@ -1554,14 +1554,10 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 1.0,
+          "mrr_at_k": 0.3333333333333333,
           "max_vec": 0.6860484480857849,
           "max_bm25": 12.319854866022506,
           "retrieved_sections": [
-            [
-              "lang_select",
-              "2. Simple Select Processing > 2.4. Generation of the set of result rows"
-            ],
             [
               "queryplanner",
               "1. Searching > 1.8. OR-Connected Terms In The WHERE Clause"
@@ -1579,6 +1575,10 @@
               "6. The BETWEEN operator"
             ],
             [
+              "queryplanner",
+              "3. Searching And Sorting At The Same Time > 3.2. Searching And Sorting With A Covering Index"
+            ],
+            [
               "lang_select",
               "2. Simple Select Processing > 2.4. Generation of the set of result rows"
             ]
@@ -1593,10 +1593,14 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 0.25,
+          "mrr_at_k": 0.2,
           "max_vec": 0.7818076610565186,
           "max_bm25": 26.164674612452835,
           "retrieved_sections": [
+            [
+              "quirks",
+              "14. SQLite Gets The Precedence Of Comma-Joins Wrong"
+            ],
             [
               "lang_select",
               "9. Deviations From Standard SQL > 9.3. Precedence of comma-joins and CROSS JOIN"
@@ -1612,10 +1616,6 @@
             [
               "lang_select",
               "2. Simple Select Processing > 2.3. WHERE clause filtering."
-            ],
-            [
-              "quirks",
-              "14. SQLite Gets The Precedence Of Comma-Joins Wrong"
             ],
             [
               "lang_select",
@@ -1641,6 +1641,10 @@
               "3. Compound Select Statements"
             ],
             [
+              "queryplanner",
+              "1. Searching > 1.8. OR-Connected Terms In The WHERE Clause"
+            ],
+            [
               "datatype3",
               "6. Sorting, Grouping and Compound SELECTs"
             ],
@@ -1653,12 +1657,8 @@
               "3. Recursive Common Table Expressions > 3.3. Queries Against A Graph"
             ],
             [
-              "lang_with",
-              "3. Recursive Common Table Expressions"
-            ],
-            [
-              "lang_with",
-              "3. Recursive Common Table Expressions > 3.4. Controlling Depth-First Versus Breadth-First Search Of a Tree Using ORDER BY"
+              "queryplanner",
+              "1. Searching > 1.8. OR-Connected Terms In The WHERE Clause"
             ]
           ],
           "missed_sections": []
@@ -1842,12 +1842,12 @@
               "3. Descriptions of built-in aggregate functions > sum(X), total(X)"
             ],
             [
-              "lang_aggfunc",
-              "1. Syntax"
-            ],
-            [
               "quirks",
               "13. SQLite Distinguishes Between Integer And Text Literals"
+            ],
+            [
+              "lang_aggfunc",
+              "1. Syntax"
             ],
             [
               "lang_expr",
@@ -1868,17 +1868,21 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 0.5,
-          "mrr_at_k": 1.0,
+          "mrr_at_k": 0.5,
           "max_vec": 0.8423714637756348,
           "max_bm25": 21.868555385265513,
           "retrieved_sections": [
+            [
+              "quirks",
+              "15. UNIQUE constraints are strict"
+            ],
             [
               "lang_createtable",
               "3. Column Definitions > 3.6. UNIQUE constraints"
             ],
             [
               "quirks",
-              "15. UNIQUE constraints are strict"
+              "5. PRIMARY KEYs Can Sometimes Contain NULLs"
             ],
             [
               "foreignkeys",
@@ -1887,10 +1891,6 @@
             [
               "foreignkeys",
               "5. CREATE, ALTER and DROP TABLE commands"
-            ],
-            [
-              "quirks",
-              "5. PRIMARY KEYs Can Sometimes Contain NULLs"
             ],
             [
               "lang_upsert",
@@ -2279,12 +2279,12 @@
               "SQL Features That SQLite Does Not Implement"
             ],
             [
-              "autoinc",
-              "2. Background"
-            ],
-            [
               "about",
               "About SQLite > Executive Summary"
+            ],
+            [
+              "autoinc",
+              "2. Background"
             ],
             [
               "foreignkeys",
@@ -2428,11 +2428,11 @@
             ],
             [
               "lang_indexedby",
-              "1. How INDEXED BY Works > 1.1. The Query Planner May Refuse"
+              "1. How INDEXED BY Works"
             ],
             [
               "lang_indexedby",
-              "1. How INDEXED BY Works"
+              "1. How INDEXED BY Works > 1.1. The Query Planner May Refuse"
             ],
             [
               "lang_indexedby",
@@ -2521,8 +2521,8 @@
               "2. Ordinary Common Table Expressions"
             ],
             [
-              "lang_select",
-              "2. Simple Select Processing > 2.5. Bare columns in an aggregate query > 2.5.1. Notes"
+              "lang_corefunc",
+              "3. Descriptions of built-in scalar SQL functions > char(X1,X2,...,XN)"
             ]
           ],
           "missed_sections": []
@@ -2619,11 +2619,11 @@
           "retrieved_sections": [
             [
               "lang_select",
-              "2. Simple Select Processing > 2.4. Generation of the set of result rows"
+              "2. Simple Select Processing"
             ],
             [
               "lang_select",
-              "2. Simple Select Processing"
+              "2. Simple Select Processing > 2.4. Generation of the set of result rows"
             ],
             [
               "lang_select",
@@ -3289,7 +3289,7 @@
           "hit_at_k": null,
           "recall_at_k": null,
           "mrr_at_k": null,
-          "max_vec": 0.4841040372848511,
+          "max_vec": 0.48173201084136963,
           "max_bm25": 6.964381441635355,
           "retrieved_sections": [
             [
@@ -3309,8 +3309,8 @@
               "About SQLite > Executive Summary"
             ],
             [
-              "lang_createindex",
-              "1. Syntax > 1.3. Descending Indexes"
+              "about",
+              "About SQLite > Executive Summary"
             ],
             [
               "whentouse",
@@ -3339,12 +3339,12 @@
               "3. Descriptions of built-in aggregate functions > percentile_cont(Y,P)"
             ],
             [
-              "lang_datefunc",
-              "3. Modifiers"
-            ],
-            [
               "windowfunctions",
               "2. Aggregate Window Functions > 2.2. Frame Specifications > 2.2.2. Frame Boundaries"
+            ],
+            [
+              "lang_datefunc",
+              "3. Modifiers"
             ],
             [
               "lang_aggfunc",
@@ -3479,7 +3479,7 @@
           "hit_at_k": null,
           "recall_at_k": null,
           "mrr_at_k": null,
-          "max_vec": 0.5152141451835632,
+          "max_vec": 0.48766422271728516,
           "max_bm25": 2.7035200957540275,
           "retrieved_sections": [
             [
@@ -3491,20 +3491,20 @@
               "2. Transactions > 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions"
             ],
             [
-              "lang_upsert",
-              "2. Description"
-            ],
-            [
-              "lang_expr",
-              "2. Operators, and Parse-Affecting Attributes"
-            ],
-            [
               "quirks",
               "2. SQLite Is Embedded, Not Client-Server"
             ],
             [
-              "lang_transaction",
-              "2. Transactions > 2.3. Implicit versus explicit transactions"
+              "whentouse",
+              "3. Checklist For Choosing The Right Database Engine"
+            ],
+            [
+              "whentouse",
+              "Appropriate Uses For SQLite"
+            ],
+            [
+              "lang_expr",
+              "2. Operators, and Parse-Affecting Attributes"
             ]
           ]
         },
@@ -4070,8 +4070,8 @@
               "3. Built-in Window Functions"
             ],
             [
-              "lang_aggfunc",
-              "1. Syntax"
+              "windowfunctions",
+              "1. Introduction to Window Functions"
             ],
             [
               "windowfunctions",
@@ -4363,25 +4363,25 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 0.5,
+          "mrr_at_k": 1.0,
           "max_vec": 0.834364116191864,
           "max_bm25": 28.126770506566274,
           "retrieved_sections": [
-            [
-              "lang_upsert",
-              "3. Limitations"
-            ],
             [
               "lang_upsert",
               "2. Description"
             ],
             [
               "lang_upsert",
-              "4. History"
+              "3. Limitations"
             ],
             [
               "lang_createtable",
               "4. Constraint enforcement > 4.1. Response to constraint violations"
+            ],
+            [
+              "lang_upsert",
+              "4. History"
             ],
             [
               "lang_upsert",
@@ -4788,39 +4788,39 @@
     },
     {
       "name": "A+B+D: Hybrid + Boosts (Rewrite=off, Div=on)",
-      "elapsed_seconds": 2.93,
+      "elapsed_seconds": 38.16,
       "overall": {
         "n": 86,
         "hit_at_k": 0.9302325581395349,
-        "recall_at_k": 0.8372093023255814,
-        "mrr_at_k": 0.764922480620155
+        "recall_at_k": 0.8313953488372093,
+        "mrr_at_k": 0.7532945736434108
       },
       "by_split": {
         "dev": {
           "overall": {
             "n": 14,
             "hit_at_k": 1.0,
-            "recall_at_k": 0.8452380952380952,
-            "mrr_at_k": 0.75
+            "recall_at_k": 0.8095238095238095,
+            "mrr_at_k": 0.6904761904761905
           },
           "by_category": {
             "beginner_how_to": {
               "n": 8,
               "hit_at_k": 1.0,
               "recall_at_k": 0.8541666666666666,
-              "mrr_at_k": 0.6875
+              "mrr_at_k": 0.75
             },
             "comparison": {
               "n": 2,
               "hit_at_k": 1.0,
-              "recall_at_k": 1.0,
-              "mrr_at_k": 0.75
+              "recall_at_k": 0.75,
+              "mrr_at_k": 0.3333333333333333
             },
             "definition": {
               "n": 3,
               "hit_at_k": 1.0,
               "recall_at_k": 0.6666666666666666,
-              "mrr_at_k": 0.8333333333333334
+              "mrr_at_k": 0.6666666666666666
             },
             "detailed_behavior": {
               "n": 1,
@@ -4835,7 +4835,7 @@
             "n": 46,
             "hit_at_k": 0.9130434782608695,
             "recall_at_k": 0.8369565217391305,
-            "mrr_at_k": 0.8025362318840579
+            "mrr_at_k": 0.7844202898550725
           },
           "by_category": {
             "beginner_how_to": {
@@ -4848,13 +4848,13 @@
               "n": 9,
               "hit_at_k": 0.8888888888888888,
               "recall_at_k": 0.7962962962962963,
-              "mrr_at_k": 0.8333333333333334
+              "mrr_at_k": 0.7592592592592592
             },
             "definition": {
               "n": 11,
               "hit_at_k": 1.0,
               "recall_at_k": 0.8333333333333333,
-              "mrr_at_k": 0.7196969696969697
+              "mrr_at_k": 0.7045454545454546
             },
             "detailed_behavior": {
               "n": 14,
@@ -4891,7 +4891,7 @@
             "n": 10,
             "hit_at_k": 1.0,
             "recall_at_k": 0.95,
-            "mrr_at_k": 0.6833333333333333
+            "mrr_at_k": 0.75
           },
           "by_category": {
             "beginner_how_to": {
@@ -4910,7 +4910,7 @@
               "n": 4,
               "hit_at_k": 1.0,
               "recall_at_k": 1.0,
-              "mrr_at_k": 0.7083333333333334
+              "mrr_at_k": 0.875
             }
           }
         },
@@ -4948,25 +4948,25 @@
           "n": 33,
           "hit_at_k": 0.8484848484848485,
           "recall_at_k": 0.7424242424242424,
-          "mrr_at_k": 0.6222222222222222
+          "mrr_at_k": 0.6373737373737374
         },
         "comparison": {
           "n": 14,
           "hit_at_k": 0.9285714285714286,
-          "recall_at_k": 0.8333333333333333,
-          "mrr_at_k": 0.8571428571428571
+          "recall_at_k": 0.7976190476190476,
+          "mrr_at_k": 0.75
         },
         "definition": {
           "n": 17,
           "hit_at_k": 1.0,
           "recall_at_k": 0.8137254901960784,
-          "mrr_at_k": 0.7892156862745098
+          "mrr_at_k": 0.75
         },
         "detailed_behavior": {
           "n": 22,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 0.9015151515151515
+          "mrr_at_k": 0.9318181818181818
         }
       },
       "miss_count": 6,
@@ -5069,7 +5069,7 @@
           "retrieved_sections": [
             [
               "lang_select",
-              "2. Simple Select Processing > 2.4. Generation of the set of result rows"
+              "2. Simple Select Processing"
             ],
             [
               "lang_with",
@@ -5077,7 +5077,7 @@
             ],
             [
               "lang_select",
-              "2. Simple Select Processing"
+              "2. Simple Select Processing > 2.4. Generation of the set of result rows"
             ],
             [
               "lang_select",
@@ -5743,17 +5743,17 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 0.6666666666666666,
-          "mrr_at_k": 0.5,
+          "mrr_at_k": 1.0,
           "max_vec": 0.7461748123168945,
           "max_bm25": 19.23428913857901,
           "retrieved_sections": [
             [
-              "lang_transaction",
-              "3. Response To Errors Within A Transaction"
-            ],
-            [
               "lang_savepoint",
               "3. Transaction Nesting Rules"
+            ],
+            [
+              "lang_transaction",
+              "3. Response To Errors Within A Transaction"
             ],
             [
               "lang_upsert",
@@ -5919,12 +5919,12 @@
               "1. Syntax > 1.1. Unique Indexes"
             ],
             [
-              "lang_createindex",
-              "1. Syntax"
+              "queryplanner",
+              "1. Searching > 1.7. Covering Indexes"
             ],
             [
               "lang_createindex",
-              "1. Syntax > 1.3. Descending Indexes"
+              "1. Syntax"
             ],
             [
               "lang_createindex",
@@ -5947,26 +5947,10 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 1.0,
+          "mrr_at_k": 0.5,
           "max_vec": 0.7949575185775757,
           "max_bm25": 9.680755708359222,
           "retrieved_sections": [
-            [
-              "lang_createtable",
-              "3. Column Definitions > 3.5. The PRIMARY KEY"
-            ],
-            [
-              "lang_createtable",
-              "5. ROWIDs and the INTEGER PRIMARY KEY"
-            ],
-            [
-              "lang_createtable",
-              "5. ROWIDs and the INTEGER PRIMARY KEY"
-            ],
-            [
-              "lang_createtable",
-              "5. ROWIDs and the INTEGER PRIMARY KEY"
-            ],
             [
               "quirks",
               "5. PRIMARY KEYs Can Sometimes Contain NULLs"
@@ -5974,6 +5958,22 @@
             [
               "lang_createtable",
               "3. Column Definitions > 3.5. The PRIMARY KEY"
+            ],
+            [
+              "lang_createtable",
+              "5. ROWIDs and the INTEGER PRIMARY KEY"
+            ],
+            [
+              "lang_createtable",
+              "5. ROWIDs and the INTEGER PRIMARY KEY"
+            ],
+            [
+              "lang_createtable",
+              "5. ROWIDs and the INTEGER PRIMARY KEY"
+            ],
+            [
+              "foreignkeys",
+              "4. Advanced Foreign Key Constraint Features > 4.1. Composite Foreign Key Constraints"
             ]
           ],
           "missed_sections": []
@@ -6066,10 +6066,18 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 0.3333333333333333,
+          "mrr_at_k": 1.0,
           "max_vec": 0.7683917284011841,
           "max_bm25": 22.711708846294137,
           "retrieved_sections": [
+            [
+              "queryplanner",
+              "1. Searching > 1.7. Covering Indexes"
+            ],
+            [
+              "queryplanner",
+              "2. Sorting > 2.3. Sorting By Covering Index"
+            ],
             [
               "lang_createindex",
               "1. Syntax"
@@ -6080,19 +6088,11 @@
             ],
             [
               "queryplanner",
-              "2. Sorting > 2.3. Sorting By Covering Index"
+              "3. Searching And Sorting At The Same Time > 3.2. Searching And Sorting With A Covering Index"
             ],
             [
               "lang_indexedby",
               "2. See Also"
-            ],
-            [
-              "queryplanner",
-              "1. Searching > 1.7. Covering Indexes"
-            ],
-            [
-              "lang_indexedby",
-              "1. How INDEXED BY Works"
             ]
           ],
           "missed_sections": []
@@ -6105,17 +6105,21 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 1.0,
+          "mrr_at_k": 0.3333333333333333,
           "max_vec": 0.7386395335197449,
           "max_bm25": 11.977301416328027,
           "retrieved_sections": [
             [
-              "lang_createindex",
-              "1. Syntax"
+              "queryplanner",
+              "3. Searching And Sorting At The Same Time > 3.3. Partial Sorting Using An Index (a.k.a. Block Sorting)"
             ],
             [
               "lang_dropindex",
               "DROP INDEX"
+            ],
+            [
+              "lang_createindex",
+              "1. Syntax"
             ],
             [
               "lang_indexedby",
@@ -6127,11 +6131,7 @@
             ],
             [
               "queryplanner",
-              "3. Searching And Sorting At The Same Time > 3.3. Partial Sorting Using An Index (a.k.a. Block Sorting)"
-            ],
-            [
-              "lang_indexedby",
-              "1. How INDEXED BY Works"
+              "1. Searching > 1.6. Multi-Column Indices"
             ]
           ],
           "missed_sections": []
@@ -6153,8 +6153,16 @@
               "1. Syntax > 1.1. Unique Indexes"
             ],
             [
+              "quirks",
+              "15. UNIQUE constraints are strict"
+            ],
+            [
               "lang_dropindex",
               "DROP INDEX"
+            ],
+            [
+              "queryplanner",
+              "1. Searching > 1.3. Lookup By Index"
             ],
             [
               "lang_createtable",
@@ -6163,14 +6171,6 @@
             [
               "foreignkeys",
               "3. Required and Suggested Database Indexes"
-            ],
-            [
-              "lang_createindex",
-              "1. Syntax"
-            ],
-            [
-              "quirks",
-              "15. UNIQUE constraints are strict"
             ]
           ],
           "missed_sections": []
@@ -6196,16 +6196,16 @@
               "1. Introduction to Foreign Key Constraints"
             ],
             [
+              "quirks",
+              "4. Foreign Key Enforcement Is Off By Default"
+            ],
+            [
               "foreignkeys",
               "4. Advanced Foreign Key Constraint Features > 4.3. ON DELETE and ON UPDATE Actions"
             ],
             [
               "foreignkeys",
               "5. CREATE, ALTER and DROP TABLE commands"
-            ],
-            [
-              "foreignkeys",
-              "4. Advanced Foreign Key Constraint Features > 4.2. Deferred Foreign Key Constraints"
             ],
             [
               "foreignkeys",
@@ -6237,16 +6237,16 @@
               "4. Advanced Foreign Key Constraint Features > 4.2. Deferred Foreign Key Constraints"
             ],
             [
+              "windowfunctions",
+              "3. Built-in Window Functions > lead(expr), lead(expr, offset), lead(expr, offset, default)"
+            ],
+            [
               "lang_savepoint",
               "2. Savepoints"
             ],
             [
               "lang_savepoint",
               "3. Transaction Nesting Rules"
-            ],
-            [
-              "lang_createview",
-              "2. Description"
             ],
             [
               "foreignkeys",
@@ -6284,12 +6284,12 @@
               "4. Window Chaining"
             ],
             [
-              "lang_expr",
-              "15. Functions"
+              "windowfunctions",
+              "3. Built-in Window Functions > rank()"
             ],
             [
               "windowfunctions",
-              "3. Built-in Window Functions > rank()"
+              "1. Introduction to Window Functions"
             ]
           ],
           "missed_sections": []
@@ -6302,10 +6302,14 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 0.5,
+          "mrr_at_k": 0.3333333333333333,
           "max_vec": 0.7996726036071777,
           "max_bm25": 12.803668954064932,
           "retrieved_sections": [
+            [
+              "omitted",
+              "SQL Features That SQLite Does Not Implement"
+            ],
             [
               "datatype3",
               "3. Type Affinity > 3.3. Column Affinity For Views And Subqueries > 3.3.1. Column Affinity For Compound Views"
@@ -6317,10 +6321,6 @@
             [
               "about",
               "About SQLite > Executive Summary"
-            ],
-            [
-              "omitted",
-              "SQL Features That SQLite Does Not Implement"
             ],
             [
               "datatype3",
@@ -6381,15 +6381,11 @@
           "style": "standard",
           "expected_covered": true,
           "hit_at_k": 1.0,
-          "recall_at_k": 1.0,
-          "mrr_at_k": 1.0,
+          "recall_at_k": 0.5,
+          "mrr_at_k": 0.3333333333333333,
           "max_vec": 0.6860484480857849,
-          "max_bm25": 12.319854866022506,
+          "max_bm25": 10.654964912567976,
           "retrieved_sections": [
-            [
-              "lang_select",
-              "2. Simple Select Processing > 2.4. Generation of the set of result rows"
-            ],
             [
               "queryplanner",
               "1. Searching > 1.8. OR-Connected Terms In The WHERE Clause"
@@ -6407,11 +6403,17 @@
               "1. Searching > 1.8. OR-Connected Terms In The WHERE Clause"
             ],
             [
-              "lang_select",
-              "2. Simple Select Processing > 2.4. Generation of the set of result rows"
+              "queryplanner",
+              "3. Searching And Sorting At The Same Time > 3.2. Searching And Sorting With A Covering Index"
+            ],
+            [
+              "windowfunctions",
+              "1. Introduction to Window Functions"
             ]
           ],
-          "missed_sections": []
+          "missed_sections": [
+            "SELECT \u2014 2. Simple Select Processing > 2.4. Generation of the set of result rows"
+          ]
         },
         {
           "id": "cmp-02",
@@ -6421,17 +6423,13 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 0.5,
+          "mrr_at_k": 0.3333333333333333,
           "max_vec": 0.7818076610565186,
           "max_bm25": 26.164674612452835,
           "retrieved_sections": [
             [
-              "lang_select",
-              "9. Deviations From Standard SQL > 9.3. Precedence of comma-joins and CROSS JOIN"
-            ],
-            [
-              "lang_select",
-              "2. Simple Select Processing > 2.3. WHERE clause filtering."
+              "quirks",
+              "14. SQLite Gets The Precedence Of Comma-Joins Wrong"
             ],
             [
               "lang_select",
@@ -6439,15 +6437,19 @@
             ],
             [
               "lang_select",
+              "2. Simple Select Processing > 2.3. WHERE clause filtering."
+            ],
+            [
+              "lang_select",
               "9. Deviations From Standard SQL > 9.1. Strange JOIN names"
             ],
             [
               "lang_select",
-              "2. Simple Select Processing > 2.1. Determination of input data (FROM clause processing)"
+              "9. Deviations From Standard SQL > 9.3. Precedence of comma-joins and CROSS JOIN"
             ],
             [
-              "lang_update",
-              "2. Details > 2.2. UPDATE FROM"
+              "lang_select",
+              "2. Simple Select Processing > 2.1. Determination of input data (FROM clause processing)"
             ]
           ],
           "missed_sections": []
@@ -6469,6 +6471,10 @@
               "3. Compound Select Statements"
             ],
             [
+              "queryplanner",
+              "1. Searching > 1.8. OR-Connected Terms In The WHERE Clause"
+            ],
+            [
               "lang_with",
               "3. Recursive Common Table Expressions > 3.3. Queries Against A Graph"
             ],
@@ -6481,12 +6487,8 @@
               "6. Sorting, Grouping and Compound SELECTs"
             ],
             [
-              "lang_expr",
-              "6. The BETWEEN operator"
-            ],
-            [
-              "lang_with",
-              "3. Recursive Common Table Expressions"
+              "queryplanner",
+              "1. Searching > 1.8. OR-Connected Terms In The WHERE Clause"
             ]
           ],
           "missed_sections": []
@@ -6593,16 +6595,16 @@
               "2. Savepoints"
             ],
             [
+              "quirks",
+              "1. Overview"
+            ],
+            [
               "lang_transaction",
               "3. Response To Errors Within A Transaction"
             ],
             [
               "lang_transaction",
               "2. Transactions"
-            ],
-            [
-              "quirks",
-              "1. Overview"
             ],
             [
               "lang_savepoint",
@@ -6669,16 +6671,16 @@
               "3. Descriptions of built-in aggregate functions > sum(X), total(X)"
             ],
             [
+              "quirks",
+              "13. SQLite Distinguishes Between Integer And Text Literals"
+            ],
+            [
               "lang_aggfunc",
               "3. Descriptions of built-in aggregate functions > sum(X), total(X)"
             ],
             [
               "lang_aggfunc",
               "1. Syntax"
-            ],
-            [
-              "quirks",
-              "13. SQLite Distinguishes Between Integer And Text Literals"
             ],
             [
               "lang_expr",
@@ -6699,33 +6701,33 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 0.5,
-          "mrr_at_k": 1.0,
+          "mrr_at_k": 0.3333333333333333,
           "max_vec": 0.8423714637756348,
           "max_bm25": 21.868555385265513,
           "retrieved_sections": [
             [
-              "lang_createtable",
-              "3. Column Definitions > 3.6. UNIQUE constraints"
-            ],
-            [
-              "foreignkeys",
-              "5. CREATE, ALTER and DROP TABLE commands"
-            ],
-            [
               "quirks",
               "15. UNIQUE constraints are strict"
-            ],
-            [
-              "lang_createtable",
-              "4. Constraint enforcement > 4.1. Response to constraint violations"
             ],
             [
               "quirks",
               "5. PRIMARY KEYs Can Sometimes Contain NULLs"
             ],
             [
+              "lang_createtable",
+              "3. Column Definitions > 3.6. UNIQUE constraints"
+            ],
+            [
+              "lang_createtable",
+              "4. Constraint enforcement > 4.1. Response to constraint violations"
+            ],
+            [
               "foreignkeys",
               "5. CREATE, ALTER and DROP TABLE commands"
+            ],
+            [
+              "foreignkeys",
+              "3. Required and Suggested Database Indexes"
             ]
           ],
           "missed_sections": [
@@ -7450,7 +7452,7 @@
           "retrieved_sections": [
             [
               "lang_select",
-              "2. Simple Select Processing > 2.4. Generation of the set of result rows"
+              "2. Simple Select Processing"
             ],
             [
               "lang_with",
@@ -7458,7 +7460,7 @@
             ],
             [
               "lang_select",
-              "2. Simple Select Processing"
+              "2. Simple Select Processing > 2.4. Generation of the set of result rows"
             ],
             [
               "lang_select",
@@ -8120,7 +8122,7 @@
           "hit_at_k": null,
           "recall_at_k": null,
           "mrr_at_k": null,
-          "max_vec": 0.4834599494934082,
+          "max_vec": 0.5081532001495361,
           "max_bm25": 6.964381441635355,
           "retrieved_sections": [
             [
@@ -8132,16 +8134,16 @@
               "10. Dubious SQL Is Allowed Without Any Error Or Warning"
             ],
             [
+              "windowfunctions",
+              "3. Built-in Window Functions > dense_rank()"
+            ],
+            [
               "whentouse",
               "1. Situations Where SQLite Works Well"
             ],
             [
-              "lang_corefunc",
-              "3. Descriptions of built-in scalar SQL functions > trim(X), trim(X,Y)"
-            ],
-            [
-              "lang_with",
-              "3. Recursive Common Table Expressions > 3.4. Controlling Depth-First Versus Breadth-First Search Of a Tree Using ORDER BY"
+              "queryplanner",
+              "2. Sorting > 2.1. Sorting By Rowid"
             ],
             [
               "queryplanner",
@@ -8310,7 +8312,7 @@
           "hit_at_k": null,
           "recall_at_k": null,
           "mrr_at_k": null,
-          "max_vec": 0.4772423505783081,
+          "max_vec": 0.4876500368118286,
           "max_bm25": 2.7035200957540275,
           "retrieved_sections": [
             [
@@ -8326,16 +8328,16 @@
               "3. Descriptions of built-in aggregate functions > group_concat(X), group_concat(X,Y), string_agg(X,Y)"
             ],
             [
+              "quirks",
+              "2. SQLite Is Embedded, Not Client-Server"
+            ],
+            [
               "lang_expr",
               "2. Operators, and Parse-Affecting Attributes"
             ],
             [
               "lang_datefunc",
               "3. Modifiers"
-            ],
-            [
-              "lang_createtable",
-              "2. The CREATE TABLE command"
             ]
           ]
         },
@@ -8478,12 +8480,12 @@
               "2. The Xfer Optimization > 2.1. The Xfer Optimization And Generated Columns"
             ],
             [
-              "lang_corefunc",
-              "3. Descriptions of built-in scalar SQL functions > soundex(X)"
-            ],
-            [
               "quirks",
               "3. Flexible Typing"
+            ],
+            [
+              "lang_corefunc",
+              "3. Descriptions of built-in scalar SQL functions > soundex(X)"
             ],
             [
               "quirks",
@@ -8889,16 +8891,8 @@
               "3. Built-in Window Functions > dense_rank()"
             ],
             [
-              "lang_aggfunc",
-              "1. Syntax"
-            ],
-            [
               "windowfunctions",
               "1. Introduction to Window Functions"
-            ],
-            [
-              "windowfunctions",
-              "3. Built-in Window Functions > percent_rank()"
             ],
             [
               "windowfunctions",
@@ -8906,7 +8900,15 @@
             ],
             [
               "windowfunctions",
+              "3. Built-in Window Functions > percent_rank()"
+            ],
+            [
+              "windowfunctions",
               "3. Built-in Window Functions > rank()"
+            ],
+            [
+              "windowfunctions",
+              "1. Introduction to Window Functions"
             ]
           ],
           "missed_sections": []
@@ -9194,13 +9196,13 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 0.3333333333333333,
+          "mrr_at_k": 1.0,
           "max_vec": 0.834364116191864,
           "max_bm25": 28.126770506566274,
           "retrieved_sections": [
             [
               "lang_upsert",
-              "3. Limitations"
+              "2. Description"
             ],
             [
               "lang_createtable",
@@ -9208,15 +9210,15 @@
             ],
             [
               "lang_upsert",
-              "2. Description"
+              "3. Limitations"
             ],
             [
               "lang_upsert",
               "2. Description > 2.2. Parsing Ambiguity"
             ],
             [
-              "lang_upsert",
-              "2. Description"
+              "foreignkeys",
+              "5. CREATE, ALTER and DROP TABLE commands"
             ],
             [
               "lang_insert",
@@ -9619,12 +9621,12 @@
     },
     {
       "name": "A+B+C: Hybrid + Boosts (Rewrite=on, Div=off)",
-      "elapsed_seconds": 3.39,
+      "elapsed_seconds": 46.87,
       "overall": {
         "n": 86,
         "hit_at_k": 0.9767441860465116,
         "recall_at_k": 0.9089147286821706,
-        "mrr_at_k": 0.8075581395348838
+        "mrr_at_k": 0.7998062015503876
       },
       "by_split": {
         "dev": {
@@ -9666,7 +9668,7 @@
             "n": 46,
             "hit_at_k": 1.0,
             "recall_at_k": 0.9420289855072465,
-            "mrr_at_k": 0.8340579710144927
+            "mrr_at_k": 0.8195652173913044
           },
           "by_category": {
             "beginner_how_to": {
@@ -9679,7 +9681,7 @@
               "n": 9,
               "hit_at_k": 1.0,
               "recall_at_k": 0.8888888888888888,
-              "mrr_at_k": 0.8
+              "mrr_at_k": 0.7259259259259259
             },
             "definition": {
               "n": 11,
@@ -9785,7 +9787,7 @@
           "n": 14,
           "hit_at_k": 1.0,
           "recall_at_k": 0.8928571428571429,
-          "mrr_at_k": 0.8119047619047619
+          "mrr_at_k": 0.7642857142857142
         },
         "definition": {
           "n": 17,
@@ -10568,7 +10570,7 @@
           "recall_at_k": 0.5,
           "mrr_at_k": 1.0,
           "max_vec": 0.8211854100227356,
-          "max_bm25": 9.516152337128084,
+          "max_bm25": 10.462094213589197,
           "retrieved_sections": [
             [
               "lang_createindex",
@@ -10579,20 +10581,20 @@
               "1. Syntax"
             ],
             [
-              "lang_indexedby",
-              "1. How INDEXED BY Works"
+              "queryplanner",
+              "1. Searching > 1.7. Covering Indexes"
             ],
             [
               "lang_indexedby",
               "1. How INDEXED BY Works"
             ],
             [
-              "lang_createindex",
-              "1. Syntax > 1.1. Unique Indexes"
+              "queryplanner",
+              "1. Searching > 1.6. Multi-Column Indices"
             ],
             [
-              "lang_createindex",
-              "1. Syntax > 1.4. NULLS FIRST and NULLS LAST"
+              "lang_indexedby",
+              "1. How INDEXED BY Works"
             ]
           ],
           "missed_sections": [
@@ -10616,6 +10618,10 @@
               "3. Column Definitions > 3.5. The PRIMARY KEY"
             ],
             [
+              "quirks",
+              "5. PRIMARY KEYs Can Sometimes Contain NULLs"
+            ],
+            [
               "lang_createtable",
               "3. Column Definitions > 3.5. The PRIMARY KEY"
             ],
@@ -10626,10 +10632,6 @@
             [
               "lang_createtable",
               "5. ROWIDs and the INTEGER PRIMARY KEY"
-            ],
-            [
-              "quirks",
-              "5. PRIMARY KEYs Can Sometimes Contain NULLs"
             ],
             [
               "lang_createtable",
@@ -10745,12 +10747,12 @@
               "3. Searching And Sorting At The Same Time > 3.2. Searching And Sorting With A Covering Index"
             ],
             [
-              "lang_indexedby",
-              "2. See Also"
+              "queryplanner",
+              "1. Searching > 1.5. Multiple AND-Connected WHERE-Clause Terms"
             ],
             [
-              "lang_indexedby",
-              "1. How INDEXED BY Works"
+              "queryplanner",
+              "1. Searching > 1.6. Multi-Column Indices"
             ]
           ],
           "missed_sections": []
@@ -10772,6 +10774,10 @@
               "1. Syntax"
             ],
             [
+              "queryplanner",
+              "3. Searching And Sorting At The Same Time > 3.3. Partial Sorting Using An Index (a.k.a. Block Sorting)"
+            ],
+            [
               "lang_createindex",
               "1. Syntax > 1.2. Indexes on Expressions"
             ],
@@ -10781,15 +10787,11 @@
             ],
             [
               "queryplanner",
-              "3. Searching And Sorting At The Same Time > 3.3. Partial Sorting Using An Index (a.k.a. Block Sorting)"
+              "1. Searching > 1.6. Multi-Column Indices"
             ],
             [
-              "lang_indexedby",
-              "2. See Also"
-            ],
-            [
-              "lang_indexedby",
-              "1. How INDEXED BY Works"
+              "queryplanner",
+              "1. Searching > 1.7. Covering Indexes"
             ]
           ],
           "missed_sections": []
@@ -10815,12 +10817,12 @@
               "1. Syntax > 1.1. Unique Indexes"
             ],
             [
-              "foreignkeys",
-              "3. Required and Suggested Database Indexes"
-            ],
-            [
               "quirks",
               "15. UNIQUE constraints are strict"
+            ],
+            [
+              "foreignkeys",
+              "3. Required and Suggested Database Indexes"
             ],
             [
               "lang_upsert",
@@ -10858,12 +10860,12 @@
               "5. CREATE, ALTER and DROP TABLE commands"
             ],
             [
-              "foreignkeys",
-              "6. Limits and Unsupported Features"
+              "quirks",
+              "4. Foreign Key Enforcement Is Off By Default"
             ],
             [
               "foreignkeys",
-              "5. CREATE, ALTER and DROP TABLE commands"
+              "6. Limits and Unsupported Features"
             ],
             [
               "foreignkeys",
@@ -10921,14 +10923,10 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 0.5,
+          "mrr_at_k": 1.0,
           "max_vec": 0.8593714833259583,
           "max_bm25": 13.898210642304607,
           "retrieved_sections": [
-            [
-              "lang_expr",
-              "15. Functions"
-            ],
             [
               "windowfunctions",
               "1. Introduction to Window Functions"
@@ -10936,6 +10934,10 @@
             [
               "windowfunctions",
               "2. Aggregate Window Functions"
+            ],
+            [
+              "lang_expr",
+              "15. Functions"
             ],
             [
               "windowfunctions",
@@ -10947,7 +10949,7 @@
             ],
             [
               "windowfunctions",
-              "2. Aggregate Window Functions > 2.1. The PARTITION BY Clause"
+              "2. Aggregate Window Functions"
             ]
           ],
           "missed_sections": []
@@ -10960,10 +10962,14 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 1.0,
+          "mrr_at_k": 0.5,
           "max_vec": 0.7996726036071777,
           "max_bm25": 12.803668954064932,
           "retrieved_sections": [
+            [
+              "omitted",
+              "SQL Features That SQLite Does Not Implement"
+            ],
             [
               "lang_createview",
               "2. Description"
@@ -10971,10 +10977,6 @@
             [
               "datatype3",
               "3. Type Affinity > 3.3. Column Affinity For Views And Subqueries"
-            ],
-            [
-              "omitted",
-              "SQL Features That SQLite Does Not Implement"
             ],
             [
               "datatype3",
@@ -11084,6 +11086,10 @@
           "max_bm25": 30.03936814302447,
           "retrieved_sections": [
             [
+              "quirks",
+              "14. SQLite Gets The Precedence Of Comma-Joins Wrong"
+            ],
+            [
               "lang_select",
               "9. Deviations From Standard SQL > 9.3. Precedence of comma-joins and CROSS JOIN"
             ],
@@ -11094,10 +11100,6 @@
             [
               "lang_select",
               "2. Simple Select Processing > 2.2. Special handling of CROSS JOIN."
-            ],
-            [
-              "quirks",
-              "14. SQLite Gets The Precedence Of Comma-Joins Wrong"
             ],
             [
               "lang_select",
@@ -11122,11 +11124,15 @@
           "recall_at_k": 1.0,
           "mrr_at_k": 1.0,
           "max_vec": 0.7485367059707642,
-          "max_bm25": 18.25264867940755,
+          "max_bm25": 20.21520969472804,
           "retrieved_sections": [
             [
               "lang_select",
               "3. Compound Select Statements"
+            ],
+            [
+              "queryplanner",
+              "1. Searching > 1.8. OR-Connected Terms In The WHERE Clause"
             ],
             [
               "datatype3",
@@ -11143,10 +11149,6 @@
             [
               "lang_with",
               "3. Recursive Common Table Expressions > 3.3. Queries Against A Graph"
-            ],
-            [
-              "lang_select",
-              "6. The VALUES clause"
             ]
           ],
           "missed_sections": []
@@ -11356,14 +11358,10 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 1.0,
+          "mrr_at_k": 0.3333333333333333,
           "max_vec": 0.8423714637756348,
           "max_bm25": 21.868555385265513,
           "retrieved_sections": [
-            [
-              "lang_createtable",
-              "3. Column Definitions > 3.6. UNIQUE constraints"
-            ],
             [
               "quirks",
               "5. PRIMARY KEYs Can Sometimes Contain NULLs"
@@ -11371,6 +11369,10 @@
             [
               "quirks",
               "15. UNIQUE constraints are strict"
+            ],
+            [
+              "lang_createtable",
+              "3. Column Definitions > 3.6. UNIQUE constraints"
             ],
             [
               "foreignkeys",
@@ -12769,16 +12771,16 @@
           "hit_at_k": null,
           "recall_at_k": null,
           "mrr_at_k": null,
-          "max_vec": 0.6710646152496338,
+          "max_vec": 0.6733543872833252,
           "max_bm25": 5.891426300219065,
           "retrieved_sections": [
             [
-              "lang_createindex",
-              "1. Syntax > 1.3. Descending Indexes"
-            ],
-            [
               "queryplanner",
               "1. Searching > 1.6. Multi-Column Indices"
+            ],
+            [
+              "lang_createindex",
+              "1. Syntax > 1.3. Descending Indexes"
             ],
             [
               "lang_altertable",
@@ -12789,8 +12791,8 @@
               "3. Recursive Common Table Expressions > 3.4. Controlling Depth-First Versus Breadth-First Search Of a Tree Using ORDER BY"
             ],
             [
-              "datatype3",
-              "6. Sorting, Grouping and Compound SELECTs"
+              "queryplanner",
+              "1. Searching > 1.5. Multiple AND-Connected WHERE-Clause Terms"
             ],
             [
               "queryplanner",
@@ -12815,16 +12817,16 @@
               "3. Descriptions of built-in aggregate functions > percentile_cont(Y,P)"
             ],
             [
+              "windowfunctions",
+              "2. Aggregate Window Functions > 2.2. Frame Specifications > 2.2.2. Frame Boundaries"
+            ],
+            [
               "lang_aggfunc",
               "3. Descriptions of built-in aggregate functions > percentile_disc(Y,P)"
             ],
             [
               "lang_aggfunc",
               "3. Descriptions of built-in aggregate functions > count(X), count(*)"
-            ],
-            [
-              "windowfunctions",
-              "2. Aggregate Window Functions > 2.2. Frame Specifications > 2.2.2. Frame Boundaries"
             ],
             [
               "lang_datefunc",
@@ -13119,10 +13121,6 @@
               "2. Situations Where A Client/Server RDBMS May Work Better"
             ],
             [
-              "lang_insert",
-              "2. The Xfer Optimization > 2.1. The Xfer Optimization And Generated Columns"
-            ],
-            [
               "whentouse",
               "3. Checklist For Choosing The Right Database Engine"
             ],
@@ -13137,6 +13135,10 @@
             [
               "quirks",
               "1. Overview"
+            ],
+            [
+              "quirks",
+              "8. Double-quoted String Literals Are Accepted"
             ]
           ]
         },
@@ -14264,12 +14266,12 @@
     },
     {
       "name": "A+B+C+D: Hybrid + Boosts (Rewrite=on, Div=on)",
-      "elapsed_seconds": 4.32,
+      "elapsed_seconds": 50.1,
       "overall": {
         "n": 86,
         "hit_at_k": 0.9883720930232558,
         "recall_at_k": 0.9069767441860465,
-        "mrr_at_k": 0.813953488372093
+        "mrr_at_k": 0.8081395348837209
       },
       "by_split": {
         "dev": {
@@ -14311,7 +14313,7 @@
             "n": 46,
             "hit_at_k": 1.0,
             "recall_at_k": 0.9456521739130435,
-            "mrr_at_k": 0.8369565217391305
+            "mrr_at_k": 0.8260869565217391
           },
           "by_category": {
             "beginner_how_to": {
@@ -14324,13 +14326,13 @@
               "n": 9,
               "hit_at_k": 1.0,
               "recall_at_k": 0.9074074074074073,
-              "mrr_at_k": 0.8333333333333334
+              "mrr_at_k": 0.7592592592592592
             },
             "definition": {
               "n": 11,
               "hit_at_k": 1.0,
               "recall_at_k": 0.8787878787878788,
-              "mrr_at_k": 0.8030303030303031
+              "mrr_at_k": 0.8181818181818182
             },
             "detailed_behavior": {
               "n": 14,
@@ -14430,13 +14432,13 @@
           "n": 14,
           "hit_at_k": 1.0,
           "recall_at_k": 0.9047619047619048,
-          "mrr_at_k": 0.8392857142857143
+          "mrr_at_k": 0.7916666666666667
         },
         "definition": {
           "n": 17,
           "hit_at_k": 1.0,
           "recall_at_k": 0.8431372549019608,
-          "mrr_at_k": 0.8039215686274509
+          "mrr_at_k": 0.8137254901960784
         },
         "detailed_behavior": {
           "n": 22,
@@ -15182,6 +15184,10 @@
               "1. Syntax"
             ],
             [
+              "queryplanner",
+              "1. Searching > 1.7. Covering Indexes"
+            ],
+            [
               "lang_indexedby",
               "1. How INDEXED BY Works"
             ],
@@ -15192,10 +15198,6 @@
             [
               "lang_createindex",
               "1. Syntax > 1.1. Unique Indexes"
-            ],
-            [
-              "queryplanner",
-              "1. Searching > 1.7. Covering Indexes"
             ]
           ],
           "missed_sections": [
@@ -15219,6 +15221,10 @@
               "3. Column Definitions > 3.5. The PRIMARY KEY"
             ],
             [
+              "quirks",
+              "5. PRIMARY KEYs Can Sometimes Contain NULLs"
+            ],
+            [
               "lang_createtable",
               "3. Column Definitions > 3.6. UNIQUE constraints"
             ],
@@ -15227,16 +15233,12 @@
               "3. Column Definitions > 3.5. The PRIMARY KEY"
             ],
             [
-              "lang_createtable",
-              "5. ROWIDs and the INTEGER PRIMARY KEY"
-            ],
-            [
               "foreignkeys",
               "4. Advanced Foreign Key Constraint Features > 4.1. Composite Foreign Key Constraints"
             ],
             [
-              "foreignkeys",
-              "3. Required and Suggested Database Indexes"
+              "lang_createtable",
+              "5. ROWIDs and the INTEGER PRIMARY KEY"
             ]
           ],
           "missed_sections": []
@@ -15342,10 +15344,6 @@
               "1. Searching > 1.7. Covering Indexes"
             ],
             [
-              "lang_indexedby",
-              "1. How INDEXED BY Works"
-            ],
-            [
               "queryplanner",
               "2. Sorting > 2.3. Sorting By Covering Index"
             ],
@@ -15356,6 +15354,10 @@
             [
               "queryplanner",
               "1. Searching > 1.5. Multiple AND-Connected WHERE-Clause Terms"
+            ],
+            [
+              "queryplanner",
+              "1. Searching > 1.3. Lookup By Index"
             ]
           ],
           "missed_sections": []
@@ -15377,6 +15379,10 @@
               "1. Syntax"
             ],
             [
+              "queryplanner",
+              "3. Searching And Sorting At The Same Time > 3.3. Partial Sorting Using An Index (a.k.a. Block Sorting)"
+            ],
+            [
               "lang_createindex",
               "1. Syntax > 1.2. Indexes on Expressions"
             ],
@@ -15386,15 +15392,11 @@
             ],
             [
               "queryplanner",
-              "3. Searching And Sorting At The Same Time > 3.3. Partial Sorting Using An Index (a.k.a. Block Sorting)"
+              "1. Searching > 1.6. Multi-Column Indices"
             ],
             [
               "lang_indexedby",
               "2. See Also"
-            ],
-            [
-              "lang_indexedby",
-              "1. How INDEXED BY Works"
             ]
           ],
           "missed_sections": []
@@ -15420,20 +15422,20 @@
               "1. Syntax > 1.1. Unique Indexes"
             ],
             [
-              "foreignkeys",
-              "3. Required and Suggested Database Indexes"
-            ],
-            [
               "quirks",
               "15. UNIQUE constraints are strict"
+            ],
+            [
+              "foreignkeys",
+              "3. Required and Suggested Database Indexes"
             ],
             [
               "lang_upsert",
               "2. Description"
             ],
             [
-              "lang_indexedby",
-              "1. How INDEXED BY Works"
+              "queryplanner",
+              "1. Searching > 1.6. Multi-Column Indices"
             ]
           ],
           "missed_sections": []
@@ -15459,16 +15461,16 @@
               "1. Introduction to Foreign Key Constraints"
             ],
             [
+              "quirks",
+              "4. Foreign Key Enforcement Is Off By Default"
+            ],
+            [
               "foreignkeys",
               "4. Advanced Foreign Key Constraint Features > 4.3. ON DELETE and ON UPDATE Actions"
             ],
             [
               "foreignkeys",
               "5. CREATE, ALTER and DROP TABLE commands"
-            ],
-            [
-              "foreignkeys",
-              "2. Enabling Foreign Key Support"
             ],
             [
               "foreignkeys",
@@ -15526,21 +15528,21 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 0.3333333333333333,
+          "mrr_at_k": 1.0,
           "max_vec": 0.8593714833259583,
           "max_bm25": 13.898210642304607,
           "retrieved_sections": [
             [
-              "lang_expr",
-              "15. Functions"
+              "windowfunctions",
+              "1. Introduction to Window Functions"
             ],
             [
               "windowfunctions",
               "2. Aggregate Window Functions"
             ],
             [
-              "windowfunctions",
-              "1. Introduction to Window Functions"
+              "lang_expr",
+              "15. Functions"
             ],
             [
               "windowfunctions",
@@ -15565,10 +15567,14 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 1.0,
+          "mrr_at_k": 0.5,
           "max_vec": 0.7996726036071777,
           "max_bm25": 12.803668954064932,
           "retrieved_sections": [
+            [
+              "omitted",
+              "SQL Features That SQLite Does Not Implement"
+            ],
             [
               "lang_createview",
               "2. Description"
@@ -15576,10 +15582,6 @@
             [
               "datatype3",
               "3. Type Affinity > 3.3. Column Affinity For Views And Subqueries"
-            ],
-            [
-              "omitted",
-              "SQL Features That SQLite Does Not Implement"
             ],
             [
               "about",
@@ -15689,12 +15691,8 @@
           "max_bm25": 30.03936814302447,
           "retrieved_sections": [
             [
-              "lang_select",
-              "9. Deviations From Standard SQL > 9.3. Precedence of comma-joins and CROSS JOIN"
-            ],
-            [
-              "lang_select",
-              "9. Deviations From Standard SQL > 9.1. Strange JOIN names"
+              "quirks",
+              "14. SQLite Gets The Precedence Of Comma-Joins Wrong"
             ],
             [
               "lang_select",
@@ -15702,15 +15700,19 @@
             ],
             [
               "lang_select",
+              "9. Deviations From Standard SQL > 9.1. Strange JOIN names"
+            ],
+            [
+              "lang_select",
               "2. Simple Select Processing > 2.1. Determination of input data (FROM clause processing)"
             ],
             [
               "lang_select",
-              "9. Deviations From Standard SQL > 9.2. Flexible join syntax"
+              "9. Deviations From Standard SQL > 9.3. Precedence of comma-joins and CROSS JOIN"
             ],
             [
-              "quirks",
-              "14. SQLite Gets The Precedence Of Comma-Joins Wrong"
+              "lang_select",
+              "9. Deviations From Standard SQL > 9.2. Flexible join syntax"
             ]
           ],
           "missed_sections": [
@@ -15727,11 +15729,15 @@
           "recall_at_k": 1.0,
           "mrr_at_k": 1.0,
           "max_vec": 0.7485367059707642,
-          "max_bm25": 18.25264867940755,
+          "max_bm25": 20.21520969472804,
           "retrieved_sections": [
             [
               "lang_select",
               "3. Compound Select Statements"
+            ],
+            [
+              "queryplanner",
+              "1. Searching > 1.8. OR-Connected Terms In The WHERE Clause"
             ],
             [
               "datatype3",
@@ -15742,16 +15748,12 @@
               "3. Recursive Common Table Expressions"
             ],
             [
-              "queryplanner",
-              "1. Searching > 1.8. OR-Connected Terms In The WHERE Clause"
-            ],
-            [
               "lang_select",
               "6. The VALUES clause"
             ],
             [
-              "lang_with",
-              "3. Recursive Common Table Expressions > 3.3. Queries Against A Graph"
+              "queryplanner",
+              "1. Searching > 1.8. OR-Connected Terms In The WHERE Clause"
             ]
           ],
           "missed_sections": []
@@ -15789,8 +15791,8 @@
               "2. List of built-in aggregate functions"
             ],
             [
-              "lang_corefunc",
-              "3. Descriptions of built-in scalar SQL functions > substr(X,Y,Z), substr(X,Y), substring(X,Y,Z), substring(X,Y)"
+              "windowfunctions",
+              "2. Aggregate Window Functions > 2.2. Frame Specifications > 2.2.1. Frame Type"
             ]
           ],
           "missed_sections": []
@@ -15961,25 +15963,25 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 0.5,
-          "mrr_at_k": 1.0,
+          "mrr_at_k": 0.3333333333333333,
           "max_vec": 0.8423714637756348,
           "max_bm25": 21.868555385265513,
           "retrieved_sections": [
-            [
-              "lang_createtable",
-              "3. Column Definitions > 3.6. UNIQUE constraints"
-            ],
             [
               "quirks",
               "5. PRIMARY KEYs Can Sometimes Contain NULLs"
             ],
             [
-              "foreignkeys",
-              "5. CREATE, ALTER and DROP TABLE commands"
-            ],
-            [
               "quirks",
               "15. UNIQUE constraints are strict"
+            ],
+            [
+              "lang_createtable",
+              "3. Column Definitions > 3.6. UNIQUE constraints"
+            ],
+            [
+              "foreignkeys",
+              "5. CREATE, ALTER and DROP TABLE commands"
             ],
             [
               "foreignkeys",
@@ -17377,12 +17379,12 @@
           "max_bm25": 5.891426300219065,
           "retrieved_sections": [
             [
-              "lang_createindex",
-              "1. Syntax > 1.3. Descending Indexes"
-            ],
-            [
               "queryplanner",
               "1. Searching > 1.6. Multi-Column Indices"
+            ],
+            [
+              "lang_createindex",
+              "1. Syntax > 1.3. Descending Indexes"
             ],
             [
               "lang_createtable",
@@ -17563,7 +17565,7 @@
           "hit_at_k": null,
           "recall_at_k": null,
           "mrr_at_k": null,
-          "max_vec": 0.8112010359764099,
+          "max_vec": 0.7841224670410156,
           "max_bm25": 30.958111390039853,
           "retrieved_sections": [
             [
@@ -17573,6 +17575,10 @@
             [
               "quirks",
               "7. SQLite Does Not Do Full Unicode Case Folding By Default"
+            ],
+            [
+              "quirks",
+              "14. SQLite Gets The Precedence Of Comma-Joins Wrong"
             ],
             [
               "lang_expr",
@@ -17585,10 +17591,6 @@
             [
               "lang_expr",
               "2. Operators, and Parse-Affecting Attributes"
-            ],
-            [
-              "datatype3",
-              "7. Collating Sequences"
             ]
           ]
         },
@@ -17716,11 +17718,15 @@
           "recall_at_k": null,
           "mrr_at_k": null,
           "max_vec": 0.6739287972450256,
-          "max_bm25": 10.681508605975797,
+          "max_bm25": 9.975423232426477,
           "retrieved_sections": [
             [
               "whentouse",
               "2. Situations Where A Client/Server RDBMS May Work Better"
+            ],
+            [
+              "quirks",
+              "8. Double-quoted String Literals Are Accepted"
             ],
             [
               "lang_insert",
@@ -17731,16 +17737,12 @@
               "3. Flexible Typing"
             ],
             [
-              "quirks",
-              "8. Double-quoted String Literals Are Accepted"
-            ],
-            [
               "whentouse",
               "3. Checklist For Choosing The Right Database Engine"
             ],
             [
               "quirks",
-              "1. Overview"
+              "8. Double-quoted String Literals Are Accepted"
             ]
           ]
         },
@@ -18870,20 +18872,20 @@
     },
     {
       "name": "Vector-only",
-      "elapsed_seconds": 1.98,
+      "elapsed_seconds": 22.28,
       "overall": {
         "n": 86,
         "hit_at_k": 0.9534883720930233,
         "recall_at_k": 0.868217054263566,
-        "mrr_at_k": 0.7686046511627906
+        "mrr_at_k": 0.7691860465116279
       },
       "by_split": {
         "dev": {
           "overall": {
             "n": 14,
             "hit_at_k": 1.0,
-            "recall_at_k": 0.869047619047619,
-            "mrr_at_k": 0.7404761904761905
+            "recall_at_k": 0.8333333333333333,
+            "mrr_at_k": 0.7345238095238095
           },
           "by_category": {
             "beginner_how_to": {
@@ -18895,14 +18897,14 @@
             "comparison": {
               "n": 2,
               "hit_at_k": 1.0,
-              "recall_at_k": 1.0,
+              "recall_at_k": 0.75,
               "mrr_at_k": 0.6
             },
             "definition": {
               "n": 3,
               "hit_at_k": 1.0,
               "recall_at_k": 0.6666666666666666,
-              "mrr_at_k": 0.7777777777777778
+              "mrr_at_k": 0.75
             },
             "detailed_behavior": {
               "n": 1,
@@ -18916,8 +18918,8 @@
           "overall": {
             "n": 46,
             "hit_at_k": 0.9565217391304348,
-            "recall_at_k": 0.894927536231884,
-            "mrr_at_k": 0.8105072463768116
+            "recall_at_k": 0.9057971014492753,
+            "mrr_at_k": 0.8025362318840579
           },
           "by_category": {
             "beginner_how_to": {
@@ -18930,13 +18932,13 @@
               "n": 9,
               "hit_at_k": 1.0,
               "recall_at_k": 1.0,
-              "mrr_at_k": 0.8888888888888888
+              "mrr_at_k": 0.8703703703703703
             },
             "definition": {
               "n": 11,
               "hit_at_k": 1.0,
-              "recall_at_k": 0.8333333333333333,
-              "mrr_at_k": 0.7909090909090909
+              "recall_at_k": 0.8787878787878788,
+              "mrr_at_k": 0.7727272727272727
             },
             "detailed_behavior": {
               "n": 14,
@@ -18973,7 +18975,7 @@
             "n": 10,
             "hit_at_k": 0.9,
             "recall_at_k": 0.85,
-            "mrr_at_k": 0.5783333333333334
+            "mrr_at_k": 0.6283333333333333
           },
           "by_category": {
             "beginner_how_to": {
@@ -18986,7 +18988,7 @@
               "n": 2,
               "hit_at_k": 1.0,
               "recall_at_k": 1.0,
-              "mrr_at_k": 0.75
+              "mrr_at_k": 1.0
             },
             "detailed_behavior": {
               "n": 4,
@@ -19035,14 +19037,14 @@
         "comparison": {
           "n": 14,
           "hit_at_k": 1.0,
-          "recall_at_k": 1.0,
-          "mrr_at_k": 0.8357142857142856
+          "recall_at_k": 0.9642857142857143,
+          "mrr_at_k": 0.8595238095238095
         },
         "definition": {
           "n": 17,
           "hit_at_k": 1.0,
-          "recall_at_k": 0.7647058823529411,
-          "mrr_at_k": 0.8254901960784313
+          "recall_at_k": 0.7941176470588235,
+          "mrr_at_k": 0.8088235294117647
         },
         "detailed_behavior": {
           "n": 22,
@@ -19912,6 +19914,10 @@
               "1. Syntax > 1.1. Unique Indexes"
             ],
             [
+              "queryplanner",
+              "1. Searching > 1.7. Covering Indexes"
+            ],
+            [
               "lang_createindex",
               "1. Syntax"
             ],
@@ -19922,10 +19928,6 @@
             [
               "lang_indexedby",
               "1. How INDEXED BY Works"
-            ],
-            [
-              "lang_indexedby",
-              "2. See Also"
             ]
           ],
           "missed_sections": [
@@ -19949,20 +19951,20 @@
               "3. Column Definitions > 3.5. The PRIMARY KEY"
             ],
             [
-              "lang_createtable",
-              "5. ROWIDs and the INTEGER PRIMARY KEY"
-            ],
-            [
-              "lang_createtable",
-              "5. ROWIDs and the INTEGER PRIMARY KEY"
-            ],
-            [
-              "lang_createtable",
-              "5. ROWIDs and the INTEGER PRIMARY KEY"
-            ],
-            [
               "quirks",
               "5. PRIMARY KEYs Can Sometimes Contain NULLs"
+            ],
+            [
+              "lang_createtable",
+              "5. ROWIDs and the INTEGER PRIMARY KEY"
+            ],
+            [
+              "lang_createtable",
+              "5. ROWIDs and the INTEGER PRIMARY KEY"
+            ],
+            [
+              "lang_createtable",
+              "5. ROWIDs and the INTEGER PRIMARY KEY"
             ],
             [
               "lang_createtable",
@@ -19979,7 +19981,7 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 0.5,
-          "mrr_at_k": 0.3333333333333333,
+          "mrr_at_k": 0.25,
           "max_vec": 0.6033576726913452,
           "max_bm25": 0.0,
           "retrieved_sections": [
@@ -19992,6 +19994,10 @@
               "3. Recursive Common Table Expressions"
             ],
             [
+              "quirks",
+              "10. Dubious SQL Is Allowed Without Any Error Or Warning"
+            ],
+            [
               "lang_with",
               "1. Overview"
             ],
@@ -20000,12 +20006,8 @@
               "3. Recursive Common Table Expressions"
             ],
             [
-              "quirks",
-              "10. Dubious SQL Is Allowed Without Any Error Or Warning"
-            ],
-            [
-              "lang_expr",
-              "4. Parameters"
+              "about",
+              "About SQLite > Executive Summary"
             ]
           ],
           "missed_sections": [
@@ -20058,11 +20060,23 @@
           "style": "standard",
           "expected_covered": true,
           "hit_at_k": 1.0,
-          "recall_at_k": 0.5,
-          "mrr_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0,
           "max_vec": 0.7683917284011841,
           "max_bm25": 0.0,
           "retrieved_sections": [
+            [
+              "queryplanner",
+              "2. Sorting > 2.3. Sorting By Covering Index"
+            ],
+            [
+              "queryplanner",
+              "1. Searching > 1.7. Covering Indexes"
+            ],
+            [
+              "queryplanner",
+              "3. Searching And Sorting At The Same Time > 3.2. Searching And Sorting With A Covering Index"
+            ],
             [
               "lang_indexedby",
               "2. See Also"
@@ -20074,23 +20088,9 @@
             [
               "lang_indexedby",
               "1. How INDEXED BY Works"
-            ],
-            [
-              "lang_indexedby",
-              "1. How INDEXED BY Works"
-            ],
-            [
-              "queryplanner",
-              "2. Sorting > 2.3. Sorting By Covering Index"
-            ],
-            [
-              "lang_createindex",
-              "1. Syntax > 1.1. Unique Indexes"
             ]
           ],
-          "missed_sections": [
-            "Query Planning \u2014 1. Searching > 1.7. Covering Indexes"
-          ]
+          "missed_sections": []
         },
         {
           "id": "def-06",
@@ -20100,10 +20100,14 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 1.0,
-          "max_vec": 0.7163297533988953,
+          "mrr_at_k": 0.5,
+          "max_vec": 0.7386395335197449,
           "max_bm25": 0.0,
           "retrieved_sections": [
+            [
+              "queryplanner",
+              "3. Searching And Sorting At The Same Time > 3.3. Partial Sorting Using An Index (a.k.a. Block Sorting)"
+            ],
             [
               "lang_createindex",
               "1. Syntax"
@@ -20123,10 +20127,6 @@
             [
               "lang_dropindex",
               "DROP INDEX"
-            ],
-            [
-              "lang_indexedby",
-              "1. How INDEXED BY Works"
             ]
           ],
           "missed_sections": []
@@ -20148,6 +20148,14 @@
               "1. Syntax > 1.1. Unique Indexes"
             ],
             [
+              "quirks",
+              "15. UNIQUE constraints are strict"
+            ],
+            [
+              "quirks",
+              "15. UNIQUE constraints are strict"
+            ],
+            [
               "lang_createtable",
               "3. Column Definitions > 3.6. UNIQUE constraints"
             ],
@@ -20158,14 +20166,6 @@
             [
               "lang_upsert",
               "2. Description"
-            ],
-            [
-              "quirks",
-              "15. UNIQUE constraints are strict"
-            ],
-            [
-              "quirks",
-              "15. UNIQUE constraints are strict"
             ]
           ],
           "missed_sections": []
@@ -20178,10 +20178,14 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 0.5,
-          "mrr_at_k": 1.0,
+          "mrr_at_k": 0.5,
           "max_vec": 0.8250962495803833,
           "max_bm25": 0.0,
           "retrieved_sections": [
+            [
+              "quirks",
+              "4. Foreign Key Enforcement Is Off By Default"
+            ],
             [
               "foreignkeys",
               "1. Introduction to Foreign Key Constraints"
@@ -20201,10 +20205,6 @@
             [
               "foreignkeys",
               "1. Introduction to Foreign Key Constraints"
-            ],
-            [
-              "foreignkeys",
-              "4. Advanced Foreign Key Constraint Features > 4.3. ON DELETE and ON UPDATE Actions"
             ]
           ],
           "missed_sections": [
@@ -20258,14 +20258,10 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 0.5,
+          "mrr_at_k": 1.0,
           "max_vec": 0.859371542930603,
           "max_bm25": 0.0,
           "retrieved_sections": [
-            [
-              "lang_expr",
-              "15. Functions"
-            ],
             [
               "windowfunctions",
               "1. Introduction to Window Functions"
@@ -20285,6 +20281,10 @@
             [
               "windowfunctions",
               "5. User-Defined Aggregate Window Functions"
+            ],
+            [
+              "windowfunctions",
+              "3. Built-in Window Functions > row_number()"
             ]
           ],
           "missed_sections": []
@@ -20297,10 +20297,14 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 1.0,
+          "mrr_at_k": 0.5,
           "max_vec": 0.7996726036071777,
           "max_bm25": 0.0,
           "retrieved_sections": [
+            [
+              "omitted",
+              "SQL Features That SQLite Does Not Implement"
+            ],
             [
               "lang_createview",
               "2. Description"
@@ -20310,20 +20314,16 @@
               "3. Type Affinity > 3.3. Column Affinity For Views And Subqueries"
             ],
             [
-              "datatype3",
-              "3. Type Affinity > 3.3. Column Affinity For Views And Subqueries > 3.3.1. Column Affinity For Compound Views"
-            ],
-            [
-              "omitted",
-              "SQL Features That SQLite Does Not Implement"
-            ],
-            [
               "about",
               "About SQLite > Executive Summary"
             ],
             [
+              "quirks",
+              "3. Flexible Typing"
+            ],
+            [
               "datatype3",
-              "4. Comparison Expressions"
+              "3. Type Affinity > 3.3. Column Affinity For Views And Subqueries > 3.3.1. Column Affinity For Compound Views"
             ]
           ],
           "missed_sections": []
@@ -20376,7 +20376,7 @@
           "style": "standard",
           "expected_covered": true,
           "hit_at_k": 1.0,
-          "recall_at_k": 1.0,
+          "recall_at_k": 0.5,
           "mrr_at_k": 1.0,
           "max_vec": 0.6860484480857849,
           "max_bm25": 0.0,
@@ -20384,10 +20384,6 @@
             [
               "lang_select",
               "2. Simple Select Processing > 2.3. WHERE clause filtering."
-            ],
-            [
-              "lang_select",
-              "2. Simple Select Processing > 2.4. Generation of the set of result rows"
             ],
             [
               "queryplanner",
@@ -20404,9 +20400,15 @@
             [
               "queryplanner",
               "1. Searching > 1.5. Multiple AND-Connected WHERE-Clause Terms"
+            ],
+            [
+              "lang_expr",
+              "6. The BETWEEN operator"
             ]
           ],
-          "missed_sections": []
+          "missed_sections": [
+            "SELECT \u2014 2. Simple Select Processing > 2.4. Generation of the set of result rows"
+          ]
         },
         {
           "id": "cmp-02",
@@ -20421,6 +20423,10 @@
           "max_bm25": 0.0,
           "retrieved_sections": [
             [
+              "quirks",
+              "14. SQLite Gets The Precedence Of Comma-Joins Wrong"
+            ],
+            [
               "lang_select",
               "9. Deviations From Standard SQL > 9.3. Precedence of comma-joins and CROSS JOIN"
             ],
@@ -20431,10 +20437,6 @@
             [
               "lang_select",
               "9. Deviations From Standard SQL > 9.1. Strange JOIN names"
-            ],
-            [
-              "quirks",
-              "14. SQLite Gets The Precedence Of Comma-Joins Wrong"
             ],
             [
               "lang_select",
@@ -20464,24 +20466,24 @@
               "3. Compound Select Statements"
             ],
             [
+              "quirks",
+              "14. SQLite Gets The Precedence Of Comma-Joins Wrong"
+            ],
+            [
+              "quirks",
+              "7. SQLite Does Not Do Full Unicode Case Folding By Default"
+            ],
+            [
+              "quirks",
+              "1. Overview"
+            ],
+            [
               "lang_select",
               "9. Deviations From Standard SQL > 9.3. Precedence of comma-joins and CROSS JOIN"
             ],
             [
               "lang_select",
               "6. The VALUES clause"
-            ],
-            [
-              "lang_with",
-              "3. Recursive Common Table Expressions"
-            ],
-            [
-              "lang_with",
-              "3. Recursive Common Table Expressions > 3.4. Controlling Depth-First Versus Breadth-First Search Of a Tree Using ORDER BY"
-            ],
-            [
-              "datatype3",
-              "6. Sorting, Grouping and Compound SELECTs"
             ]
           ],
           "missed_sections": []
@@ -20589,8 +20591,8 @@
               "3. Response To Errors Within A Transaction"
             ],
             [
-              "lang_savepoint",
-              "2. Savepoints"
+              "quirks",
+              "1. Overview"
             ],
             [
               "lang_savepoint",
@@ -20632,12 +20634,12 @@
               "2. Transactions > 2.3. Implicit versus explicit transactions"
             ],
             [
-              "lang_transaction",
-              "2. Transactions > 2.3. Implicit versus explicit transactions"
+              "quirks",
+              "15. UNIQUE constraints are strict"
             ],
             [
               "lang_transaction",
-              "2. Transactions > 2.1. Read transactions versus write transactions"
+              "2. Transactions > 2.3. Implicit versus explicit transactions"
             ]
           ],
           "missed_sections": []
@@ -20659,16 +20661,16 @@
               "3. Descriptions of built-in aggregate functions > sum(X), total(X)"
             ],
             [
+              "quirks",
+              "13. SQLite Distinguishes Between Integer And Text Literals"
+            ],
+            [
               "lang_aggfunc",
               "3. Descriptions of built-in aggregate functions > sum(X), total(X)"
             ],
             [
               "lang_corefunc",
               "3. Descriptions of built-in scalar SQL functions > total_changes()"
-            ],
-            [
-              "quirks",
-              "13. SQLite Distinguishes Between Integer And Text Literals"
             ],
             [
               "lang_expr",
@@ -20689,21 +20691,25 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 1.0,
+          "mrr_at_k": 0.3333333333333333,
           "max_vec": 0.8423714637756348,
           "max_bm25": 0.0,
           "retrieved_sections": [
+            [
+              "quirks",
+              "15. UNIQUE constraints are strict"
+            ],
+            [
+              "quirks",
+              "15. UNIQUE constraints are strict"
+            ],
             [
               "lang_createtable",
               "3. Column Definitions > 3.6. UNIQUE constraints"
             ],
             [
               "quirks",
-              "15. UNIQUE constraints are strict"
-            ],
-            [
-              "quirks",
-              "15. UNIQUE constraints are strict"
+              "5. PRIMARY KEYs Can Sometimes Contain NULLs"
             ],
             [
               "lang_upsert",
@@ -20712,10 +20718,6 @@
             [
               "lang_createtable",
               "3. Column Definitions > 3.5. The PRIMARY KEY"
-            ],
-            [
-              "quirks",
-              "5. PRIMARY KEYs Can Sometimes Contain NULLs"
             ]
           ],
           "missed_sections": []
@@ -20728,14 +20730,10 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 0.5,
+          "mrr_at_k": 1.0,
           "max_vec": 0.8519264459609985,
           "max_bm25": 0.0,
           "retrieved_sections": [
-            [
-              "datatype3",
-              "6. Sorting, Grouping and Compound SELECTs"
-            ],
             [
               "windowfunctions",
               "2. Aggregate Window Functions > 2.2. Frame Specifications > 2.2.1. Frame Type"
@@ -20755,6 +20753,10 @@
             [
               "windowfunctions",
               "2. Aggregate Window Functions > 2.2. Frame Specifications > 2.2.3. The EXCLUDE Clause"
+            ],
+            [
+              "windowfunctions",
+              "2. Aggregate Window Functions > 2.2. Frame Specifications > 2.2.2. Frame Boundaries"
             ]
           ],
           "missed_sections": []
@@ -22104,12 +22106,16 @@
           "hit_at_k": null,
           "recall_at_k": null,
           "mrr_at_k": null,
-          "max_vec": 0.4841040372848511,
+          "max_vec": 0.5081532001495361,
           "max_bm25": 0.0,
           "retrieved_sections": [
             [
               "lang_createindex",
               "1. Syntax > 1.3. Descending Indexes"
+            ],
+            [
+              "queryplanner",
+              "2. Sorting > 2.1. Sorting By Rowid"
             ],
             [
               "lang_with",
@@ -22126,10 +22132,6 @@
             [
               "lang_corefunc",
               "3. Descriptions of built-in scalar SQL functions > unistr(X)"
-            ],
-            [
-              "lang_corefunc",
-              "3. Descriptions of built-in scalar SQL functions > char(X1,X2,...,XN)"
             ]
           ]
         },
@@ -22294,24 +22296,12 @@
           "hit_at_k": null,
           "recall_at_k": null,
           "mrr_at_k": null,
-          "max_vec": 0.5152141451835632,
+          "max_vec": 0.48766422271728516,
           "max_bm25": 0.0,
           "retrieved_sections": [
             [
               "quirks",
               "2. SQLite Is Embedded, Not Client-Server"
-            ],
-            [
-              "lang_upsert",
-              "2. Description"
-            ],
-            [
-              "lang_transaction",
-              "2. Transactions > 2.3. Implicit versus explicit transactions"
-            ],
-            [
-              "lang_upsert",
-              "4. History"
             ],
             [
               "whentouse",
@@ -22320,6 +22310,18 @@
             [
               "whentouse",
               "Appropriate Uses For SQLite"
+            ],
+            [
+              "about",
+              "About SQLite > Executive Summary"
+            ],
+            [
+              "quirks",
+              "1. Overview"
+            ],
+            [
+              "about",
+              "About SQLite > Executive Summary"
             ]
           ]
         },
@@ -22864,33 +22866,33 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 0.5,
+          "mrr_at_k": 1.0,
           "max_vec": 0.8648359775543213,
           "max_bm25": 0.0,
           "retrieved_sections": [
-            [
-              "lang_corefunc",
-              "3. Descriptions of built-in scalar SQL functions > trim(X), trim(X,Y)"
-            ],
             [
               "windowfunctions",
               "3. Built-in Window Functions > dense_rank()"
             ],
             [
-              "lang_aggfunc",
-              "1. Syntax"
-            ],
-            [
-              "lang_corefunc",
-              "3. Descriptions of built-in scalar SQL functions > unistr(X)"
-            ],
-            [
-              "lang_corefunc",
-              "2. List Of Core Functions"
+              "windowfunctions",
+              "3. Built-in Window Functions > rank()"
             ],
             [
               "windowfunctions",
-              "3. Built-in Window Functions > rank()"
+              "3. Built-in Window Functions > percent_rank()"
+            ],
+            [
+              "windowfunctions",
+              "3. Built-in Window Functions"
+            ],
+            [
+              "windowfunctions",
+              "1. Introduction to Window Functions"
+            ],
+            [
+              "windowfunctions",
+              "3. Built-in Window Functions > lead(expr), lead(expr, offset), lead(expr, offset, default)"
             ]
           ],
           "missed_sections": []
@@ -22920,16 +22922,16 @@
               "4. Advanced Foreign Key Constraint Features > 4.2. Deferred Foreign Key Constraints"
             ],
             [
+              "quirks",
+              "15. UNIQUE constraints are strict"
+            ],
+            [
               "lang_transaction",
               "2. Transactions > 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions"
             ],
             [
-              "foreignkeys",
-              "4. Advanced Foreign Key Constraint Features > 4.3. ON DELETE and ON UPDATE Actions"
-            ],
-            [
-              "foreignkeys",
-              "5. CREATE, ALTER and DROP TABLE commands"
+              "quirks",
+              "4. Foreign Key Enforcement Is Off By Default"
             ]
           ],
           "missed_sections": []
@@ -23606,12 +23608,12 @@
     },
     {
       "name": "BM25-only",
-      "elapsed_seconds": 0.12,
+      "elapsed_seconds": 0.85,
       "overall": {
         "n": 86,
         "hit_at_k": 0.8604651162790697,
-        "recall_at_k": 0.7771317829457364,
-        "mrr_at_k": 0.7143410852713178
+        "recall_at_k": 0.7829457364341085,
+        "mrr_at_k": 0.7042635658914729
       },
       "by_split": {
         "dev": {
@@ -23619,7 +23621,7 @@
             "n": 14,
             "hit_at_k": 0.9285714285714286,
             "recall_at_k": 0.7380952380952381,
-            "mrr_at_k": 0.7380952380952381
+            "mrr_at_k": 0.7023809523809524
           },
           "by_category": {
             "beginner_how_to": {
@@ -23638,7 +23640,7 @@
               "n": 3,
               "hit_at_k": 1.0,
               "recall_at_k": 0.6666666666666666,
-              "mrr_at_k": 0.75
+              "mrr_at_k": 0.5833333333333334
             },
             "detailed_behavior": {
               "n": 1,
@@ -23653,7 +23655,7 @@
             "n": 46,
             "hit_at_k": 0.8695652173913043,
             "recall_at_k": 0.8115942028985508,
-            "mrr_at_k": 0.7659420289855072
+            "mrr_at_k": 0.7579710144927536
           },
           "by_category": {
             "beginner_how_to": {
@@ -23672,7 +23674,7 @@
               "n": 11,
               "hit_at_k": 0.8181818181818182,
               "recall_at_k": 0.7424242424242423,
-              "mrr_at_k": 0.6848484848484848
+              "mrr_at_k": 0.6515151515151515
             },
             "detailed_behavior": {
               "n": 14,
@@ -23736,7 +23738,7 @@
           "overall": {
             "n": 6,
             "hit_at_k": 1.0,
-            "recall_at_k": 0.8611111111111112,
+            "recall_at_k": 0.9444444444444445,
             "mrr_at_k": 0.9166666666666666
           },
           "by_category": {
@@ -23749,7 +23751,7 @@
             "definition": {
               "n": 2,
               "hit_at_k": 1.0,
-              "recall_at_k": 0.5833333333333333,
+              "recall_at_k": 0.8333333333333333,
               "mrr_at_k": 1.0
             },
             "detailed_behavior": {
@@ -23777,8 +23779,8 @@
         "definition": {
           "n": 17,
           "hit_at_k": 0.8823529411764706,
-          "recall_at_k": 0.7254901960784315,
-          "mrr_at_k": 0.7519607843137255
+          "recall_at_k": 0.7549019607843137,
+          "mrr_at_k": 0.7009803921568627
         },
         "detailed_behavior": {
           "n": 22,
@@ -25002,8 +25004,8 @@
               "1. Syntax > 1.3. Descending Indexes"
             ],
             [
-              "lang_altertable",
-              "8. Making Other Kinds Of Table Schema Changes"
+              "queryplanner",
+              "1. Searching > 1.7. Covering Indexes"
             ]
           ],
           "missed_sections": [
@@ -25018,10 +25020,14 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 1.0,
+          "mrr_at_k": 0.5,
           "max_vec": 0.0,
           "max_bm25": 9.680755708359222,
           "retrieved_sections": [
+            [
+              "quirks",
+              "5. PRIMARY KEYs Can Sometimes Contain NULLs"
+            ],
             [
               "lang_createtable",
               "3. Column Definitions > 3.5. The PRIMARY KEY"
@@ -25033,10 +25039,6 @@
             [
               "lang_createtable",
               "5. ROWIDs and the INTEGER PRIMARY KEY"
-            ],
-            [
-              "quirks",
-              "5. PRIMARY KEYs Can Sometimes Contain NULLs"
             ],
             [
               "lang_createtable",
@@ -25176,10 +25178,14 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 1.0,
+          "mrr_at_k": 0.5,
           "max_vec": 0.0,
           "max_bm25": 11.977301416328027,
           "retrieved_sections": [
+            [
+              "queryplanner",
+              "3. Searching And Sorting At The Same Time > 3.3. Partial Sorting Using An Index (a.k.a. Block Sorting)"
+            ],
             [
               "lang_createindex",
               "1. Syntax"
@@ -25187,10 +25193,6 @@
             [
               "lang_altertable",
               "5. ALTER TABLE DROP COLUMN"
-            ],
-            [
-              "queryplanner",
-              "3. Searching And Sorting At The Same Time > 3.3. Partial Sorting Using An Index (a.k.a. Block Sorting)"
             ],
             [
               "lang_dropindex",
@@ -25236,12 +25238,12 @@
               "5. CREATE, ALTER and DROP TABLE commands"
             ],
             [
-              "foreignkeys",
-              "3. Required and Suggested Database Indexes"
+              "queryplanner",
+              "1. Searching > 1.3. Lookup By Index"
             ],
             [
-              "lang_altertable",
-              "5. ALTER TABLE DROP COLUMN"
+              "foreignkeys",
+              "3. Required and Suggested Database Indexes"
             ]
           ],
           "missed_sections": []
@@ -25254,10 +25256,14 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 0.5,
-          "mrr_at_k": 0.2,
+          "mrr_at_k": 0.16666666666666666,
           "max_vec": 0.0,
           "max_bm25": 13.182992090739619,
           "retrieved_sections": [
+            [
+              "quirks",
+              "4. Foreign Key Enforcement Is Off By Default"
+            ],
             [
               "foreignkeys",
               "4. Advanced Foreign Key Constraint Features > 4.2. Deferred Foreign Key Constraints"
@@ -25277,10 +25283,6 @@
             [
               "foreignkeys",
               "1. Introduction to Foreign Key Constraints"
-            ],
-            [
-              "foreignkeys",
-              "4. Advanced Foreign Key Constraint Features > 4.2. Deferred Foreign Key Constraints"
             ]
           ],
           "missed_sections": [
@@ -25334,14 +25336,10 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 0.3333333333333333,
+          "mrr_at_k": 0.5,
           "max_vec": 0.0,
           "max_bm25": 8.322033479042295,
           "retrieved_sections": [
-            [
-              "lang_expr",
-              "15. Functions"
-            ],
             [
               "windowfunctions",
               "5. User-Defined Aggregate Window Functions"
@@ -25361,6 +25359,10 @@
             [
               "windowfunctions",
               "2. Aggregate Window Functions"
+            ],
+            [
+              "windowfunctions",
+              "4. Window Chaining"
             ]
           ],
           "missed_sections": []
@@ -25390,16 +25392,16 @@
               "SQL Features That SQLite Does Not Implement"
             ],
             [
+              "about",
+              "About SQLite > Executive Summary"
+            ],
+            [
               "lang_altertable",
               "1. Overview > 1.1. Limitations"
             ],
             [
-              "datatype3",
-              "3. Type Affinity > 3.3. Column Affinity For Views And Subqueries"
-            ],
-            [
-              "about",
-              "About SQLite > Executive Summary"
+              "whentouse",
+              "1. Situations Where SQLite Works Well"
             ]
           ],
           "missed_sections": []
@@ -25546,6 +25548,10 @@
               "6. Sorting, Grouping and Compound SELECTs"
             ],
             [
+              "queryplanner",
+              "1. Searching > 1.8. OR-Connected Terms In The WHERE Clause"
+            ],
+            [
               "lang_with",
               "3. Recursive Common Table Expressions"
             ],
@@ -25554,12 +25560,8 @@
               "3. Recursive Common Table Expressions > 3.3. Queries Against A Graph"
             ],
             [
-              "lang_with",
-              "3. Recursive Common Table Expressions"
-            ],
-            [
-              "lang_expr",
-              "11. Subquery Expressions"
+              "queryplanner",
+              "1. Searching > 1.8. OR-Connected Terms In The WHERE Clause"
             ]
           ],
           "missed_sections": []
@@ -25585,6 +25587,10 @@
               "3. Descriptions of built-in scalar SQL functions > substr(X,Y,Z), substr(X,Y), substring(X,Y,Z), substring(X,Y)"
             ],
             [
+              "windowfunctions",
+              "2. Aggregate Window Functions > 2.2. Frame Specifications > 2.2.1. Frame Type"
+            ],
+            [
               "lang_aggfunc",
               "2. List of built-in aggregate functions"
             ],
@@ -25595,10 +25601,6 @@
             [
               "lang_aggfunc",
               "3. Descriptions of built-in aggregate functions > avg(X)"
-            ],
-            [
-              "windowfunctions",
-              "2. Aggregate Window Functions > 2.2. Frame Specifications > 2.2.1. Frame Type"
             ]
           ],
           "missed_sections": []
@@ -25624,16 +25626,16 @@
               "5. CREATE, ALTER and DROP TABLE commands"
             ],
             [
+              "omitted",
+              "SQL Features That SQLite Does Not Implement"
+            ],
+            [
               "foreignkeys",
               "5. CREATE, ALTER and DROP TABLE commands"
             ],
             [
               "lang_altertable",
               "5. ALTER TABLE DROP COLUMN"
-            ],
-            [
-              "omitted",
-              "SQL Features That SQLite Does Not Implement"
             ],
             [
               "foreignkeys",
@@ -25747,16 +25749,16 @@
               "2. List of built-in aggregate functions"
             ],
             [
+              "windowfunctions",
+              "3. Built-in Window Functions > percent_rank()"
+            ],
+            [
               "lang_select",
               "2. Simple Select Processing > 2.5. Bare columns in an aggregate query"
             ],
             [
               "lang_aggfunc",
               "3. Descriptions of built-in aggregate functions > avg(X)"
-            ],
-            [
-              "lang_update",
-              "2. Details > 2.2. UPDATE FROM > 2.2.1. UPDATE FROM in other SQL database engines"
             ]
           ],
           "missed_sections": []
@@ -25786,16 +25788,16 @@
               "4. Constraint enforcement > 4.1. Response to constraint violations"
             ],
             [
-              "foreignkeys",
-              "3. Required and Suggested Database Indexes"
-            ],
-            [
-              "foreignkeys",
-              "3. Required and Suggested Database Indexes"
+              "quirks",
+              "15. UNIQUE constraints are strict"
             ],
             [
               "quirks",
-              "15. UNIQUE constraints are strict"
+              "5. PRIMARY KEYs Can Sometimes Contain NULLs"
+            ],
+            [
+              "foreignkeys",
+              "3. Required and Suggested Database Indexes"
             ]
           ],
           "missed_sections": [
@@ -27210,16 +27212,16 @@
               "About SQLite > Executive Summary"
             ],
             [
+              "queryplanner",
+              "1. Searching > 1.6. Multi-Column Indices"
+            ],
+            [
               "about",
               "About SQLite > Executive Summary"
             ],
             [
               "whentouse",
               "2. Situations Where A Client/Server RDBMS May Work Better"
-            ],
-            [
-              "whentouse",
-              "3. Checklist For Choosing The Right Database Engine"
             ]
           ]
         },
@@ -27544,24 +27546,24 @@
               "1. Overview"
             ],
             [
-              "foreignkeys",
-              "2. Enabling Foreign Key Support"
-            ],
-            [
-              "lang_createtable",
-              "3. Column Definitions > 3.2. The DEFAULT clause"
-            ],
-            [
               "quirks",
               "7. SQLite Does Not Do Full Unicode Case Folding By Default"
             ],
             [
-              "foreignkeys",
-              "4. Advanced Foreign Key Constraint Features > 4.3. ON DELETE and ON UPDATE Actions"
+              "quirks",
+              "4. Foreign Key Enforcement Is Off By Default"
             ],
             [
               "foreignkeys",
-              "4. Advanced Foreign Key Constraint Features > 4.3. ON DELETE and ON UPDATE Actions"
+              "2. Enabling Foreign Key Support"
+            ],
+            [
+              "quirks",
+              "3. Flexible Typing"
+            ],
+            [
+              "lang_createtable",
+              "3. Column Definitions > 3.2. The DEFAULT clause"
             ]
           ]
         },
@@ -27981,8 +27983,8 @@
               "1. Introduction to Window Functions"
             ],
             [
-              "lang_datefunc",
-              "5. Caveats And Bugs"
+              "windowfunctions",
+              "1. Introduction to Window Functions"
             ]
           ],
           "missed_sections": []
@@ -28308,7 +28310,7 @@
           "style": "standard",
           "expected_covered": true,
           "hit_at_k": 1.0,
-          "recall_at_k": 0.5,
+          "recall_at_k": 1.0,
           "mrr_at_k": 1.0,
           "max_vec": 0.0,
           "max_bm25": 7.754096869315875,
@@ -28322,10 +28324,6 @@
               "9. Keywords Can Often Be Used As Identifiers"
             ],
             [
-              "datatype3",
-              "3. Type Affinity > 3.3. Column Affinity For Views And Subqueries > 3.3.1. Column Affinity For Compound Views"
-            ],
-            [
               "whentouse",
               "1. Situations Where SQLite Works Well"
             ],
@@ -28334,13 +28332,15 @@
               "1. Situations Where SQLite Works Well"
             ],
             [
-              "datatype3",
-              "7. Collating Sequences > 7.1. Assigning Collating Sequences from SQL"
+              "whentouse",
+              "1. Situations Where SQLite Works Well"
+            ],
+            [
+              "about",
+              "About SQLite > Executive Summary"
             ]
           ],
-          "missed_sections": [
-            "About SQLite \u2014 About SQLite > Executive Summary"
-          ]
+          "missed_sections": []
         },
         {
           "id": "cnp-02",
@@ -28695,12 +28695,12 @@
     },
     {
       "name": "Hybrid (No Boosts)",
-      "elapsed_seconds": 2.06,
+      "elapsed_seconds": 28.5,
       "overall": {
         "n": 86,
         "hit_at_k": 0.8953488372093024,
         "recall_at_k": 0.8158914728682171,
-        "mrr_at_k": 0.767829457364341
+        "mrr_at_k": 0.7755813953488372
       },
       "by_split": {
         "dev": {
@@ -28708,20 +28708,20 @@
             "n": 14,
             "hit_at_k": 0.9285714285714286,
             "recall_at_k": 0.7976190476190476,
-            "mrr_at_k": 0.7142857142857143
+            "mrr_at_k": 0.7023809523809524
           },
           "by_category": {
             "beginner_how_to": {
               "n": 8,
               "hit_at_k": 0.875,
               "recall_at_k": 0.7708333333333334,
-              "mrr_at_k": 0.6875
+              "mrr_at_k": 0.75
             },
             "comparison": {
               "n": 2,
               "hit_at_k": 1.0,
               "recall_at_k": 1.0,
-              "mrr_at_k": 0.625
+              "mrr_at_k": 0.29166666666666663
             },
             "definition": {
               "n": 3,
@@ -28742,7 +28742,7 @@
             "n": 46,
             "hit_at_k": 0.9347826086956522,
             "recall_at_k": 0.8659420289855073,
-            "mrr_at_k": 0.8333333333333334
+            "mrr_at_k": 0.8405797101449275
           },
           "by_category": {
             "beginner_how_to": {
@@ -28755,7 +28755,7 @@
               "n": 9,
               "hit_at_k": 1.0,
               "recall_at_k": 0.8888888888888888,
-              "mrr_at_k": 0.9444444444444444
+              "mrr_at_k": 0.925925925925926
             },
             "definition": {
               "n": 11,
@@ -28767,7 +28767,7 @@
               "n": 14,
               "hit_at_k": 1.0,
               "recall_at_k": 1.0,
-              "mrr_at_k": 0.9642857142857143
+              "mrr_at_k": 1.0
             }
           }
         },
@@ -28798,7 +28798,7 @@
             "n": 10,
             "hit_at_k": 0.7,
             "recall_at_k": 0.65,
-            "mrr_at_k": 0.6
+            "mrr_at_k": 0.65
           },
           "by_category": {
             "beginner_how_to": {
@@ -28817,7 +28817,7 @@
               "n": 4,
               "hit_at_k": 1.0,
               "recall_at_k": 1.0,
-              "mrr_at_k": 0.75
+              "mrr_at_k": 0.875
             }
           }
         },
@@ -28855,13 +28855,13 @@
           "n": 33,
           "hit_at_k": 0.7272727272727273,
           "recall_at_k": 0.6313131313131313,
-          "mrr_at_k": 0.5843434343434344
+          "mrr_at_k": 0.5994949494949495
         },
         "comparison": {
           "n": 14,
           "hit_at_k": 1.0,
           "recall_at_k": 0.9285714285714286,
-          "mrr_at_k": 0.9107142857142857
+          "mrr_at_k": 0.8511904761904762
         },
         "definition": {
           "n": 17,
@@ -28873,7 +28873,7 @@
           "n": 22,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 0.9090909090909091
+          "mrr_at_k": 0.9545454545454546
         }
       },
       "miss_count": 9,
@@ -28975,11 +28975,11 @@
           "retrieved_sections": [
             [
               "lang_select",
-              "2. Simple Select Processing > 2.4. Generation of the set of result rows"
+              "2. Simple Select Processing"
             ],
             [
               "lang_select",
-              "2. Simple Select Processing"
+              "2. Simple Select Processing > 2.4. Generation of the set of result rows"
             ],
             [
               "lang_with",
@@ -29313,12 +29313,12 @@
               "5. The LIMIT clause"
             ],
             [
-              "lang_with",
-              "3. Recursive Common Table Expressions"
-            ],
-            [
               "lang_update",
               "2. Details > 2.3. Optional LIMIT and ORDER BY Clauses"
+            ],
+            [
+              "lang_with",
+              "3. Recursive Common Table Expressions"
             ],
             [
               "lang_delete",
@@ -29774,17 +29774,17 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 0.5,
+          "mrr_at_k": 1.0,
           "max_vec": 0.7461748123168945,
           "max_bm25": 19.23428913857901,
           "retrieved_sections": [
             [
-              "lang_transaction",
-              "3. Response To Errors Within A Transaction"
-            ],
-            [
               "lang_savepoint",
               "3. Transaction Nesting Rules"
+            ],
+            [
+              "lang_transaction",
+              "3. Response To Errors Within A Transaction"
             ],
             [
               "lang_savepoint",
@@ -29818,20 +29818,20 @@
           "max_bm25": 36.614175263918185,
           "retrieved_sections": [
             [
-              "lang_savepoint",
-              "3. Transaction Nesting Rules"
-            ],
-            [
               "foreignkeys",
               "4. Advanced Foreign Key Constraint Features > 4.2. Deferred Foreign Key Constraints"
             ],
             [
-              "lang_transaction",
-              "2. Transactions"
+              "lang_savepoint",
+              "3. Transaction Nesting Rules"
             ],
             [
               "lang_savepoint",
               "2. Savepoints"
+            ],
+            [
+              "lang_transaction",
+              "2. Transactions"
             ],
             [
               "lang_savepoint",
@@ -30101,11 +30101,11 @@
           "retrieved_sections": [
             [
               "queryplanner",
-              "2. Sorting > 2.3. Sorting By Covering Index"
+              "1. Searching > 1.7. Covering Indexes"
             ],
             [
               "queryplanner",
-              "1. Searching > 1.7. Covering Indexes"
+              "2. Sorting > 2.3. Sorting By Covering Index"
             ],
             [
               "queryplanner",
@@ -30266,12 +30266,12 @@
               "2. Savepoints"
             ],
             [
-              "lang_savepoint",
-              "2. Savepoints"
-            ],
-            [
               "foreignkeys",
               "4. Advanced Foreign Key Constraint Features > 4.2. Deferred Foreign Key Constraints"
+            ],
+            [
+              "lang_savepoint",
+              "2. Savepoints"
             ],
             [
               "lang_savepoint",
@@ -30411,14 +30411,10 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 1.0,
+          "mrr_at_k": 0.3333333333333333,
           "max_vec": 0.6860484480857849,
           "max_bm25": 12.319854866022506,
           "retrieved_sections": [
-            [
-              "lang_select",
-              "2. Simple Select Processing > 2.4. Generation of the set of result rows"
-            ],
             [
               "queryplanner",
               "1. Searching > 1.8. OR-Connected Terms In The WHERE Clause"
@@ -30434,6 +30430,10 @@
             [
               "lang_expr",
               "6. The BETWEEN operator"
+            ],
+            [
+              "queryplanner",
+              "3. Searching And Sorting At The Same Time > 3.2. Searching And Sorting With A Covering Index"
             ],
             [
               "lang_select",
@@ -30784,11 +30784,11 @@
             ],
             [
               "windowfunctions",
-              "3. Built-in Window Functions"
+              "2. Aggregate Window Functions > 2.2. Frame Specifications > 2.2.3. The EXCLUDE Clause"
             ],
             [
               "windowfunctions",
-              "2. Aggregate Window Functions > 2.2. Frame Specifications > 2.2.3. The EXCLUDE Clause"
+              "3. Built-in Window Functions"
             ],
             [
               "windowfunctions",
@@ -31134,12 +31134,12 @@
               "SQL Features That SQLite Does Not Implement"
             ],
             [
-              "autoinc",
-              "2. Background"
-            ],
-            [
               "about",
               "About SQLite > Executive Summary"
+            ],
+            [
+              "autoinc",
+              "2. Background"
             ],
             [
               "foreignkeys",
@@ -31259,8 +31259,8 @@
               "2. Details > 2.1. Restrictions on UPDATE Statements Within CREATE TRIGGER"
             ],
             [
-              "lang_indexedby",
-              "2. See Also"
+              "lang_delete",
+              "2. Restrictions on DELETE Statements Within CREATE TRIGGER"
             ]
           ],
           "missed_sections": []
@@ -31283,11 +31283,11 @@
             ],
             [
               "lang_indexedby",
-              "1. How INDEXED BY Works > 1.1. The Query Planner May Refuse"
+              "1. How INDEXED BY Works"
             ],
             [
               "lang_indexedby",
-              "1. How INDEXED BY Works"
+              "1. How INDEXED BY Works > 1.1. The Query Planner May Refuse"
             ],
             [
               "lang_indexedby",
@@ -31312,17 +31312,17 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 0.5,
+          "mrr_at_k": 1.0,
           "max_vec": 0.9042108058929443,
           "max_bm25": 17.568413544343297,
           "retrieved_sections": [
             [
-              "quirks",
-              "3. Flexible Typing > 3.1. No Separate BOOLEAN Datatype"
-            ],
-            [
               "datatype3",
               "2. Storage Classes and Datatypes > 2.1. Boolean Datatype"
+            ],
+            [
+              "quirks",
+              "3. Flexible Typing > 3.1. No Separate BOOLEAN Datatype"
             ],
             [
               "lang_expr",
@@ -31474,11 +31474,11 @@
           "retrieved_sections": [
             [
               "lang_select",
-              "2. Simple Select Processing > 2.4. Generation of the set of result rows"
+              "2. Simple Select Processing"
             ],
             [
               "lang_select",
-              "2. Simple Select Processing"
+              "2. Simple Select Processing > 2.4. Generation of the set of result rows"
             ],
             [
               "lang_with",
@@ -31510,7 +31510,7 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 0.5,
+          "mrr_at_k": 0.3333333333333333,
           "max_vec": 0.7165758013725281,
           "max_bm25": 21.63164069839949,
           "retrieved_sections": [
@@ -31520,11 +31520,11 @@
             ],
             [
               "lang_select",
-              "2. Simple Select Processing > 2.1. Determination of input data (FROM clause processing)"
+              "9. Deviations From Standard SQL > 9.3. Precedence of comma-joins and CROSS JOIN"
             ],
             [
               "lang_select",
-              "9. Deviations From Standard SQL > 9.3. Precedence of comma-joins and CROSS JOIN"
+              "2. Simple Select Processing > 2.1. Determination of input data (FROM clause processing)"
             ],
             [
               "lang_select",
@@ -32118,12 +32118,12 @@
               "5. User-Defined Aggregate Window Functions"
             ],
             [
-              "windowfunctions",
-              "5. User-Defined Aggregate Window Functions"
-            ],
-            [
               "quirks",
               "11. AUTOINCREMENT Does Not Work The Same As MySQL"
+            ],
+            [
+              "windowfunctions",
+              "5. User-Defined Aggregate Window Functions"
             ],
             [
               "lang_with",
@@ -32182,8 +32182,8 @@
           "hit_at_k": null,
           "recall_at_k": null,
           "mrr_at_k": null,
-          "max_vec": 0.5135989785194397,
-          "max_bm25": 4.978215934100538,
+          "max_vec": 0.4815022349357605,
+          "max_bm25": 4.979792157788001,
           "retrieved_sections": [
             [
               "windowfunctions",
@@ -32202,8 +32202,8 @@
               "3. Modifiers"
             ],
             [
-              "lang_datefunc",
-              "1. Overview"
+              "lang_aggfunc",
+              "3. Descriptions of built-in aggregate functions > group_concat(X), group_concat(X,Y), string_agg(X,Y)"
             ],
             [
               "lang_datefunc",
@@ -32220,8 +32220,8 @@
           "hit_at_k": null,
           "recall_at_k": null,
           "mrr_at_k": null,
-          "max_vec": 0.706160306930542,
-          "max_bm25": 13.034893243699667,
+          "max_vec": 0.6820660829544067,
+          "max_bm25": 13.860921649413239,
           "retrieved_sections": [
             [
               "datatype3",
@@ -32244,8 +32244,8 @@
               "8. Making Other Kinds Of Table Schema Changes"
             ],
             [
-              "omitted",
-              "SQL Features That SQLite Does Not Implement"
+              "lang_altertable",
+              "8. Making Other Kinds Of Table Schema Changes"
             ]
           ]
         },
@@ -32346,20 +32346,20 @@
               "2. Transactions > 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions"
             ],
             [
-              "lang_upsert",
-              "2. Description"
-            ],
-            [
               "lang_expr",
               "2. Operators, and Parse-Affecting Attributes"
             ],
             [
-              "lang_transaction",
-              "2. Transactions > 2.3. Implicit versus explicit transactions"
+              "lang_upsert",
+              "2. Description"
             ],
             [
               "lang_aggfunc",
               "3. Descriptions of built-in aggregate functions > group_concat(X), group_concat(X,Y), string_agg(X,Y)"
+            ],
+            [
+              "lang_transaction",
+              "2. Transactions > 2.3. Implicit versus explicit transactions"
             ]
           ]
         },
@@ -32544,12 +32544,12 @@
               "5. Limitations And Caveats"
             ],
             [
-              "windowfunctions",
-              "2. Aggregate Window Functions > 2.2. Frame Specifications"
-            ],
-            [
               "foreignkeys",
               "4. Advanced Foreign Key Constraint Features > 4.3. ON DELETE and ON UPDATE Actions"
+            ],
+            [
+              "windowfunctions",
+              "2. Aggregate Window Functions > 2.2. Frame Specifications"
             ]
           ]
         },
@@ -33224,25 +33224,25 @@
           "expected_covered": true,
           "hit_at_k": 1.0,
           "recall_at_k": 1.0,
-          "mrr_at_k": 0.5,
+          "mrr_at_k": 1.0,
           "max_vec": 0.834364116191864,
           "max_bm25": 28.126770506566274,
           "retrieved_sections": [
-            [
-              "lang_upsert",
-              "3. Limitations"
-            ],
             [
               "lang_upsert",
               "2. Description"
             ],
             [
               "lang_upsert",
-              "4. History"
+              "3. Limitations"
             ],
             [
               "lang_createtable",
               "4. Constraint enforcement > 4.1. Response to constraint violations"
+            ],
+            [
+              "lang_upsert",
+              "4. History"
             ],
             [
               "lang_upsert",
@@ -33648,16 +33648,16 @@
   ],
   "budget": {
     "total_questions": 112,
-    "cached_qa": 0,
-    "uncached_qa": 112,
-    "cached_judge": 0,
-    "uncached_judge": 86,
-    "skipped_judge_uncovered": 26,
-    "total_llm_calls": 198,
-    "rpm": 12,
+    "cached_qa": 76,
+    "uncached_qa": 36,
+    "cached_judge": 68,
+    "uncached_judge": 16,
+    "skipped_judge_uncovered": 28,
+    "total_llm_calls": 52,
+    "rpm": 10,
     "free_tier_rpm_limit": 15,
     "free_tier_rpd_note": "~200-1500 RPD depending on model (Google AI Studio free tier)",
-    "estimated_minutes": 16.5
+    "estimated_minutes": 5.2
   },
   "rewrite_stats": {
     "count": 112,

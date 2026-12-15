@@ -327,12 +327,17 @@ class HybridRetriever:
                     heading_mult += 0.12 * (overlap / len(q_terms))
 
             # (b) Mild page-type preference for reference (and overview on "what is"/"what are") queries.
+            # Keep explanatory chunks unpenalized on definition queries so conceptual overview/planner
+            # sections (e.g., Lookup By Index) are not crowded out by clause-syntax reference pages.
             page_type_mult = 1.0
             if use_page_type_boost and is_reference_intent:
                 if is_what_is_are:
-                    page_type_mult = (
-                        1.15 if chunk.page_type in ("reference", "overview") else 0.90
-                    )
+                    if chunk.page_type == "overview":
+                        page_type_mult = 1.15
+                    elif chunk.page_type == "reference":
+                        page_type_mult = 1.05
+                    else:
+                        page_type_mult = 1.0
                 else:
                     page_type_mult = 1.15 if chunk.page_type == "reference" else 0.90
 

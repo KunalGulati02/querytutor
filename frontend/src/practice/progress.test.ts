@@ -347,7 +347,7 @@ describe('ProgressView component states and confirmation dialogs', () => {
     expect(html).toContain('Topic 1 of 10: SELECT. 0 topics complete.');
     expect(html).toContain('Make your first attempt in Practice');
     expect(html).toContain('aria-hidden="true"');
-    expect(html).toContain('data-topo-current="true"');
+    expect(html).not.toContain('data-topo-current="true"');
     expect(html).not.toContain('0%');
     expect(html).toContain('—');
     expect(html).toContain('Topic progress, scrollable table');
@@ -388,8 +388,8 @@ describe('ProgressView component states and confirmation dialogs', () => {
       }),
     );
     expect(html).toContain('Topic 2 of 10: WHERE. 1 topic complete.');
-    expect(html).toContain('data-topo-completed="select"');
-    expect(html).toContain('data-topo-current="true"');
+    expect(html).not.toContain('data-topo-completed="select"');
+    expect(html).not.toContain('data-topo-current="true"');
     expect(html).toContain('last attempt failed on ex-07');
     expect(html).toContain('Show more (4 remaining)');
     expect(html).toContain('Attempt history, scrollable table');
@@ -433,7 +433,7 @@ describe('ProgressView component states and confirmation dialogs', () => {
     expect(html).toContain('Saved browser progress was corrupted');
     expect(html).not.toContain('data-topo-current="true"');
     for (const t of TOPICS) {
-      expect(html).toContain(`data-topo-completed="${t.id}"`);
+      expect(html).not.toContain(`data-topo-completed="${t.id}"`);
     }
   });
 

@@ -27,6 +27,16 @@
   --color-error-tint-text: #93000a;
   --color-topo-paper: #f5f0e6;
   --color-topo-ink: #2b2520;
+  --color-google-blue: #4285f4;
+  --color-google-green: #34a853;
+  --color-google-yellow: #fbbc05;
+  --color-google-red: #ea4335;
+  --color-shader-1: #9f3c16;
+  --color-shader-2: #57423b;
+  --color-shader-3: #bf542c;
+  --color-flux-1: #9f3c16;
+  --color-flux-2: #57423b;
+  --color-flux-3: #bf542c;
   --shadow-sm: 0 1px 4px rgba(26, 27, 30, 0.05);
   --shadow-md: 0 8px 24px -4px rgba(26, 27, 30, 0.08);
 }
@@ -56,6 +66,12 @@
   --color-error-tint-text: #ffdad6;
   --color-topo-paper: #18191c;
   --color-topo-ink: #a68b82;
+  --color-shader-1: #753313;
+  --color-shader-2: #e56e3e;
+  --color-shader-3: #ffb59a;
+  --color-flux-1: #753313;
+  --color-flux-2: #e56e3e;
+  --color-flux-3: #ffb59a;
   --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 12px 32px -4px rgba(0, 0, 0, 0.45);
 }
@@ -140,6 +156,19 @@ caption.sr-only {
 @media (max-width: 379px) {
   .header-mode-icon {
     display: none;
+  }
+}
+
+@media (max-width: 479px) {
+  .qt-pill-nav {
+    --pn-x: 8px !important;
+    --pn-font: 12px !important;
+    --pn-h: 34px !important;
+    --pn-inner: 28px !important;
+  }
+
+  .qt-pill-nav svg {
+    display: none !important;
   }
 }
 

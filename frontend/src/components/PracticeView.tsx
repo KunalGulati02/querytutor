@@ -198,6 +198,7 @@ export function PracticeView({
     hasMoreHints && currentExercise.hints[nextHintIndex]?.reveals_solution,
   );
   const isRunning = panelState.kind === "running";
+  const isCorrectResult = panelState.kind === "grade" && panelState.gradeResult.passed;
 
   if (showPicker) {
     return (
@@ -605,15 +606,17 @@ export function PracticeView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleResetData}
-              disabled={isRunning}
-            >
-              <RotateCcw className="h-4 w-4" aria-hidden="true" />
-              <span>Reset data</span>
-            </Button>
+            {!isCorrectResult && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleResetData}
+                disabled={isRunning}
+              >
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                <span>Reset data</span>
+              </Button>
+            )}
             <Button
               variant="secondary"
               size="md"

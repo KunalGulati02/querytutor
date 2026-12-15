@@ -1,5 +1,6 @@
 """Provider-agnostic LLM service interface."""
 
+import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Callable, Optional
@@ -19,6 +20,104 @@ class LLMResponse:
 
 class LLMProviderError(RuntimeError):
     """Raised when an LLM call fails or returns an empty response."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        status_code: int = 502,
+        user_message: Optional[str] = None,
+        retry_after_seconds: Optional[int] = None,
+    ) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+        self.user_message = user_message or message
+        self.retry_after_seconds = retry_after_seconds
+
+
+def _format_retry_duration(seconds: int) -> str:
+    if seconds >= 3600:
+        hours = seconds // 3600
+        mins = (seconds % 3600) // 60
+        return f"about {hours}h {mins}m" if mins else f"about {hours}h"
+    if seconds >= 60:
+        mins = max(1, seconds // 60)
+        return f"about {mins}m"
+    return f"{seconds}s"
+
+
+def _build_provider_error(provider: str, model: str, exc: Exception) -> LLMProviderError:
+    """Convert raw provider SDK exceptions into clean, actionable errors without dumping raw payloads."""
+    if isinstance(exc, LLMProviderError):
+        return exc
+
+    raw = str(exc)
+    low = raw.lower()
+
+    retry_secs: Optional[int] = None
+    delay_match = re.search(r"retryDelay['\"]?\s*:\s*['\"](\d+)s", raw)
+    if delay_match:
+        retry_secs = int(delay_match.group(1))
+    else:
+        sec_match = re.search(r"retry in (\d+(?:\.\d+)?)s", low)
+        if sec_match:
+            retry_secs = max(1, int(round(float(sec_match.group(1)))))
+
+    hms_match = re.search(r"retry in (\d+h(?:\d+m)?)", low)
+    retry_phrase = (
+        f"in {_format_retry_duration(retry_secs)}"
+        if retry_secs is not None
+        else (f"in {hms_match.group(1)}" if hms_match else "later")
+    )
+
+    limit_match = re.search(r"(?:quotaValue['\"]?\s*:\s*['\"]|limit:\s*)(\d+)", raw)
+    limit_val = limit_match.group(1) if limit_match else ""
+
+    if any(tok in low for tok in ("429", "resource_exhausted", "rate limit", "rate_limit", "quota")):
+        is_daily = any(tok in low for tok in ("perday", "per_day", "per day", "requests per day"))
+        if is_daily:
+            quota_note = f" ({limit_val} requests/day on {model})" if limit_val else f" for {model}"
+            user_msg = (
+                f"Daily AI request quota reached{quota_note}. "
+                f"Retry {retry_phrase}, or switch to another model."
+            )
+            internal_msg = f"{provider} request failed: 429 RESOURCE_EXHAUSTED PerDay quota exceeded for {model}."
+        else:
+            user_msg = f"AI provider rate limit reached for {model}. Please wait a moment and try again."
+            internal_msg = f"{provider} request failed: 429 rate limit reached for {model}."
+        return LLMProviderError(
+            internal_msg,
+            status_code=429,
+            user_message=user_msg,
+            retry_after_seconds=retry_secs,
+        )
+
+    if any(tok in low for tok in ("503", "unavailable", "high demand", "overloaded")):
+        return LLMProviderError(
+            f"{provider} request failed: 503 UNAVAILABLE for {model}.",
+            status_code=503,
+            user_message=f"The AI service ({model}) is temporarily experiencing high demand. Please try again in a moment.",
+        )
+
+    if any(tok in low for tok in ("timed out", "timeout", "deadline exceeded", "504")):
+        return LLMProviderError(
+            f"{provider} request failed: timed out for {model}.",
+            status_code=504,
+            user_message="The AI request timed out. Please try again.",
+        )
+
+    if any(tok in low for tok in ("401", "403", "invalid_api_key", "api key", "permission_denied", "404")):
+        return LLMProviderError(
+            f"{provider} request failed: authentication or model configuration error for {model}.",
+            status_code=502,
+            user_message=f"AI provider configuration error for {provider} ({model}). Check your API key and model name.",
+        )
+
+    return LLMProviderError(
+        f"{provider} request failed for {model}.",
+        status_code=502,
+        user_message="The language model request could not be completed. Please try again.",
+    )
 
 
 class LLMService(ABC):
@@ -70,7 +169,7 @@ class OpenAILLMService(LLMService):
                 model=self._model,
             )
         except Exception as exc:  # noqa: BLE001
-            raise LLMProviderError(f"OpenAI request failed: {exc}") from exc
+            raise _build_provider_error("OpenAI", self._model, exc) from exc
 
 
 class GeminiLLMService(LLMService):
@@ -78,8 +177,19 @@ class GeminiLLMService(LLMService):
 
     def __init__(self, api_key: str, model: str) -> None:
         from google import genai
+        from google.genai import types
 
-        self._client = genai.Client(api_key=api_key)
+        self._client = genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(
+                retry_options=types.HttpRetryOptions(
+                    attempts=2,
+                    initial_delay=0.5,
+                    max_delay=2.0,
+                ),
+                timeout=25_000,
+            ),
+        )
         self._model = model
 
     def generate(
@@ -112,7 +222,7 @@ class GeminiLLMService(LLMService):
                 model=self._model,
             )
         except Exception as exc:  # noqa: BLE001
-            raise LLMProviderError(f"Gemini request failed: {exc}") from exc
+            raise _build_provider_error("Gemini", self._model, exc) from exc
 
 
 class AnthropicLLMService(LLMService):
@@ -150,7 +260,7 @@ class AnthropicLLMService(LLMService):
                 model=self._model,
             )
         except Exception as exc:  # noqa: BLE001
-            raise LLMProviderError(f"Anthropic request failed: {exc}") from exc
+            raise _build_provider_error("Anthropic", self._model, exc) from exc
 
 
 class MockLLMService(LLMService):

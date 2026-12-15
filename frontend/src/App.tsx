@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { AppShell, type AppMode } from "./components/AppShell";
 import { ChatView } from "./components/ChatView";
+import { LandingView } from "./components/LandingView";
 import { LearnView, toggleTopicCompleted } from "./components/LearnView";
 import { PracticeView } from "./components/PracticeView";
 import { ProgressView } from "./components/ProgressView";
 import { SourceDrawer } from "./components/SourceDrawer";
 import { Toast, type ToastItem } from "./components/ui";
+import { extractApiErrorMessage, formatRequestError } from "./apiErrors";
 import exercisesJson from "./practice/exercises.json";
 import {
   appendAttemptLog,
@@ -39,14 +41,38 @@ function formatNow(): string {
 
 export default function App() {
   const [theme, setTheme] = useState<"light" | "dark">(() => {
-    if (typeof window === "undefined") return "light";
+    if (typeof window === "undefined") return "dark";
     const paramTheme = new URLSearchParams(window.location.search).get("theme");
     if (paramTheme === "dark" || paramTheme === "light") return paramTheme;
     try {
       const saved = window.localStorage.getItem("qt-theme");
-      return saved === "dark" ? "dark" : "light";
+      return saved === "light" ? "light" : "dark";
     } catch {
-      return "light";
+      return "dark";
+    }
+  });
+
+  const [sessionMode, setSessionMode] = useState<"landing" | "guest">(() => {
+    if (typeof window === "undefined") return "landing";
+    const params = new URLSearchParams(window.location.search);
+    const viewParam = params.get("view");
+    if (viewParam === "landing") return "landing";
+    if (
+      viewParam === "ask" ||
+      viewParam === "learn" ||
+      viewParam === "practice" ||
+      viewParam === "progress" ||
+      params.get("topic") ||
+      params.get("exercise")
+    ) {
+      return "guest";
+    }
+    try {
+      return window.localStorage.getItem("qt-session-mode") === "guest"
+        ? "guest"
+        : "landing";
+    } catch {
+      return "landing";
     }
   });
 
@@ -137,14 +163,13 @@ export default function App() {
     try {
       const res = await fetch(`${API_BASE}/curriculum`);
       if (!res.ok) {
-        throw new Error(`Failed to load curriculum (${res.status})`);
+        const errBody = await res.json().catch(() => null);
+        throw new Error(extractApiErrorMessage(res.status, errBody, "Failed to load curriculum"));
       }
       const data = (await res.json()) as CurriculumTopic[];
       setTopics(data);
     } catch (err) {
-      setCurriculumError(
-        err instanceof Error ? err.message : "Unable to load SQLite curriculum."
-      );
+      setCurriculumError(formatRequestError(err, "Unable to load SQLite curriculum."));
     } finally {
       setCurriculumLoading(false);
     }
@@ -193,12 +218,8 @@ export default function App() {
     })
       .then(async (resp) => {
         if (!resp.ok) {
-          const errBody = await resp.json().catch(() => ({}));
-          const detail =
-            typeof errBody.detail === "string"
-              ? errBody.detail
-              : `Lesson request failed (${resp.status})`;
-          throw new Error(detail);
+          const errBody = await resp.json().catch(() => null);
+          throw new Error(extractApiErrorMessage(resp.status, errBody, "Lesson request failed"));
         }
         return (await resp.json()) as LessonResponse;
       })
@@ -208,10 +229,7 @@ export default function App() {
       })
       .catch((err) => {
         if (cancelled) return;
-        const msg =
-          err instanceof Error ? err.message : "Unable to generate lesson.";
-        setLessonError(msg);
-        setToast({ id: String(Date.now()), tone: "error", message: msg });
+        setLessonError(formatRequestError(err, "Unable to generate lesson."));
       })
       .finally(() => {
         if (!cancelled) setLessonLoading(false);
@@ -246,12 +264,8 @@ export default function App() {
       });
 
       if (!resp.ok) {
-        const errBody = await resp.json().catch(() => ({}));
-        const detail =
-          typeof errBody.detail === "string"
-            ? errBody.detail
-            : `Request failed (${resp.status})`;
-        throw new Error(detail);
+        const errBody = await resp.json().catch(() => null);
+        throw new Error(extractApiErrorMessage(resp.status, errBody, "Request failed"));
       }
 
       const data = (await resp.json()) as AskResponse;
@@ -265,10 +279,7 @@ export default function App() {
       };
       setMessages((prev) => [...prev, assistantMsg]);
     } catch (err) {
-      const errMsg =
-        err instanceof Error
-          ? err.message
-          : "Unable to reach the QueryTutor backend.";
+      const errMsg = formatRequestError(err, "Unable to reach the QueryTutor backend.");
       setMessages((prev) => [
         ...prev,
         {
@@ -279,7 +290,6 @@ export default function App() {
           error: true,
         },
       ]);
-      setToast({ id: String(Date.now()), tone: "error", message: errMsg });
     } finally {
       setLoading(false);
     }
@@ -299,18 +309,16 @@ export default function App() {
     setDrawerState({ citation: null, allCitations: [], answerText: "" });
   };
 
-  const handleSelectSidebarTopic = (topicId: string, fallbackPrompt: string) => {
-    if (activeMode === "learn" || activeMode === "progress") {
-      handleSelectTopic(topicId);
-      setActiveMode("learn");
-    } else if (activeMode === "practice") {
+  const handleSelectSidebarTopic = (topicId: string, _fallbackPrompt: string) => {
+    if (activeMode === "practice") {
       const targetEx = getFirstUnsolvedForTopic(PRACTICE_EXERCISES, topicId, practiceProgress);
       if (targetEx) {
         setSelectedExerciseId(targetEx.id);
       }
-    } else {
-      submitQuestion(fallbackPrompt);
+      return;
     }
+    handleSelectTopic(topicId);
+    setActiveMode("learn");
   };
 
   const handleOpenExercise = (exerciseId: string) => {
@@ -370,7 +378,10 @@ export default function App() {
       });
       const resp = await fetch(`${API_BASE}/sources/chunk?${params.toString()}`);
       if (!resp.ok) {
-        throw new Error(`Could not load documentation source (${resp.status}).`);
+        const errBody = await resp.json().catch(() => null);
+        throw new Error(
+          extractApiErrorMessage(resp.status, errBody, "Could not load documentation source"),
+        );
       }
       const citation = (await resp.json()) as Citation;
       setDrawerState({
@@ -379,9 +390,11 @@ export default function App() {
         answerText: exercise.explanation,
       });
     } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : "Unable to load documentation source.";
-      setToast({ id: String(Date.now()), tone: "error", message: msg });
+      setToast({
+        id: String(Date.now()),
+        tone: "error",
+        message: formatRequestError(err, "Unable to load documentation source."),
+      });
     } finally {
       setPracticeSourceLoading(false);
     }
@@ -390,6 +403,39 @@ export default function App() {
   const solvedPracticeCount = PRACTICE_EXERCISES.filter(
     (ex) => getExerciseRecord(practiceProgress, ex.id).status !== "unsolved",
   ).length;
+
+  const handleContinueAsGuest = () => {
+    try {
+      window.localStorage.setItem("qt-session-mode", "guest");
+    } catch {
+      // Ignore storage errors cleanly.
+    }
+    setSessionMode("guest");
+    setActiveMode("ask");
+  };
+
+  const handleOpenLanding = () => {
+    try {
+      window.localStorage.removeItem("qt-session-mode");
+    } catch {
+      // Ignore storage errors cleanly.
+    }
+    setDrawerState({ citation: null, allCitations: [], answerText: "" });
+    setSessionMode("landing");
+  };
+
+  if (sessionMode === "landing") {
+    return (
+      <>
+        <LandingView
+          theme={theme}
+          onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+          onContinueAsGuest={handleContinueAsGuest}
+        />
+        <Toast toast={toast} onDismiss={() => setToast(null)} />
+      </>
+    );
+  }
 
   return (
     <AppShell
@@ -408,6 +454,7 @@ export default function App() {
       totalPracticeCount={PRACTICE_EXERCISES.length}
       onSelectSidebarTopic={handleSelectSidebarTopic}
       ingestedPageCount={ingestedPageCount}
+      onOpenLanding={handleOpenLanding}
     >
       {activeMode === "progress" ? (
         <ProgressView

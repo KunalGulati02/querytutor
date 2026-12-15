@@ -126,7 +126,7 @@ describe('PracticeResultPanel renders all required states cleanly', () => {
   const ex = exercises[0];
   const dmlEx = exercises.find((e) => e.id === 'ex-19')!;
   const ddlEx = exercises.find((e) => e.id === 'ex-22')!;
-  const noopSource = () => {};
+  const noopSource = () => { };
 
   it('renders empty state', () => {
     const html = renderToStaticMarkup(
@@ -149,7 +149,7 @@ describe('PracticeResultPanel renders all required states cleanly', () => {
       }),
     );
     expect(html).toContain('Grading submission');
-    expect(html).toContain('svg');
+    expect(html).toContain('role="status"');
   });
 
   it('renders SQL error state with error position', () => {
@@ -317,7 +317,7 @@ describe('PracticeResultPanel renders all required states cleanly', () => {
         content: lessonMd,
         citations: [],
         activeCitation: null,
-        onOpenCitation: () => {},
+        onOpenCitation: () => { },
       }),
     );
     expect(html).toContain('role="region"');
@@ -643,7 +643,7 @@ describe('ScrollableRegion real wheel, keyboard, and drag input behavior', () =>
             durationMs: 3,
           },
         },
-        onOpenSource: () => {},
+        onOpenSource: () => { },
       }),
     );
     expect(runHtml).toContain('qt-scroll-region');
@@ -672,11 +672,11 @@ describe('ScrollableRegion real wheel, keyboard, and drag input behavior', () =>
           },
         ],
         draft: '',
-        onDraftChange: () => {},
+        onDraftChange: () => { },
         loading: false,
-        onSubmit: () => {},
-        onRetry: () => {},
-        onOpenCitation: () => {},
+        onSubmit: () => { },
+        onRetry: () => { },
+        onOpenCitation: () => { },
         activeCitation: null,
       }),
     );
@@ -712,8 +712,8 @@ describe('ScrollableRegion real wheel, keyboard, and drag input behavior', () =>
           },
         ],
         answerText: 'Answer',
-        onSelectCitation: () => {},
-        onClose: () => {},
+        onSelectCitation: () => { },
+        onClose: () => { },
       }),
     );
     expect(drawerHtml).toContain('break-words');
@@ -724,11 +724,11 @@ describe('ScrollableRegion real wheel, keyboard, and drag input behavior', () =>
         exercises,
         topics: [],
         selectedExerciseId: 'ex-01',
-        onSelectExercise: () => {},
+        onSelectExercise: () => { },
         progress: {},
-        onProgressChange: () => {},
-        onBackToLesson: () => {},
-        onOpenSource: () => {},
+        onProgressChange: () => { },
+        onBackToLesson: () => { },
+        onOpenSource: () => { },
       }),
     );
     expect(pvHtml).toContain('Schema: school');

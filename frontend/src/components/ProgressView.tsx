@@ -15,14 +15,13 @@ import {
   deriveTopicProgress,
   formatPercentOrDash,
   getCurrentTopic,
-  getTopicMapPosition,
   type AttemptLogEntry,
   type PracticeProgressMap,
 } from "../practice/progress";
 import type { Exercise, GradeStatus } from "../practice/types";
 import type { CurriculumTopic } from "../types/api";
 import { DEFAULT_TOPICS } from "./AppShell";
-import { TopoMap } from "./TopoMap";
+import { ScannerBackground } from "./ScannerBackground";
 import { Button, Card, Chip, ScrollableRegion } from "./ui";
 
 const PAGE_SIZE = 20;
@@ -190,12 +189,6 @@ export function ProgressView({
   );
 
   const completedTopicsCount = topicSummaries.filter((t) => t.isComplete).length;
-  const completedMarkers = topicSummaries
-    .filter((t) => t.isComplete)
-    .map((t) => ({ id: t.topicId, ...getTopicMapPosition(t.topicId) }));
-  const markerPosition = currentTopic
-    ? getTopicMapPosition(currentTopic.topicId)
-    : { x: 0.5, y: 0.5 };
 
   const totalExercisesSolved = topicSummaries.reduce(
     (sum, t) => sum + t.exercisesSolved,
@@ -252,21 +245,17 @@ export function ProgressView({
           </div>
         )}
 
-        {/* Map Card at top: decorative TopoMap + solid side/bottom info panel */}
+        {/* Map Card at top: decorative ScannerBackground + solid side/bottom info panel */}
         <Card padded={false} className="overflow-hidden">
           <div className="grid grid-cols-1 md:grid-cols-12">
             <div className="md:col-span-6 min-h-48 bg-topo-paper">
-              <TopoMap
+              <ScannerBackground
                 seed="querytutor-progress-map"
                 width={520}
                 height={240}
-                density={14}
-                scale={1}
                 variant="card"
+                scanDirection="diagonal"
                 animated={false}
-                completedMarkers={completedMarkers}
-                showMarker={currentTopic !== null}
-                markerPosition={markerPosition}
                 className="h-48 sm:h-56 md:h-full w-full"
               />
             </div>
@@ -343,17 +332,6 @@ export function ProgressView({
                       {formatPercentOrDash(totalPassed, totalSubmissions)}
                     </div>
                   </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-4 font-mono text-label-sm text-ink-subtle">
-                  <span className="inline-flex items-center gap-2">
-                    <span className="inline-block h-2.5 w-2.5 rounded-full border-2 border-accent" aria-hidden="true" />
-                    <span>You are here</span>
-                  </span>
-                  <span className="inline-flex items-center gap-2">
-                    <span className="inline-block h-2.5 w-2.5 rounded-full bg-accent" aria-hidden="true" />
-                    <span>Completed topic</span>
-                  </span>
                 </div>
               </div>
             </div>

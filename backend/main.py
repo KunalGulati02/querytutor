@@ -83,6 +83,19 @@ class LessonResponse(BaseModel):
     model: str
 
 
+def _http_exception_for_llm_error(exc: LLMProviderError) -> HTTPException:
+    headers = (
+        {"Retry-After": str(exc.retry_after_seconds)}
+        if exc.retry_after_seconds is not None and exc.status_code in (429, 503)
+        else None
+    )
+    return HTTPException(
+        status_code=exc.status_code,
+        detail=exc.user_message or str(exc),
+        headers=headers,
+    )
+
+
 def create_app(
     settings_override: Optional[Settings] = None,
     llm_override: Optional[LLMService] = None,
@@ -100,6 +113,12 @@ def create_app(
         else:
             app.state.llm = llm_override
         app.state.retriever = retriever_override or HybridRetriever(settings)
+        if retriever_override is None and not skip_startup_validation:
+            try:
+                app.state.retriever._ensure_indexes_loaded()
+                app.state.retriever._get_embedder()
+            except RuntimeError:
+                pass
         yield
 
     app = FastAPI(title="QueryTutor API", version="0.1.0", lifespan=lifespan)
@@ -197,10 +216,7 @@ def create_app(
         except QAGenerationError as exc:
             raise HTTPException(status_code=502, detail=str(exc)) from exc
         except LLMProviderError as exc:
-            raise HTTPException(
-                status_code=502,
-                detail=f"The language model request could not be completed: {exc}",
-            ) from exc
+            raise _http_exception_for_llm_error(exc) from exc
         except RuntimeError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
 
@@ -273,10 +289,7 @@ def create_app(
                 detail=str(exc),
             ) from exc
         except LLMProviderError as exc:
-            raise HTTPException(
-                status_code=502,
-                detail=f"The language model request could not be completed: {exc}",
-            ) from exc
+            raise _http_exception_for_llm_error(exc) from exc
         except RuntimeError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
 
