@@ -3,15 +3,21 @@ import { AppShell, type AppMode } from "./components/AppShell";
 import { ChatView } from "./components/ChatView";
 import { LearnView, toggleTopicCompleted } from "./components/LearnView";
 import { PracticeView } from "./components/PracticeView";
+import { ProgressView } from "./components/ProgressView";
 import { SourceDrawer } from "./components/SourceDrawer";
 import { Toast, type ToastItem } from "./components/ui";
 import exercisesJson from "./practice/exercises.json";
 import {
+  appendAttemptLog,
+  clearAttemptHistory,
   getExerciseRecord,
   getFirstUnsolvedForTopic,
-  loadPracticeProgress,
-  savePracticeProgress,
+  loadLearnerState,
+  resetAllProgressState,
+  saveLearnerState,
+  type AttemptLogEntry,
   type PracticeProgressMap,
+  type StoredLearnerState,
 } from "./practice/progress";
 import type { Exercise } from "./practice/types";
 import type {
@@ -25,25 +31,10 @@ import type {
 } from "./types/api";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api";
-const COMPLETED_STORAGE_KEY = "qt-completed-topics";
 const PRACTICE_EXERCISES = exercisesJson as Exercise[];
 
 function formatNow(): string {
   return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-}
-
-function loadCompletedTopics(): string[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(COMPLETED_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed)
-      ? parsed.filter((x): x is string => typeof x === "string")
-      : [];
-  } catch {
-    return [];
-  }
 }
 
 export default function App() {
@@ -51,17 +42,38 @@ export default function App() {
     if (typeof window === "undefined") return "light";
     const paramTheme = new URLSearchParams(window.location.search).get("theme");
     if (paramTheme === "dark" || paramTheme === "light") return paramTheme;
-    const saved = window.localStorage.getItem("qt-theme");
-    return saved === "dark" ? "dark" : "light";
+    try {
+      const saved = window.localStorage.getItem("qt-theme");
+      return saved === "dark" ? "dark" : "light";
+    } catch {
+      return "light";
+    }
   });
 
   const [activeMode, setActiveMode] = useState<AppMode>(() => {
     if (typeof window === "undefined") return "ask";
     const params = new URLSearchParams(window.location.search);
+    if (params.get("view") === "progress") return "progress";
     if (params.get("view") === "practice" || params.get("exercise")) return "practice";
     if (params.get("view") === "learn" || params.get("topic")) return "learn";
     return "ask";
   });
+
+  const [initialLoadMeta] = useState(() => loadLearnerState());
+  const [learnerState, setLearnerState] = useState<StoredLearnerState>(
+    () => initialLoadMeta.state,
+  );
+  const [storageAvailable, setStorageAvailable] = useState<boolean>(
+    () => initialLoadMeta.storageAvailable,
+  );
+  const [storageCorrupted, setStorageCorrupted] = useState<boolean>(
+    () => initialLoadMeta.corrupted,
+  );
+  const [resetNonce, setResetNonce] = useState(0);
+
+  const completedTopicIds = learnerState.completedTopicIds;
+  const practiceProgress = learnerState.practiceProgress;
+  const attemptLog = learnerState.attemptLog;
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
@@ -75,10 +87,6 @@ export default function App() {
     if (typeof window === "undefined") return null;
     return new URLSearchParams(window.location.search).get("topic");
   });
-  const [completedTopicIds, setCompletedTopicIds] = useState<string[]>(loadCompletedTopics);
-  const [practiceProgress, setPracticeProgress] = useState<PracticeProgressMap>(() =>
-    loadPracticeProgress(),
-  );
   const [selectedExerciseId, setSelectedExerciseId] = useState<string>(() => {
     if (typeof window === "undefined") return PRACTICE_EXERCISES[0]?.id ?? "ex-01";
     const paramEx = new URLSearchParams(window.location.search).get("exercise");
@@ -109,20 +117,19 @@ export default function App() {
     } else {
       root.classList.remove("dark");
     }
-    window.localStorage.setItem("qt-theme", theme);
+    try {
+      window.localStorage.setItem("qt-theme", theme);
+    } catch {
+      // Ignore storage failures cleanly.
+    }
   }, [theme]);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    window.localStorage.setItem(
-      COMPLETED_STORAGE_KEY,
-      JSON.stringify(completedTopicIds)
-    );
-  }, [completedTopicIds]);
-
-  useEffect(() => {
-    savePracticeProgress(practiceProgress);
-  }, [practiceProgress]);
+    const res = saveLearnerState(learnerState);
+    if (!res.storageAvailable) {
+      setStorageAvailable(false);
+    }
+  }, [learnerState]);
 
   const fetchCurriculum = useCallback(async () => {
     setCurriculumLoading(true);
@@ -293,8 +300,9 @@ export default function App() {
   };
 
   const handleSelectSidebarTopic = (topicId: string, fallbackPrompt: string) => {
-    if (activeMode === "learn") {
+    if (activeMode === "learn" || activeMode === "progress") {
       handleSelectTopic(topicId);
+      setActiveMode("learn");
     } else if (activeMode === "practice") {
       const targetEx = getFirstUnsolvedForTopic(PRACTICE_EXERCISES, topicId, practiceProgress);
       if (targetEx) {
@@ -303,6 +311,40 @@ export default function App() {
     } else {
       submitQuestion(fallbackPrompt);
     }
+  };
+
+  const handleOpenExercise = (exerciseId: string) => {
+    if (PRACTICE_EXERCISES.some((e) => e.id === exerciseId)) {
+      setSelectedExerciseId(exerciseId);
+    }
+    setActiveMode("practice");
+    setDrawerState({ citation: null, allCitations: [], answerText: "" });
+  };
+
+  const handlePracticeProgressChange = (nextProgress: PracticeProgressMap) => {
+    setLearnerState((prev) => ({
+      ...prev,
+      practiceProgress: nextProgress,
+    }));
+  };
+
+  const handleSubmissionGraded = (entry: AttemptLogEntry) => {
+    setLearnerState((prev) => ({
+      ...prev,
+      attemptLog: appendAttemptLog(prev.attemptLog, entry),
+    }));
+  };
+
+  const handleClearHistory = () => {
+    setLearnerState((prev) => clearAttemptHistory(prev));
+    setStorageCorrupted(false);
+  };
+
+  const handleResetAllProgress = () => {
+    const empty = resetAllProgressState();
+    setLearnerState(empty);
+    setStorageCorrupted(false);
+    setResetNonce((n) => n + 1);
   };
 
   const handlePracticeTopic = (topicId: string) => {
@@ -367,14 +409,31 @@ export default function App() {
       onSelectSidebarTopic={handleSelectSidebarTopic}
       ingestedPageCount={ingestedPageCount}
     >
-      {activeMode === "practice" ? (
+      {activeMode === "progress" ? (
+        <ProgressView
+          topics={topics}
+          exercises={PRACTICE_EXERCISES}
+          completedTopicIds={completedTopicIds}
+          practiceProgress={practiceProgress}
+          attemptLog={attemptLog}
+          storageAvailable={storageAvailable}
+          storageCorrupted={storageCorrupted}
+          onOpenLesson={handleBackToLesson}
+          onPracticeTopic={handlePracticeTopic}
+          onOpenExercise={handleOpenExercise}
+          onClearHistory={handleClearHistory}
+          onResetAllProgress={handleResetAllProgress}
+        />
+      ) : activeMode === "practice" ? (
         <PracticeView
+          key={resetNonce}
           exercises={PRACTICE_EXERCISES}
           topics={topics}
           selectedExerciseId={selectedExerciseId}
           onSelectExercise={setSelectedExerciseId}
           progress={practiceProgress}
-          onProgressChange={setPracticeProgress}
+          onProgressChange={handlePracticeProgressChange}
+          onSubmissionGraded={handleSubmissionGraded}
           onBackToLesson={handleBackToLesson}
           onOpenSource={handleOpenExerciseSource}
           sourceLoading={practiceSourceLoading}
@@ -389,7 +448,10 @@ export default function App() {
           onSelectTopic={handleSelectTopic}
           completedTopicIds={completedTopicIds}
           onCompleteTopic={(tid) =>
-            setCompletedTopicIds((prev) => toggleTopicCompleted(prev, tid))
+            setLearnerState((prev) => ({
+              ...prev,
+              completedTopicIds: toggleTopicCompleted(prev.completedTopicIds, tid),
+            }))
           }
           lessonVariant={lessonVariant}
           lessonData={activeLesson}

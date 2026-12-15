@@ -91,13 +91,17 @@ class GeminiLLMService(LLMService):
         from google.genai import types
 
         try:
+            cfg_kwargs = {
+                "system_instruction": system_prompt,
+                "temperature": temperature,
+            }
+            if temperature == 0.0:
+                cfg_kwargs["top_k"] = 1
+                cfg_kwargs["seed"] = 0
             resp = self._client.models.generate_content(
                 model=self._model,
                 contents=user_prompt,
-                config=types.GenerateContentConfig(
-                    system_instruction=system_prompt,
-                    temperature=temperature,
-                ),
+                config=types.GenerateContentConfig(**cfg_kwargs),
             )
             text = (getattr(resp, "text", None) or "").strip()
             usage = getattr(resp, "usage_metadata", None)

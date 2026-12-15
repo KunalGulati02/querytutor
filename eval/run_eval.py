@@ -30,7 +30,7 @@ from backend.rag.qa import QA_SYSTEM_PROMPT, QAGenerationError, answer_question
 from backend.retrieval.query_rewriter import QUERY_REWRITE_SYSTEM_PROMPT, rewrite_query_for_docs
 from backend.retrieval.retriever import HybridRetriever, RetrievedChunk
 
-SPLITS_ORDER = ("dev", "fresh", "heldout", "heldout2")
+SPLITS_ORDER = ("dev", "fresh", "heldout", "heldout2", "concept_v1")
 PREVIOUS_FALSE_REFUSAL_IDS = ("bht-17", "cmp-04", "hold-04", "hold-07")
 
 
@@ -605,7 +605,7 @@ def format_retrieval_markdown(
             f"{r['miss_count']} | {r['elapsed_seconds']:.2f} |"
         )
 
-    lines.extend(["", "## 2. Split Breakdown Across Matrix Runs (`dev` / `fresh` / `heldout (seen)` / `heldout2`)", ""])
+    lines.extend(["", "## 2. Split Breakdown Across Matrix Runs (`dev` / `fresh` / `heldout (seen)` / `heldout2` / `concept_v1`)", ""])
     lines.append("| Run | Split | Covered N | Hit@k | Recall@k | MRR@k |")
     lines.append("| :--- | :--- | :---: | :---: | :---: | :---: |")
     for r in runs:
@@ -950,7 +950,7 @@ def _format_eval_markdown(summary: Dict[str, Any]) -> str:
         f"- **Key-facts coverage**: `{ov['key_facts_coverage']:.3f}`",
         f"- **Faithfulness rate** (automated judge on `covered=true` answers — rough indicator): `{ov['faithfulness_rate']:.3f}` ({ov['faithful_count']}/{ov['judged_n']})",
         "",
-        "## 2. Results by Split (`dev` / `fresh` / `heldout (seen)` / `heldout2`)",
+        "## 2. Results by Split (`dev` / `fresh` / `heldout (seen)` / `heldout2` / `concept_v1`)",
         "",
         "| Split | Total N | API Err | Ans N | False Refusal | OOB N | Over-Answer | Key Facts | Faithfulness (Judged N) |",
         "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",

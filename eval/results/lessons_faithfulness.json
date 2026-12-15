@@ -1,5 +1,5 @@
 {
-  "index_version": "a0254634589e23cb",
+  "index_version": "33ec33bec4549fcd",
   "judge_note": "Separate judge model 'gemini-3.1-flash-lite' vs generator 'gemini-3.5-flash-lite'",
   "judge_model": "gemini-3.1-flash-lite",
   "interrupted": false,
@@ -12,14 +12,13 @@
       "topic_id": "select",
       "order": 1,
       "title": "SELECT",
-      "word_count": 183,
-      "distinct_sections": 5,
-      "citation_count": 5,
+      "word_count": 208,
+      "distinct_sections": 4,
+      "citation_count": 4,
       "citation_labels": [
         "SELECT — 1. Overview",
         "SELECT — 2. Simple Select Processing > 2.1. Determination of input data (FROM clause processing)",
         "SELECT — 2. Simple Select Processing > 2.3. WHERE clause filtering.",
-        "SELECT — 2. Simple Select Processing > 2.4. Generation of the set of result rows",
         "SELECT — 2. Simple Select Processing > 2.6. Removal of duplicate rows (DISTINCT processing)"
       ],
       "cached_lesson": false,
@@ -27,14 +26,14 @@
       "context_relevant": true,
       "faithfulness_score": 1.0,
       "flagged_sentences": [],
-      "reasoning": "All sentences are directly supported by the provided documentation excerpts.",
+      "reasoning": "All sentences are directly supported by the provided documentation excerpts [1], [2], [3], and [4].",
       "error": false
     },
     {
       "topic_id": "where",
       "order": 2,
       "title": "WHERE",
-      "word_count": 196,
+      "word_count": 221,
       "distinct_sections": 4,
       "citation_count": 4,
       "citation_labels": [
@@ -55,7 +54,7 @@
       "topic_id": "order-limit",
       "order": 3,
       "title": "ORDER BY and LIMIT",
-      "word_count": 205,
+      "word_count": 171,
       "distinct_sections": 3,
       "citation_count": 3,
       "citation_labels": [
@@ -75,7 +74,7 @@
       "topic_id": "aggregates",
       "order": 4,
       "title": "Aggregates",
-      "word_count": 205,
+      "word_count": 163,
       "distinct_sections": 6,
       "citation_count": 6,
       "citation_labels": [
@@ -91,14 +90,14 @@
       "context_relevant": true,
       "faithfulness_score": 1.0,
       "flagged_sentences": [],
-      "reasoning": "All claims are directly supported by the provided documentation excerpts [1-6].",
+      "reasoning": "All claims in the candidate answer are directly supported by the provided documentation excerpts.",
       "error": false
     },
     {
       "topic_id": "group-by-having",
       "order": 5,
       "title": "GROUP BY and HAVING",
-      "word_count": 167,
+      "word_count": 170,
       "distinct_sections": 3,
       "citation_count": 3,
       "citation_labels": [
@@ -111,14 +110,14 @@
       "context_relevant": true,
       "faithfulness_score": 1.0,
       "flagged_sentences": [],
-      "reasoning": "All claims are directly supported by the provided documentation excerpts [1], [2], and [3].",
+      "reasoning": "All sentences are directly supported by the provided documentation excerpts.",
       "error": false
     },
     {
       "topic_id": "joins",
       "order": 6,
       "title": "JOINs",
-      "word_count": 211,
+      "word_count": 205,
       "distinct_sections": 3,
       "citation_count": 3,
       "citation_labels": [
@@ -138,14 +137,36 @@
       "topic_id": "subqueries",
       "order": 7,
       "title": "Subqueries and CTEs",
-      "word_count": 187,
-      "distinct_sections": 4,
-      "citation_count": 4,
+      "word_count": 188,
+      "distinct_sections": 5,
+      "citation_count": 5,
       "citation_labels": [
         "SQL Language Expressions — 11. Subquery Expressions",
         "SQL Language Expressions — 8. The IN and NOT IN operators",
         "SQL Language Expressions — 10. The EXISTS operator",
-        "The WITH Clause — 1. Overview"
+        "The WITH Clause — 1. Overview",
+        "The WITH Clause — 2. Ordinary Common Table Expressions"
+      ],
+      "cached_lesson": false,
+      "faithful": true,
+      "context_relevant": true,
+      "faithfulness_score": 1.0,
+      "flagged_sentences": [],
+      "reasoning": "All sentences are directly supported by the provided documentation excerpts.",
+      "error": false
+    },
+    {
+      "topic_id": "dml",
+      "order": 8,
+      "title": "INSERT UPDATE DELETE",
+      "word_count": 192,
+      "distinct_sections": 4,
+      "citation_count": 4,
+      "citation_labels": [
+        "UPDATE — 1. Overview",
+        "INSERT — 1. Overview",
+        "UPDATE — 2. Details",
+        "DELETE — 1. Overview"
       ],
       "cached_lesson": false,
       "faithful": true,
@@ -156,31 +177,10 @@
       "error": false
     },
     {
-      "topic_id": "dml",
-      "order": 8,
-      "title": "INSERT UPDATE DELETE",
-      "word_count": 190,
-      "distinct_sections": 4,
-      "citation_count": 4,
-      "citation_labels": [
-        "INSERT — 1. Overview",
-        "UPDATE — 1. Overview",
-        "UPDATE — 2. Details",
-        "DELETE — 1. Overview"
-      ],
-      "cached_lesson": false,
-      "faithful": true,
-      "context_relevant": true,
-      "faithfulness_score": 1.0,
-      "flagged_sentences": [],
-      "reasoning": "All claims are directly supported by the provided documentation excerpts [1], [2], [3], and [4].",
-      "error": false
-    },
-    {
       "topic_id": "indexes",
       "order": 9,
       "title": "Indexes",
-      "word_count": 186,
+      "word_count": 193,
       "distinct_sections": 5,
       "citation_count": 5,
       "citation_labels": [
@@ -202,21 +202,21 @@
       "topic_id": "transactions",
       "order": 10,
       "title": "Transactions",
-      "word_count": 168,
+      "word_count": 222,
       "distinct_sections": 4,
       "citation_count": 4,
       "citation_labels": [
         "Transaction — 2. Transactions",
         "Transaction — 2. Transactions > 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions",
-        "Savepoints — 3. Transaction Nesting Rules",
-        "Savepoints — 2. Savepoints"
+        "Savepoints — 2. Savepoints",
+        "Savepoints — 3. Transaction Nesting Rules"
       ],
       "cached_lesson": false,
       "faithful": true,
       "context_relevant": true,
       "faithfulness_score": 1.0,
       "flagged_sentences": [],
-      "reasoning": "All sentences are directly supported by the provided documentation excerpts.",
+      "reasoning": "All claims are directly supported by the provided documentation excerpts [1], [2], [3], and [4].",
       "error": false
     }
   ]

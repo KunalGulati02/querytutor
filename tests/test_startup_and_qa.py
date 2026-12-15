@@ -82,7 +82,7 @@ def _sample_chunks() -> list[RetrievedChunk]:
 def test_deduplicates_citations_and_hides_internal_ids() -> None:
     llm = MockLLMService(
         responder=lambda _s, _u: (
-            '{"covered": true, "answer": "Use CREATE INDEX [1] and unique constraints [2] '
+            '{"covered": true, "answer": "Use CREATE INDEX on a table [1] [2] '
             'to enable binary search [3]. \U0001F680", "used_indices": [1, 2, 3]}'
         )
     )
@@ -102,7 +102,7 @@ def test_deduplicates_citations_and_hides_internal_ids() -> None:
 def test_expands_comma_separated_citation_brackets() -> None:
     llm = MockLLMService(
         responder=lambda _s, _u: (
-            '{"covered": true, "answer": "Indexes speed up binary search [1, 3, 9].", "used_indices": [1, 3]}'
+            '{"covered": true, "answer": "The CREATE INDEX command creates an index to locate rows with binary search [1, 3, 9].", "used_indices": [1, 3]}'
         )
     )
     result = answer_question("What are indexes?", _sample_chunks(), llm)
@@ -220,7 +220,7 @@ def test_parse_failure_retries_once_then_succeeds() -> None:
         calls["n"] += 1
         if calls["n"] == 1:
             return "Here is an unformatted non-JSON answer that fails parsing."
-        return '{"covered": true, "answer": "Indexes speed up lookup [1].", "used_indices": [1]}'
+        return '{"covered": true, "answer": "CREATE INDEX creates a new index on a table [1].", "used_indices": [1]}'
 
     res = answer_question("What are indexes?", _sample_chunks(), MockLLMService(responder=responder))
     assert calls["n"] == 2
@@ -257,7 +257,7 @@ def test_parse_failure_after_retry_raises_distinct_error_and_502_not_not_covered
 def test_ask_endpoint_with_test_overrides() -> None:
     llm = MockLLMService(
         responder=lambda _s, _u: (
-            '{"covered": true, "answer": "Indexes enable fast lookup [1].", "used_indices": [1]}'
+            '{"covered": true, "answer": "The CREATE INDEX command creates a new index on a table [1].", "used_indices": [1]}'
         )
     )
     app = create_app(

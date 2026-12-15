@@ -10,6 +10,70 @@ export interface OrderedStepItem {
   text: string;
 }
 
+export type InlineListSegment =
+  | { kind: "paragraph"; text: string }
+  | { kind: "unordered"; items: string[] };
+
+/**
+ * Split a prose paragraph (which may mix intro text with `- ` / `* ` list items
+ * either across newlines or inline after punctuation / citation markers) into
+ * ordered paragraph and unordered-list segments without breaking inline code.
+ */
+export function splitInlineUnorderedList(para: string): InlineListSegment[] {
+  const codePlaceholders: string[] = [];
+  const masked = para.replace(/`[^`\n]+`/g, (match) => {
+    const token = `__QT_CODE_${codePlaceholders.length}__`;
+    codePlaceholders.push(match);
+    return token;
+  });
+
+  const restore = (value: string): string =>
+    value.replace(/__QT_CODE_(\d+)__/g, (_m, idx) => codePlaceholders[Number(idx)] ?? "");
+
+  // Normalize inline bullets appearing after citations (e.g. "[1]. - item" or "[1] - item")
+  // or sentence punctuation into separate lines so line-by-line grouping handles both cleanly.
+  const expanded = masked.replace(
+    /(\[\d+\][.,;:!?]?|[.!?:])[ \t]+(?=(?:[-*][ \t]+))/g,
+    "$1\n"
+  );
+
+  const rawLines = expanded
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  const segments: InlineListSegment[] = [];
+  let paraBuffer: string[] = [];
+  let listBuffer: string[] = [];
+
+  const flushPara = () => {
+    if (paraBuffer.length > 0) {
+      segments.push({ kind: "paragraph", text: restore(paraBuffer.join(" ")) });
+      paraBuffer = [];
+    }
+  };
+  const flushList = () => {
+    if (listBuffer.length > 0) {
+      segments.push({ kind: "unordered", items: listBuffer.map(restore) });
+      listBuffer = [];
+    }
+  };
+
+  for (const line of rawLines) {
+    if (line.startsWith("- ") || line.startsWith("* ")) {
+      flushPara();
+      listBuffer.push(line.slice(2).trim());
+    } else {
+      flushList();
+      paraBuffer.push(line);
+    }
+  }
+  flushPara();
+  flushList();
+
+  return segments;
+}
+
 export function parseOrderedListParagraph(para: string): OrderedStepItem[] | null {
   const lines = para.split("\n").map((l) => l.trim()).filter(Boolean);
   if (lines.length === 0) return null;
@@ -119,10 +183,9 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
         </button>
       </div>
       <ScrollableRegion
-        ariaLabel={`${lang || "SQL"} code block`}
+        ariaLabel={`${lang || "SQL"} code block, scrollable region`}
         fadeSurface="card"
         maxHeightClassName=""
-        scrollHint={false}
       >
         <pre className="m-0 w-max min-w-full p-4 font-mono text-code-md text-ink">
           <code>{code}</code>
@@ -234,27 +297,6 @@ export function MarkdownWithCitations({
           }
 
           const para = seg.text;
-          const listLines = para.split("\n").map((l) => l.trim()).filter(Boolean);
-          const isUnordered =
-            listLines.length > 0 &&
-            listLines.every((l) => l.startsWith("- ") || l.startsWith("* "));
-          if (isUnordered) {
-            return (
-              <ul key={`${bIdx}-${sIdx}`} className="list-disc list-outside pl-6 flex flex-col gap-1">
-                {listLines.map((item, lIdx) => (
-                  <li key={lIdx} className="break-words">
-                    {renderInlineWithCitations(
-                      item.slice(2),
-                      citations,
-                      activeCitation,
-                      onOpenCitation,
-                      content
-                    )}
-                  </li>
-                ))}
-              </ul>
-            );
-          }
 
           if (para.startsWith("### ")) {
             return (
@@ -272,7 +314,7 @@ export function MarkdownWithCitations({
                 className="my-2 min-w-0 max-w-full rounded-md border border-border bg-surface-card"
               >
                 <ScrollableRegion
-                  ariaLabel="Documentation data table"
+                  ariaLabel="Documentation data table, scrollable table"
                   fadeSurface="card"
                   maxHeightClassName=""
                 >
@@ -317,11 +359,40 @@ export function MarkdownWithCitations({
             );
           }
 
-          return (
-            <p key={`${bIdx}-${sIdx}`} className="break-words">
-              {renderInlineWithCitations(para, citations, activeCitation, onOpenCitation, content)}
-            </p>
-          );
+          const inlineSegments = splitInlineUnorderedList(para);
+          return inlineSegments.map((inSeg, iIdx) => {
+            if (inSeg.kind === "unordered") {
+              return (
+                <ul
+                  key={`${bIdx}-${sIdx}-${iIdx}`}
+                  className="list-disc list-outside pl-6 flex flex-col gap-1"
+                >
+                  {inSeg.items.map((item, lIdx) => (
+                    <li key={lIdx} className="break-words">
+                      {renderInlineWithCitations(
+                        item,
+                        citations,
+                        activeCitation,
+                        onOpenCitation,
+                        content
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              );
+            }
+            return (
+              <p key={`${bIdx}-${sIdx}-${iIdx}`} className="break-words">
+                {renderInlineWithCitations(
+                  inSeg.text,
+                  citations,
+                  activeCitation,
+                  onOpenCitation,
+                  content
+                )}
+              </p>
+            );
+          });
         });
       })}
     </div>

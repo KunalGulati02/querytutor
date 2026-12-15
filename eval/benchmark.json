@@ -11,9 +11,17 @@
       "question": "how do I sort results",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_select", "page_title": "SELECT", "heading_path": "4. The ORDER BY clause" }
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "4. The ORDER BY clause"
+        }
       ],
-      "key_facts": ["ORDER BY clause", "ASC or DESC", "ascending by default"]
+      "key_facts": [
+        "ORDER BY clause",
+        "ASC or DESC",
+        "ascending by default"
+      ]
     },
     {
       "id": "bht-02",
@@ -23,9 +31,17 @@
       "question": "how do I limit the number of rows",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_select", "page_title": "SELECT", "heading_path": "5. The LIMIT clause" }
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "5. The LIMIT clause"
+        }
       ],
-      "key_facts": ["LIMIT clause", "upper bound on the number of rows", "optional OFFSET"]
+      "key_facts": [
+        "LIMIT clause",
+        "upper bound on the number of rows",
+        "optional OFFSET"
+      ]
     },
     {
       "id": "bht-03",
@@ -35,9 +51,17 @@
       "question": "how do I delete a table",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_droptable", "page_title": "DROP TABLE", "heading_path": "DROP TABLE" }
+        {
+          "page_slug": "lang_droptable",
+          "page_title": "DROP TABLE",
+          "heading_path": "DROP TABLE"
+        }
       ],
-      "key_facts": ["DROP TABLE", "removes a table", "IF EXISTS"]
+      "key_facts": [
+        "DROP TABLE",
+        "removes a table",
+        "IF EXISTS"
+      ]
     },
     {
       "id": "bht-04",
@@ -47,10 +71,22 @@
       "question": "how do I drop an index",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_dropindex", "page_title": "DROP INDEX", "heading_path": "DROP INDEX" },
-        { "page_slug": "lang_createindex", "page_title": "CREATE INDEX", "heading_path": "1. Syntax" }
+        {
+          "page_slug": "lang_dropindex",
+          "page_title": "DROP INDEX",
+          "heading_path": "DROP INDEX"
+        },
+        {
+          "page_slug": "lang_createindex",
+          "page_title": "CREATE INDEX",
+          "heading_path": "1. Syntax"
+        }
       ],
-      "key_facts": ["DROP INDEX", "removes an index", "completely removed from the disk"]
+      "key_facts": [
+        "DROP INDEX",
+        "removes an index",
+        "completely removed from the disk"
+      ]
     },
     {
       "id": "bht-05",
@@ -60,10 +96,22 @@
       "question": "how do I remove duplicate rows",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_select", "page_title": "SELECT", "heading_path": "2. Simple Select Processing > 2.6. Removal of duplicate rows (DISTINCT processing)" },
-        { "page_slug": "lang_select", "page_title": "SELECT", "heading_path": "3. Compound Select Statements" }
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "2. Simple Select Processing > 2.6. Removal of duplicate rows (DISTINCT processing)"
+        },
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "3. Compound Select Statements"
+        }
       ],
-      "key_facts": ["DISTINCT", "UNION", "INTERSECT or EXCEPT"]
+      "key_facts": [
+        "DISTINCT",
+        "UNION",
+        "INTERSECT or EXCEPT"
+      ]
     },
     {
       "id": "bht-06",
@@ -73,10 +121,22 @@
       "question": "how do I create a new table",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_createtable", "page_title": "CREATE TABLE", "heading_path": "2. The CREATE TABLE command" },
-        { "page_slug": "lang_createtable", "page_title": "CREATE TABLE", "heading_path": "3. Column Definitions" }
+        {
+          "page_slug": "lang_createtable",
+          "page_title": "CREATE TABLE",
+          "heading_path": "2. The CREATE TABLE command"
+        },
+        {
+          "page_slug": "lang_createtable",
+          "page_title": "CREATE TABLE",
+          "heading_path": "3. Column Definitions"
+        }
       ],
-      "key_facts": ["CREATE TABLE", "column definitions", "table constraints"]
+      "key_facts": [
+        "CREATE TABLE",
+        "column definitions",
+        "table constraints"
+      ]
     },
     {
       "id": "bht-07",
@@ -86,9 +146,17 @@
       "question": "how do I insert rows into a table",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_insert", "page_title": "INSERT", "heading_path": "1. Overview" }
+        {
+          "page_slug": "lang_insert",
+          "page_title": "INSERT",
+          "heading_path": "1. Overview"
+        }
       ],
-      "key_facts": ["INSERT INTO", "VALUES", "SELECT statement"]
+      "key_facts": [
+        "INSERT INTO",
+        "VALUES",
+        "SELECT statement"
+      ]
     },
     {
       "id": "bht-08",
@@ -98,10 +166,22 @@
       "question": "how do I update existing rows in a table",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_update", "page_title": "UPDATE", "heading_path": "1. Overview" },
-        { "page_slug": "lang_update", "page_title": "UPDATE", "heading_path": "2. Details" }
+        {
+          "page_slug": "lang_update",
+          "page_title": "UPDATE",
+          "heading_path": "1. Overview"
+        },
+        {
+          "page_slug": "lang_update",
+          "page_title": "UPDATE",
+          "heading_path": "2. Details"
+        }
       ],
-      "key_facts": ["UPDATE", "SET", "WHERE clause"]
+      "key_facts": [
+        "UPDATE",
+        "SET",
+        "WHERE clause"
+      ]
     },
     {
       "id": "bht-09",
@@ -111,9 +191,17 @@
       "question": "how do I delete specific rows from a table",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_delete", "page_title": "DELETE", "heading_path": "1. Overview" }
+        {
+          "page_slug": "lang_delete",
+          "page_title": "DELETE",
+          "heading_path": "1. Overview"
+        }
       ],
-      "key_facts": ["DELETE", "WHERE clause", "without WHERE all records"]
+      "key_facts": [
+        "DELETE",
+        "WHERE clause",
+        "without WHERE all records"
+      ]
     },
     {
       "id": "bht-10",
@@ -123,10 +211,22 @@
       "question": "how does UPSERT work when an insert conflicts",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_upsert", "page_title": "UPSERT", "heading_path": "2. Description" },
-        { "page_slug": "lang_upsert", "page_title": "UPSERT", "heading_path": "2. Description > 2.1. Examples" }
+        {
+          "page_slug": "lang_upsert",
+          "page_title": "UPSERT",
+          "heading_path": "2. Description"
+        },
+        {
+          "page_slug": "lang_upsert",
+          "page_title": "UPSERT",
+          "heading_path": "2. Description > 2.1. Examples"
+        }
       ],
-      "key_facts": ["ON CONFLICT", "DO UPDATE or DO NOTHING", "uniqueness constraint"]
+      "key_facts": [
+        "ON CONFLICT",
+        "DO UPDATE or DO NOTHING",
+        "uniqueness constraint"
+      ]
     },
     {
       "id": "bht-11",
@@ -136,9 +236,17 @@
       "question": "how do I create an index on a table",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_createindex", "page_title": "CREATE INDEX", "heading_path": "1. Syntax" }
+        {
+          "page_slug": "lang_createindex",
+          "page_title": "CREATE INDEX",
+          "heading_path": "1. Syntax"
+        }
       ],
-      "key_facts": ["CREATE INDEX", "ON table", "column names or expressions"]
+      "key_facts": [
+        "CREATE INDEX",
+        "ON table",
+        "column names or expressions"
+      ]
     },
     {
       "id": "bht-12",
@@ -148,9 +256,17 @@
       "question": "how do I create a view",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_createview", "page_title": "CREATE VIEW", "heading_path": "2. Description" }
+        {
+          "page_slug": "lang_createview",
+          "page_title": "CREATE VIEW",
+          "heading_path": "2. Description"
+        }
       ],
-      "key_facts": ["CREATE VIEW", "pre-packaged SELECT", "used in FROM clause"]
+      "key_facts": [
+        "CREATE VIEW",
+        "pre-packaged SELECT",
+        "used in FROM clause"
+      ]
     },
     {
       "id": "bht-13",
@@ -160,11 +276,27 @@
       "question": "how do I rename a table or add a column",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_altertable", "page_title": "ALTER TABLE", "heading_path": "1. Overview" },
-        { "page_slug": "lang_altertable", "page_title": "ALTER TABLE", "heading_path": "2. ALTER TABLE RENAME" },
-        { "page_slug": "lang_altertable", "page_title": "ALTER TABLE", "heading_path": "4. ALTER TABLE ADD COLUMN" }
+        {
+          "page_slug": "lang_altertable",
+          "page_title": "ALTER TABLE",
+          "heading_path": "1. Overview"
+        },
+        {
+          "page_slug": "lang_altertable",
+          "page_title": "ALTER TABLE",
+          "heading_path": "2. ALTER TABLE RENAME"
+        },
+        {
+          "page_slug": "lang_altertable",
+          "page_title": "ALTER TABLE",
+          "heading_path": "4. ALTER TABLE ADD COLUMN"
+        }
       ],
-      "key_facts": ["ALTER TABLE", "RENAME TO", "ADD COLUMN"]
+      "key_facts": [
+        "ALTER TABLE",
+        "RENAME TO",
+        "ADD COLUMN"
+      ]
     },
     {
       "id": "bht-14",
@@ -174,11 +306,27 @@
       "question": "how do I roll back a transaction",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_transaction", "page_title": "Transaction", "heading_path": "2. Transactions" },
-        { "page_slug": "lang_savepoint", "page_title": "Savepoints", "heading_path": "2. Savepoints" },
-        { "page_slug": "lang_savepoint", "page_title": "Savepoints", "heading_path": "3. Transaction Nesting Rules" }
+        {
+          "page_slug": "lang_transaction",
+          "page_title": "Transaction",
+          "heading_path": "2. Transactions"
+        },
+        {
+          "page_slug": "lang_savepoint",
+          "page_title": "Savepoints",
+          "heading_path": "2. Savepoints"
+        },
+        {
+          "page_slug": "lang_savepoint",
+          "page_title": "Savepoints",
+          "heading_path": "3. Transaction Nesting Rules"
+        }
       ],
-      "key_facts": ["ROLLBACK", "ROLLBACK TO", "savepoint"]
+      "key_facts": [
+        "ROLLBACK",
+        "ROLLBACK TO",
+        "savepoint"
+      ]
     },
     {
       "id": "bht-15",
@@ -188,10 +336,22 @@
       "question": "how do I use savepoints for nested transactions",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_savepoint", "page_title": "Savepoints", "heading_path": "2. Savepoints" },
-        { "page_slug": "lang_transaction", "page_title": "Transaction", "heading_path": "2. Transactions" }
+        {
+          "page_slug": "lang_savepoint",
+          "page_title": "Savepoints",
+          "heading_path": "2. Savepoints"
+        },
+        {
+          "page_slug": "lang_transaction",
+          "page_title": "Transaction",
+          "heading_path": "2. Transactions"
+        }
       ],
-      "key_facts": ["SAVEPOINT", "RELEASE", "ROLLBACK TO"]
+      "key_facts": [
+        "SAVEPOINT",
+        "RELEASE",
+        "ROLLBACK TO"
+      ]
     },
     {
       "id": "bht-16",
@@ -201,11 +361,27 @@
       "question": "how can I make my query faster",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "queryplanner", "page_title": "Query Planning", "heading_path": "1. Searching > 1.2. Lookup By Rowid" },
-        { "page_slug": "queryplanner", "page_title": "Query Planning", "heading_path": "1. Searching > 1.3. Lookup By Index" },
-        { "page_slug": "queryplanner", "page_title": "Query Planning", "heading_path": "1. Searching > 1.7. Covering Indexes" }
+        {
+          "page_slug": "queryplanner",
+          "page_title": "Query Planning",
+          "heading_path": "1. Searching > 1.2. Lookup By Rowid"
+        },
+        {
+          "page_slug": "queryplanner",
+          "page_title": "Query Planning",
+          "heading_path": "1. Searching > 1.3. Lookup By Index"
+        },
+        {
+          "page_slug": "queryplanner",
+          "page_title": "Query Planning",
+          "heading_path": "1. Searching > 1.7. Covering Indexes"
+        }
       ],
-      "key_facts": ["rowid", "index", "covering index"]
+      "key_facts": [
+        "rowid",
+        "index",
+        "covering index"
+      ]
     },
     {
       "id": "bht-17",
@@ -215,10 +391,22 @@
       "question": "how do I get AUTO_INCREMENT like MySQL in SQLite",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_createtable", "page_title": "CREATE TABLE", "heading_path": "5. ROWIDs and the INTEGER PRIMARY KEY" },
-        { "page_slug": "autoinc", "page_title": "SQLite Autoincrement", "heading_path": "1. Summary" }
+        {
+          "page_slug": "lang_createtable",
+          "page_title": "CREATE TABLE",
+          "heading_path": "5. ROWIDs and the INTEGER PRIMARY KEY"
+        },
+        {
+          "page_slug": "autoinc",
+          "page_title": "SQLite Autoincrement",
+          "heading_path": "1. Summary"
+        }
       ],
-      "key_facts": ["INTEGER PRIMARY KEY", "rowid", "NULL chooses an integer value automatically"]
+      "key_facts": [
+        "INTEGER PRIMARY KEY",
+        "rowid",
+        "NULL chooses an integer value automatically"
+      ]
     },
     {
       "id": "def-01",
@@ -228,10 +416,22 @@
       "question": "what are indexes",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_createindex", "page_title": "CREATE INDEX", "heading_path": "1. Syntax" },
-        { "page_slug": "queryplanner", "page_title": "Query Planning", "heading_path": "1. Searching > 1.3. Lookup By Index" }
+        {
+          "page_slug": "lang_createindex",
+          "page_title": "CREATE INDEX",
+          "heading_path": "1. Syntax"
+        },
+        {
+          "page_slug": "queryplanner",
+          "page_title": "Query Planning",
+          "heading_path": "1. Searching > 1.3. Lookup By Index"
+        }
       ],
-      "key_facts": ["CREATE INDEX", "table", "UNIQUE"]
+      "key_facts": [
+        "CREATE INDEX",
+        "table",
+        "UNIQUE"
+      ]
     },
     {
       "id": "def-02",
@@ -241,10 +441,22 @@
       "question": "what is a primary key",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_createtable", "page_title": "CREATE TABLE", "heading_path": "3. Column Definitions > 3.5. The PRIMARY KEY" },
-        { "page_slug": "lang_createtable", "page_title": "CREATE TABLE", "heading_path": "5. ROWIDs and the INTEGER PRIMARY KEY" }
+        {
+          "page_slug": "lang_createtable",
+          "page_title": "CREATE TABLE",
+          "heading_path": "3. Column Definitions > 3.5. The PRIMARY KEY"
+        },
+        {
+          "page_slug": "lang_createtable",
+          "page_title": "CREATE TABLE",
+          "heading_path": "5. ROWIDs and the INTEGER PRIMARY KEY"
+        }
       ],
-      "key_facts": ["unique combination of values", "at most one PRIMARY KEY", "INTEGER PRIMARY KEY"]
+      "key_facts": [
+        "unique combination of values",
+        "at most one PRIMARY KEY",
+        "INTEGER PRIMARY KEY"
+      ]
     },
     {
       "id": "def-03",
@@ -254,10 +466,22 @@
       "question": "what is a CTE",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_with", "page_title": "The WITH Clause", "heading_path": "1. Overview" },
-        { "page_slug": "lang_with", "page_title": "The WITH Clause", "heading_path": "2. Ordinary Common Table Expressions" }
+        {
+          "page_slug": "lang_with",
+          "page_title": "The WITH Clause",
+          "heading_path": "1. Overview"
+        },
+        {
+          "page_slug": "lang_with",
+          "page_title": "The WITH Clause",
+          "heading_path": "2. Ordinary Common Table Expressions"
+        }
       ],
-      "key_facts": ["Common Table Expression", "temporary view", "WITH clause"]
+      "key_facts": [
+        "Common Table Expression",
+        "temporary view",
+        "WITH clause"
+      ]
     },
     {
       "id": "def-04",
@@ -267,9 +491,17 @@
       "question": "what is a recursive CTE",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_with", "page_title": "The WITH Clause", "heading_path": "3. Recursive Common Table Expressions" }
+        {
+          "page_slug": "lang_with",
+          "page_title": "The WITH Clause",
+          "heading_path": "3. Recursive Common Table Expressions"
+        }
       ],
-      "key_facts": ["WITH RECURSIVE", "tree or graph", "UNION or UNION ALL"]
+      "key_facts": [
+        "WITH RECURSIVE",
+        "tree or graph",
+        "UNION or UNION ALL"
+      ]
     },
     {
       "id": "def-05",
@@ -279,10 +511,22 @@
       "question": "what is a covering index",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "queryplanner", "page_title": "Query Planning", "heading_path": "1. Searching > 1.7. Covering Indexes" },
-        { "page_slug": "queryplanner", "page_title": "Query Planning", "heading_path": "2. Sorting > 2.3. Sorting By Covering Index" }
+        {
+          "page_slug": "queryplanner",
+          "page_title": "Query Planning",
+          "heading_path": "1. Searching > 1.7. Covering Indexes"
+        },
+        {
+          "page_slug": "queryplanner",
+          "page_title": "Query Planning",
+          "heading_path": "2. Sorting > 2.3. Sorting By Covering Index"
+        }
       ],
-      "key_facts": ["all columns used by the query", "without consulting the original table", "extra output columns"]
+      "key_facts": [
+        "all columns used by the query",
+        "without consulting the original table",
+        "extra output columns"
+      ]
     },
     {
       "id": "def-06",
@@ -292,9 +536,17 @@
       "question": "what is a partial index",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_createindex", "page_title": "CREATE INDEX", "heading_path": "1. Syntax" }
+        {
+          "page_slug": "lang_createindex",
+          "page_title": "CREATE INDEX",
+          "heading_path": "1. Syntax"
+        }
       ],
-      "key_facts": ["CREATE INDEX", "WHERE clause", "subset of rows"]
+      "key_facts": [
+        "CREATE INDEX",
+        "WHERE clause",
+        "subset of rows"
+      ]
     },
     {
       "id": "def-07",
@@ -304,9 +556,17 @@
       "question": "what is a unique index",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_createindex", "page_title": "CREATE INDEX", "heading_path": "1. Syntax > 1.1. Unique Indexes" }
+        {
+          "page_slug": "lang_createindex",
+          "page_title": "CREATE INDEX",
+          "heading_path": "1. Syntax > 1.1. Unique Indexes"
+        }
       ],
-      "key_facts": ["UNIQUE", "duplicate index entries are not allowed", "NULL values are distinct"]
+      "key_facts": [
+        "UNIQUE",
+        "duplicate index entries are not allowed",
+        "NULL values are distinct"
+      ]
     },
     {
       "id": "def-08",
@@ -316,10 +576,22 @@
       "question": "what is a foreign key constraint",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "foreignkeys", "page_title": "SQLite Foreign Key Support", "heading_path": "1. Introduction to Foreign Key Constraints" },
-        { "page_slug": "foreignkeys", "page_title": "SQLite Foreign Key Support", "heading_path": "Overview" }
+        {
+          "page_slug": "foreignkeys",
+          "page_title": "SQLite Foreign Key Support",
+          "heading_path": "1. Introduction to Foreign Key Constraints"
+        },
+        {
+          "page_slug": "foreignkeys",
+          "page_title": "SQLite Foreign Key Support",
+          "heading_path": "Overview"
+        }
       ],
-      "key_facts": ["enforce exists relationships between tables", "parent table", "child table"]
+      "key_facts": [
+        "enforce exists relationships between tables",
+        "parent table",
+        "child table"
+      ]
     },
     {
       "id": "def-09",
@@ -329,9 +601,17 @@
       "question": "what is a savepoint",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_savepoint", "page_title": "Savepoints", "heading_path": "2. Savepoints" }
+        {
+          "page_slug": "lang_savepoint",
+          "page_title": "Savepoints",
+          "heading_path": "2. Savepoints"
+        }
       ],
-      "key_facts": ["named transactions", "may be nested", "RELEASE and ROLLBACK TO"]
+      "key_facts": [
+        "named transactions",
+        "may be nested",
+        "RELEASE and ROLLBACK TO"
+      ]
     },
     {
       "id": "def-10",
@@ -341,9 +621,17 @@
       "question": "what is a window function",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "windowfunctions", "page_title": "Window Functions", "heading_path": "1. Introduction to Window Functions" }
+        {
+          "page_slug": "windowfunctions",
+          "page_title": "Window Functions",
+          "heading_path": "1. Introduction to Window Functions"
+        }
       ],
-      "key_facts": ["window of one or more rows", "OVER clause", "returns a value for every row"]
+      "key_facts": [
+        "window of one or more rows",
+        "OVER clause",
+        "returns a value for every row"
+      ]
     },
     {
       "id": "def-11",
@@ -353,9 +641,17 @@
       "question": "what is a view in SQLite",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_createview", "page_title": "CREATE VIEW", "heading_path": "2. Description" }
+        {
+          "page_slug": "lang_createview",
+          "page_title": "CREATE VIEW",
+          "heading_path": "2. Description"
+        }
       ],
-      "key_facts": ["pre-packaged SELECT statement", "CREATE VIEW", "read-only or FROM clause"]
+      "key_facts": [
+        "pre-packaged SELECT statement",
+        "CREATE VIEW",
+        "read-only or FROM clause"
+      ]
     },
     {
       "id": "def-12",
@@ -365,11 +661,27 @@
       "question": "what is type affinity in SQLite",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "datatype3", "page_title": "Datatypes In SQLite", "heading_path": "3. Type Affinity" },
-        { "page_slug": "datatype3", "page_title": "Datatypes In SQLite", "heading_path": "3. Type Affinity > 3.1. Determination Of Column Affinity" },
-        { "page_slug": "lang_createtable", "page_title": "CREATE TABLE", "heading_path": "3. Column Definitions > 3.1. Column Data Types" }
+        {
+          "page_slug": "datatype3",
+          "page_title": "Datatypes In SQLite",
+          "heading_path": "3. Type Affinity"
+        },
+        {
+          "page_slug": "datatype3",
+          "page_title": "Datatypes In SQLite",
+          "heading_path": "3. Type Affinity > 3.1. Determination Of Column Affinity"
+        },
+        {
+          "page_slug": "lang_createtable",
+          "page_title": "CREATE TABLE",
+          "heading_path": "3. Column Definitions > 3.1. Column Data Types"
+        }
       ],
-      "key_facts": ["recommended type for data stored in that column", "dynamic typing", "INTEGER, TEXT, BLOB, REAL, NUMERIC"]
+      "key_facts": [
+        "recommended type for data stored in that column",
+        "dynamic typing",
+        "INTEGER, TEXT, BLOB, REAL, NUMERIC"
+      ]
     },
     {
       "id": "cmp-01",
@@ -379,10 +691,22 @@
       "question": "difference between WHERE and HAVING",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_select", "page_title": "SELECT", "heading_path": "2. Simple Select Processing > 2.3. WHERE clause filtering." },
-        { "page_slug": "lang_select", "page_title": "SELECT", "heading_path": "2. Simple Select Processing > 2.4. Generation of the set of result rows" }
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "2. Simple Select Processing > 2.3. WHERE clause filtering."
+        },
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "2. Simple Select Processing > 2.4. Generation of the set of result rows"
+        }
       ],
-      "key_facts": ["WHERE filters input rows", "HAVING evaluates per group", "GROUP BY"]
+      "key_facts": [
+        "WHERE filters input rows",
+        "HAVING evaluates per group",
+        "GROUP BY"
+      ]
     },
     {
       "id": "cmp-02",
@@ -392,10 +716,22 @@
       "question": "what is the difference between INNER JOIN and LEFT JOIN",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_select", "page_title": "SELECT", "heading_path": "2. Simple Select Processing > 2.1. Determination of input data (FROM clause processing)" },
-        { "page_slug": "lang_select", "page_title": "SELECT", "heading_path": "2. Simple Select Processing > 2.3. WHERE clause filtering." }
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "2. Simple Select Processing > 2.1. Determination of input data (FROM clause processing)"
+        },
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "2. Simple Select Processing > 2.3. WHERE clause filtering."
+        }
       ],
-      "key_facts": ["matching rows", "extra row with NULL values", "unmatched left-hand rows"]
+      "key_facts": [
+        "matching rows",
+        "extra row with NULL values",
+        "unmatched left-hand rows"
+      ]
     },
     {
       "id": "cmp-03",
@@ -405,9 +741,17 @@
       "question": "what is the difference between UNION and UNION ALL",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_select", "page_title": "SELECT", "heading_path": "3. Compound Select Statements" }
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "3. Compound Select Statements"
+        }
       ],
-      "key_facts": ["UNION removes duplicate rows", "UNION ALL retains duplicates", "compound SELECT"]
+      "key_facts": [
+        "UNION removes duplicate rows",
+        "UNION ALL retains duplicates",
+        "compound SELECT"
+      ]
     },
     {
       "id": "cmp-04",
@@ -417,9 +761,16 @@
       "question": "what is the difference between count(*) and count(X)",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_aggfunc", "page_title": "Built-in Aggregate Functions", "heading_path": "3. Descriptions of built-in aggregate functions > count(X), count(*)" }
+        {
+          "page_slug": "lang_aggfunc",
+          "page_title": "Built-in Aggregate Functions",
+          "heading_path": "3. Descriptions of built-in aggregate functions > count(X), count(*)"
+        }
       ],
-      "key_facts": ["count(X) counts non-NULL X", "count(*) counts total rows in the group"]
+      "key_facts": [
+        "count(X) counts non-NULL X",
+        "count(*) counts total rows in the group"
+      ]
     },
     {
       "id": "cmp-05",
@@ -429,10 +780,21 @@
       "question": "what is the difference between DELETE and DROP TABLE",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_delete", "page_title": "DELETE", "heading_path": "1. Overview" },
-        { "page_slug": "lang_droptable", "page_title": "DROP TABLE", "heading_path": "DROP TABLE" }
+        {
+          "page_slug": "lang_delete",
+          "page_title": "DELETE",
+          "heading_path": "1. Overview"
+        },
+        {
+          "page_slug": "lang_droptable",
+          "page_title": "DROP TABLE",
+          "heading_path": "DROP TABLE"
+        }
       ],
-      "key_facts": ["DELETE removes records from a table", "DROP TABLE removes the table from schema and disk"]
+      "key_facts": [
+        "DELETE removes records from a table",
+        "DROP TABLE removes the table from schema and disk"
+      ]
     },
     {
       "id": "cmp-06",
@@ -442,11 +804,26 @@
       "question": "what is the difference between ROLLBACK and ROLLBACK TO",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_savepoint", "page_title": "Savepoints", "heading_path": "2. Savepoints" },
-        { "page_slug": "lang_savepoint", "page_title": "Savepoints", "heading_path": "3. Transaction Nesting Rules" },
-        { "page_slug": "lang_transaction", "page_title": "Transaction", "heading_path": "2. Transactions" }
+        {
+          "page_slug": "lang_savepoint",
+          "page_title": "Savepoints",
+          "heading_path": "2. Savepoints"
+        },
+        {
+          "page_slug": "lang_savepoint",
+          "page_title": "Savepoints",
+          "heading_path": "3. Transaction Nesting Rules"
+        },
+        {
+          "page_slug": "lang_transaction",
+          "page_title": "Transaction",
+          "heading_path": "2. Transactions"
+        }
       ],
-      "key_facts": ["ROLLBACK cancels all transactions", "ROLLBACK TO reverts to a savepoint without cancelling the transaction"]
+      "key_facts": [
+        "ROLLBACK cancels all transactions",
+        "ROLLBACK TO reverts to a savepoint without cancelling the transaction"
+      ]
     },
     {
       "id": "cmp-07",
@@ -456,9 +833,17 @@
       "question": "what is the difference between DEFERRED, IMMEDIATE, and EXCLUSIVE transactions",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_transaction", "page_title": "Transaction", "heading_path": "2. Transactions > 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions" }
+        {
+          "page_slug": "lang_transaction",
+          "page_title": "Transaction",
+          "heading_path": "2. Transactions > 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions"
+        }
       ],
-      "key_facts": ["DEFERRED starts on first access", "IMMEDIATE starts write transaction immediately", "EXCLUSIVE prevents other connections reading outside WAL"]
+      "key_facts": [
+        "DEFERRED starts on first access",
+        "IMMEDIATE starts write transaction immediately",
+        "EXCLUSIVE prevents other connections reading outside WAL"
+      ]
     },
     {
       "id": "cmp-08",
@@ -468,9 +853,17 @@
       "question": "what is the difference between sum() and total()",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_aggfunc", "page_title": "Built-in Aggregate Functions", "heading_path": "3. Descriptions of built-in aggregate functions > sum(X), total(X)" }
+        {
+          "page_slug": "lang_aggfunc",
+          "page_title": "Built-in Aggregate Functions",
+          "heading_path": "3. Descriptions of built-in aggregate functions > sum(X), total(X)"
+        }
       ],
-      "key_facts": ["sum() returns NULL for no non-NULL inputs", "total() returns 0.0 and always floating point", "integer overflow exception in sum()"]
+      "key_facts": [
+        "sum() returns NULL for no non-NULL inputs",
+        "total() returns 0.0 and always floating point",
+        "integer overflow exception in sum()"
+      ]
     },
     {
       "id": "cmp-09",
@@ -480,10 +873,21 @@
       "question": "what is the difference between PRIMARY KEY and UNIQUE constraints",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_createtable", "page_title": "CREATE TABLE", "heading_path": "3. Column Definitions > 3.5. The PRIMARY KEY" },
-        { "page_slug": "lang_createtable", "page_title": "CREATE TABLE", "heading_path": "3. Column Definitions > 3.6. UNIQUE constraints" }
+        {
+          "page_slug": "lang_createtable",
+          "page_title": "CREATE TABLE",
+          "heading_path": "3. Column Definitions > 3.5. The PRIMARY KEY"
+        },
+        {
+          "page_slug": "lang_createtable",
+          "page_title": "CREATE TABLE",
+          "heading_path": "3. Column Definitions > 3.6. UNIQUE constraints"
+        }
       ],
-      "key_facts": ["at most one PRIMARY KEY per table", "any number of UNIQUE constraints"]
+      "key_facts": [
+        "at most one PRIMARY KEY per table",
+        "any number of UNIQUE constraints"
+      ]
     },
     {
       "id": "cmp-10",
@@ -493,9 +897,17 @@
       "question": "what is the difference between ROWS, GROUPS, and RANGE window frames",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "windowfunctions", "page_title": "Window Functions", "heading_path": "2. Aggregate Window Functions > 2.2. Frame Specifications > 2.2.1. Frame Type" }
+        {
+          "page_slug": "windowfunctions",
+          "page_title": "Window Functions",
+          "heading_path": "2. Aggregate Window Functions > 2.2. Frame Specifications > 2.2.1. Frame Type"
+        }
       ],
-      "key_facts": ["ROWS counts individual rows", "GROUPS counts peer groups", "RANGE uses ORDER BY value offsets"]
+      "key_facts": [
+        "ROWS counts individual rows",
+        "GROUPS counts peer groups",
+        "RANGE uses ORDER BY value offsets"
+      ]
     },
     {
       "id": "det-01",
@@ -505,9 +917,16 @@
       "question": "how does WHERE handle NULL values",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_select", "page_title": "SELECT", "heading_path": "2. Simple Select Processing > 2.3. WHERE clause filtering." }
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "2. Simple Select Processing > 2.3. WHERE clause filtering."
+        }
       ],
-      "key_facts": ["excluded if WHERE evaluates to false or NULL", "only true rows are included"]
+      "key_facts": [
+        "excluded if WHERE evaluates to false or NULL",
+        "only true rows are included"
+      ]
     },
     {
       "id": "det-02",
@@ -517,10 +936,22 @@
       "question": "how does ORDER BY sort NULL values",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_select", "page_title": "SELECT", "heading_path": "4. The ORDER BY clause" },
-        { "page_slug": "datatype3", "page_title": "Datatypes In SQLite", "heading_path": "6. Sorting, Grouping and Compound SELECTs" }
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "4. The ORDER BY clause"
+        },
+        {
+          "page_slug": "datatype3",
+          "page_title": "Datatypes In SQLite",
+          "heading_path": "6. Sorting, Grouping and Compound SELECTs"
+        }
       ],
-      "key_facts": ["NULL smaller than any other values", "beginning of ASC", "ASC NULLS LAST or DESC NULLS FIRST"]
+      "key_facts": [
+        "NULL smaller than any other values",
+        "beginning of ASC",
+        "ASC NULLS LAST or DESC NULLS FIRST"
+      ]
     },
     {
       "id": "det-03",
@@ -530,10 +961,21 @@
       "question": "how does UNIQUE treat NULL values",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_createtable", "page_title": "CREATE TABLE", "heading_path": "3. Column Definitions > 3.6. UNIQUE constraints" },
-        { "page_slug": "lang_createindex", "page_title": "CREATE INDEX", "heading_path": "1. Syntax > 1.1. Unique Indexes" }
+        {
+          "page_slug": "lang_createtable",
+          "page_title": "CREATE TABLE",
+          "heading_path": "3. Column Definitions > 3.6. UNIQUE constraints"
+        },
+        {
+          "page_slug": "lang_createindex",
+          "page_title": "CREATE INDEX",
+          "heading_path": "1. Syntax > 1.1. Unique Indexes"
+        }
       ],
-      "key_facts": ["NULL values are considered distinct from all other NULL values", "multiple NULLs allowed"]
+      "key_facts": [
+        "NULL values are considered distinct from all other NULL values",
+        "multiple NULLs allowed"
+      ]
     },
     {
       "id": "det-04",
@@ -543,10 +985,21 @@
       "question": "how does GROUP BY treat NULL values",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_select", "page_title": "SELECT", "heading_path": "2. Simple Select Processing > 2.4. Generation of the set of result rows" },
-        { "page_slug": "datatype3", "page_title": "Datatypes In SQLite", "heading_path": "6. Sorting, Grouping and Compound SELECTs" }
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "2. Simple Select Processing > 2.4. Generation of the set of result rows"
+        },
+        {
+          "page_slug": "datatype3",
+          "page_title": "Datatypes In SQLite",
+          "heading_path": "6. Sorting, Grouping and Compound SELECTs"
+        }
       ],
-      "key_facts": ["NULL values are considered equal", "assigned to the same group"]
+      "key_facts": [
+        "NULL values are considered equal",
+        "assigned to the same group"
+      ]
     },
     {
       "id": "det-05",
@@ -556,9 +1009,16 @@
       "question": "can OFFSET be used without LIMIT or with a negative LIMIT",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_select", "page_title": "SELECT", "heading_path": "5. The LIMIT clause" }
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "5. The LIMIT clause"
+        }
       ],
-      "key_facts": ["OFFSET follows a LIMIT clause", "negative LIMIT has no upper bound"]
+      "key_facts": [
+        "OFFSET follows a LIMIT clause",
+        "negative LIMIT has no upper bound"
+      ]
     },
     {
       "id": "det-06",
@@ -568,9 +1028,17 @@
       "question": "how does avg() handle NULL values and empty groups",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_aggfunc", "page_title": "Built-in Aggregate Functions", "heading_path": "3. Descriptions of built-in aggregate functions > avg(X)" }
+        {
+          "page_slug": "lang_aggfunc",
+          "page_title": "Built-in Aggregate Functions",
+          "heading_path": "3. Descriptions of built-in aggregate functions > avg(X)"
+        }
       ],
-      "key_facts": ["average of all non-NULL X", "returns NULL if no non-NULL inputs", "always a floating point value when non-NULL"]
+      "key_facts": [
+        "average of all non-NULL X",
+        "returns NULL if no non-NULL inputs",
+        "always a floating point value when non-NULL"
+      ]
     },
     {
       "id": "det-07",
@@ -580,10 +1048,22 @@
       "question": "how does INTEGER PRIMARY KEY relate to rowid",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_createtable", "page_title": "CREATE TABLE", "heading_path": "5. ROWIDs and the INTEGER PRIMARY KEY" },
-        { "page_slug": "autoinc", "page_title": "SQLite Autoincrement", "heading_path": "1. Summary" }
+        {
+          "page_slug": "lang_createtable",
+          "page_title": "CREATE TABLE",
+          "heading_path": "5. ROWIDs and the INTEGER PRIMARY KEY"
+        },
+        {
+          "page_slug": "autoinc",
+          "page_title": "SQLite Autoincrement",
+          "heading_path": "1. Summary"
+        }
       ],
-      "key_facts": ["alias for the rowid", "declared type must be exactly INTEGER", "not WITHOUT ROWID or PRIMARY KEY DESC"]
+      "key_facts": [
+        "alias for the rowid",
+        "declared type must be exactly INTEGER",
+        "not WITHOUT ROWID or PRIMARY KEY DESC"
+      ]
     },
     {
       "id": "det-08",
@@ -593,9 +1073,16 @@
       "question": "why does a right-table filter behave differently in ON versus WHERE for a LEFT JOIN",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_select", "page_title": "SELECT", "heading_path": "2. Simple Select Processing > 2.3. WHERE clause filtering." }
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "2. Simple Select Processing > 2.3. WHERE clause filtering."
+        }
       ],
-      "key_facts": ["extra NULL rows added after ON and before WHERE", "WHERE excludes added NULL rows"]
+      "key_facts": [
+        "extra NULL rows added after ON and before WHERE",
+        "WHERE excludes added NULL rows"
+      ]
     },
     {
       "id": "det-09",
@@ -605,9 +1092,17 @@
       "question": "when does SQLite use the truncate optimization for DELETE",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_delete", "page_title": "DELETE", "heading_path": "4. The Truncate Optimization" }
+        {
+          "page_slug": "lang_delete",
+          "page_title": "DELETE",
+          "heading_path": "4. The Truncate Optimization"
+        }
       ],
-      "key_facts": ["WHERE and RETURNING omitted", "table has no triggers", "erases entire table content without visiting each row"]
+      "key_facts": [
+        "WHERE and RETURNING omitted",
+        "table has no triggers",
+        "erases entire table content without visiting each row"
+      ]
     },
     {
       "id": "det-10",
@@ -617,9 +1112,17 @@
       "question": "are foreign key constraints enabled by default in SQLite",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "foreignkeys", "page_title": "SQLite Foreign Key Support", "heading_path": "2. Enabling Foreign Key Support" }
+        {
+          "page_slug": "foreignkeys",
+          "page_title": "SQLite Foreign Key Support",
+          "heading_path": "2. Enabling Foreign Key Support"
+        }
       ],
-      "key_facts": ["disabled by default", "PRAGMA foreign_keys = ON", "enabled per database connection"]
+      "key_facts": [
+        "disabled by default",
+        "PRAGMA foreign_keys = ON",
+        "enabled per database connection"
+      ]
     },
     {
       "id": "det-11",
@@ -629,10 +1132,21 @@
       "question": "what happens when ALTER TABLE RENAME COLUMN or DROP COLUMN runs",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_altertable", "page_title": "ALTER TABLE", "heading_path": "3. ALTER TABLE RENAME COLUMN" },
-        { "page_slug": "lang_altertable", "page_title": "ALTER TABLE", "heading_path": "5. ALTER TABLE DROP COLUMN" }
+        {
+          "page_slug": "lang_altertable",
+          "page_title": "ALTER TABLE",
+          "heading_path": "3. ALTER TABLE RENAME COLUMN"
+        },
+        {
+          "page_slug": "lang_altertable",
+          "page_title": "ALTER TABLE",
+          "heading_path": "5. ALTER TABLE DROP COLUMN"
+        }
       ],
-      "key_facts": ["RENAME COLUMN updates indexes triggers and views", "DROP COLUMN cannot drop PRIMARY KEY or UNIQUE column"]
+      "key_facts": [
+        "RENAME COLUMN updates indexes triggers and views",
+        "DROP COLUMN cannot drop PRIMARY KEY or UNIQUE column"
+      ]
     },
     {
       "id": "det-12",
@@ -642,9 +1156,17 @@
       "question": "what restrictions apply to indexes on expressions",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_createindex", "page_title": "CREATE INDEX", "heading_path": "1. Syntax > 1.2. Indexes on Expressions" }
+        {
+          "page_slug": "lang_createindex",
+          "page_title": "CREATE INDEX",
+          "heading_path": "1. Syntax > 1.2. Indexes on Expressions"
+        }
       ],
-      "key_facts": ["only refer to columns in indexed table", "no subqueries or other tables", "no non-deterministic functions like random()"]
+      "key_facts": [
+        "only refer to columns in indexed table",
+        "no subqueries or other tables",
+        "no non-deterministic functions like random()"
+      ]
     },
     {
       "id": "det-13",
@@ -654,10 +1176,21 @@
       "question": "what does INDEXED BY do if the named index cannot be used",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_indexedby", "page_title": "The INDEXED BY Clause", "heading_path": "1. How INDEXED BY Works" },
-        { "page_slug": "lang_indexedby", "page_title": "The INDEXED BY Clause", "heading_path": "1. How INDEXED BY Works > 1.1. The Query Planner May Refuse" }
+        {
+          "page_slug": "lang_indexedby",
+          "page_title": "The INDEXED BY Clause",
+          "heading_path": "1. How INDEXED BY Works"
+        },
+        {
+          "page_slug": "lang_indexedby",
+          "page_title": "The INDEXED BY Clause",
+          "heading_path": "1. How INDEXED BY Works > 1.1. The Query Planner May Refuse"
+        }
       ],
-      "key_facts": ["strict requirement not a hint", "fail to prepare with no query plan error"]
+      "key_facts": [
+        "strict requirement not a hint",
+        "fail to prepare with no query plan error"
+      ]
     },
     {
       "id": "det-14",
@@ -667,9 +1200,16 @@
       "question": "does SQLite have a separate Boolean datatype",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "datatype3", "page_title": "Datatypes In SQLite", "heading_path": "2. Storage Classes and Datatypes > 2.1. Boolean Datatype" }
+        {
+          "page_slug": "datatype3",
+          "page_title": "Datatypes In SQLite",
+          "heading_path": "2. Storage Classes and Datatypes > 2.1. Boolean Datatype"
+        }
       ],
-      "key_facts": ["no separate Boolean storage class", "stored as integers 0 and 1"]
+      "key_facts": [
+        "no separate Boolean storage class",
+        "stored as integers 0 and 1"
+      ]
     },
     {
       "id": "det-15",
@@ -679,9 +1219,17 @@
       "question": "what does HAVING do",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_select", "page_title": "SELECT", "heading_path": "2. Simple Select Processing > 2.4. Generation of the set of result rows" }
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "2. Simple Select Processing > 2.4. Generation of the set of result rows"
+        }
       ],
-      "key_facts": ["evaluated once per group", "false discards the group", "aggregate or non-aggregate expression"]
+      "key_facts": [
+        "evaluated once per group",
+        "false discards the group",
+        "aggregate or non-aggregate expression"
+      ]
     },
     {
       "id": "typ-01",
@@ -691,9 +1239,17 @@
       "question": "how to sort query rows asc or desc",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_select", "page_title": "SELECT", "heading_path": "4. The ORDER BY clause" }
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "4. The ORDER BY clause"
+        }
       ],
-      "key_facts": ["ORDER BY", "ASC or DESC", "ascending by default"]
+      "key_facts": [
+        "ORDER BY",
+        "ASC or DESC",
+        "ascending by default"
+      ]
     },
     {
       "id": "typ-02",
@@ -703,10 +1259,22 @@
       "question": "pls explain primary keys in sqlite",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_createtable", "page_title": "CREATE TABLE", "heading_path": "3. Column Definitions > 3.5. The PRIMARY KEY" },
-        { "page_slug": "lang_createtable", "page_title": "CREATE TABLE", "heading_path": "5. ROWIDs and the INTEGER PRIMARY KEY" }
+        {
+          "page_slug": "lang_createtable",
+          "page_title": "CREATE TABLE",
+          "heading_path": "3. Column Definitions > 3.5. The PRIMARY KEY"
+        },
+        {
+          "page_slug": "lang_createtable",
+          "page_title": "CREATE TABLE",
+          "heading_path": "5. ROWIDs and the INTEGER PRIMARY KEY"
+        }
       ],
-      "key_facts": ["unique combination of values", "at most one PRIMARY KEY", "INTEGER PRIMARY KEY"]
+      "key_facts": [
+        "unique combination of values",
+        "at most one PRIMARY KEY",
+        "INTEGER PRIMARY KEY"
+      ]
     },
     {
       "id": "typ-03",
@@ -716,10 +1284,22 @@
       "question": "how do i rm dupes from a select query",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_select", "page_title": "SELECT", "heading_path": "2. Simple Select Processing > 2.6. Removal of duplicate rows (DISTINCT processing)" },
-        { "page_slug": "lang_select", "page_title": "SELECT", "heading_path": "3. Compound Select Statements" }
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "2. Simple Select Processing > 2.6. Removal of duplicate rows (DISTINCT processing)"
+        },
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "3. Compound Select Statements"
+        }
       ],
-      "key_facts": ["DISTINCT", "UNION", "INTERSECT or EXCEPT"]
+      "key_facts": [
+        "DISTINCT",
+        "UNION",
+        "INTERSECT or EXCEPT"
+      ]
     },
     {
       "id": "typ-04",
@@ -729,10 +1309,22 @@
       "question": "diff btwn inner join n left join",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_select", "page_title": "SELECT", "heading_path": "2. Simple Select Processing > 2.1. Determination of input data (FROM clause processing)" },
-        { "page_slug": "lang_select", "page_title": "SELECT", "heading_path": "2. Simple Select Processing > 2.3. WHERE clause filtering." }
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "2. Simple Select Processing > 2.1. Determination of input data (FROM clause processing)"
+        },
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "2. Simple Select Processing > 2.3. WHERE clause filtering."
+        }
       ],
-      "key_facts": ["matching rows", "extra row with NULL values", "unmatched left-hand rows"]
+      "key_facts": [
+        "matching rows",
+        "extra row with NULL values",
+        "unmatched left-hand rows"
+      ]
     },
     {
       "id": "typ-05",
@@ -742,10 +1334,22 @@
       "question": "whats a cte and how do u write one",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_with", "page_title": "The WITH Clause", "heading_path": "1. Overview" },
-        { "page_slug": "lang_with", "page_title": "The WITH Clause", "heading_path": "2. Ordinary Common Table Expressions" }
+        {
+          "page_slug": "lang_with",
+          "page_title": "The WITH Clause",
+          "heading_path": "1. Overview"
+        },
+        {
+          "page_slug": "lang_with",
+          "page_title": "The WITH Clause",
+          "heading_path": "2. Ordinary Common Table Expressions"
+        }
       ],
-      "key_facts": ["Common Table Expression", "WITH clause", "temporary view"]
+      "key_facts": [
+        "Common Table Expression",
+        "WITH clause",
+        "temporary view"
+      ]
     },
     {
       "id": "typ-06",
@@ -755,9 +1359,17 @@
       "question": "how do u nuke a table completely in sqlite",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_droptable", "page_title": "DROP TABLE", "heading_path": "DROP TABLE" }
+        {
+          "page_slug": "lang_droptable",
+          "page_title": "DROP TABLE",
+          "heading_path": "DROP TABLE"
+        }
       ],
-      "key_facts": ["DROP TABLE", "removes a table", "cannot be recovered"]
+      "key_facts": [
+        "DROP TABLE",
+        "removes a table",
+        "cannot be recovered"
+      ]
     },
     {
       "id": "hold-01",
@@ -767,10 +1379,22 @@
       "question": "how do I get the current date in SQLite",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_datefunc", "page_title": "Date And Time Functions", "heading_path": "4. Examples" },
-        { "page_slug": "lang_datefunc", "page_title": "Date And Time Functions", "heading_path": "1. Overview" }
+        {
+          "page_slug": "lang_datefunc",
+          "page_title": "Date And Time Functions",
+          "heading_path": "4. Examples"
+        },
+        {
+          "page_slug": "lang_datefunc",
+          "page_title": "Date And Time Functions",
+          "heading_path": "1. Overview"
+        }
       ],
-      "key_facts": ["date()", "SELECT date()", "modifiers"]
+      "key_facts": [
+        "date()",
+        "SELECT date()",
+        "modifiers"
+      ]
     },
     {
       "id": "hold-02",
@@ -780,9 +1404,17 @@
       "question": "how do I prevent NULL values in a column",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_createtable", "page_title": "CREATE TABLE", "heading_path": "3. Column Definitions > 3.8. NOT NULL constraints" }
+        {
+          "page_slug": "lang_createtable",
+          "page_title": "CREATE TABLE",
+          "heading_path": "3. Column Definitions > 3.8. NOT NULL constraints"
+        }
       ],
-      "key_facts": ["NOT NULL constraint", "column definition", "constraint violation"]
+      "key_facts": [
+        "NOT NULL constraint",
+        "column definition",
+        "constraint violation"
+      ]
     },
     {
       "id": "hold-03",
@@ -792,9 +1424,17 @@
       "question": "how do I set a default value for a column when inserting",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_createtable", "page_title": "CREATE TABLE", "heading_path": "3. Column Definitions > 3.2. The DEFAULT clause" }
+        {
+          "page_slug": "lang_createtable",
+          "page_title": "CREATE TABLE",
+          "heading_path": "3. Column Definitions > 3.2. The DEFAULT clause"
+        }
       ],
-      "key_facts": ["DEFAULT clause", "defaults to NULL if omitted", "CURRENT_TIMESTAMP or constant"]
+      "key_facts": [
+        "DEFAULT clause",
+        "defaults to NULL if omitted",
+        "CURRENT_TIMESTAMP or constant"
+      ]
     },
     {
       "id": "hold-04",
@@ -804,9 +1444,17 @@
       "question": "how do I validate column values with a condition on insert or update",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_createtable", "page_title": "CREATE TABLE", "heading_path": "3. Column Definitions > 3.7. CHECK constraints" }
+        {
+          "page_slug": "lang_createtable",
+          "page_title": "CREATE TABLE",
+          "heading_path": "3. Column Definitions > 3.7. CHECK constraints"
+        }
       ],
-      "key_facts": ["CHECK constraint", "zero causes constraint violation", "evaluated on INSERT and UPDATE"]
+      "key_facts": [
+        "CHECK constraint",
+        "zero causes constraint violation",
+        "evaluated on INSERT and UPDATE"
+      ]
     },
     {
       "id": "hold-05",
@@ -816,9 +1464,17 @@
       "question": "how do I create a table from the results of a SELECT query",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_createtable", "page_title": "CREATE TABLE", "heading_path": "2. The CREATE TABLE command > 2.1. CREATE TABLE ... AS SELECT Statements" }
+        {
+          "page_slug": "lang_createtable",
+          "page_title": "CREATE TABLE",
+          "heading_path": "2. The CREATE TABLE command > 2.1. CREATE TABLE ... AS SELECT Statements"
+        }
       ],
-      "key_facts": ["CREATE TABLE ... AS SELECT", "same column names as SELECT", "expression affinity"]
+      "key_facts": [
+        "CREATE TABLE ... AS SELECT",
+        "same column names as SELECT",
+        "expression affinity"
+      ]
     },
     {
       "id": "hold-06",
@@ -828,9 +1484,17 @@
       "question": "how do I make a temporary view that disappears when the connection closes",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_createview", "page_title": "CREATE VIEW", "heading_path": "2. Description" }
+        {
+          "page_slug": "lang_createview",
+          "page_title": "CREATE VIEW",
+          "heading_path": "2. Description"
+        }
       ],
-      "key_facts": ["CREATE TEMP VIEW or CREATE TEMPORARY VIEW", "only visible to the connection", "automatically deleted when closed"]
+      "key_facts": [
+        "CREATE TEMP VIEW or CREATE TEMPORARY VIEW",
+        "only visible to the connection",
+        "automatically deleted when closed"
+      ]
     },
     {
       "id": "hold-07",
@@ -840,9 +1504,17 @@
       "question": "how do I automatically delete child rows when a parent row is deleted",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "foreignkeys", "page_title": "SQLite Foreign Key Support", "heading_path": "4. Advanced Foreign Key Constraint Features > 4.3. ON DELETE and ON UPDATE Actions" }
+        {
+          "page_slug": "foreignkeys",
+          "page_title": "SQLite Foreign Key Support",
+          "heading_path": "4. Advanced Foreign Key Constraint Features > 4.3. ON DELETE and ON UPDATE Actions"
+        }
       ],
-      "key_facts": ["ON DELETE CASCADE", "foreign key", "deletes child rows when parent deleted"]
+      "key_facts": [
+        "ON DELETE CASCADE",
+        "foreign key",
+        "deletes child rows when parent deleted"
+      ]
     },
     {
       "id": "hold-08",
@@ -852,9 +1524,16 @@
       "question": "what storage classes does SQLite use to store values",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "datatype3", "page_title": "Datatypes In SQLite", "heading_path": "2. Storage Classes and Datatypes" }
+        {
+          "page_slug": "datatype3",
+          "page_title": "Datatypes In SQLite",
+          "heading_path": "2. Storage Classes and Datatypes"
+        }
       ],
-      "key_facts": ["NULL, INTEGER, REAL, TEXT, BLOB", "five storage classes"]
+      "key_facts": [
+        "NULL, INTEGER, REAL, TEXT, BLOB",
+        "five storage classes"
+      ]
     },
     {
       "id": "hold-09",
@@ -864,10 +1543,22 @@
       "question": "how do I concatenate two strings in SQLite",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_expr", "page_title": "SQL Language Expressions", "heading_path": "2. Operators, and Parse-Affecting Attributes" },
-        { "page_slug": "lang_corefunc", "page_title": "Built-In Scalar SQL Functions", "heading_path": "2. List Of Core Functions" }
+        {
+          "page_slug": "lang_expr",
+          "page_title": "SQL Language Expressions",
+          "heading_path": "2. Operators, and Parse-Affecting Attributes"
+        },
+        {
+          "page_slug": "lang_corefunc",
+          "page_title": "Built-In Scalar SQL Functions",
+          "heading_path": "2. List Of Core Functions"
+        }
       ],
-      "key_facts": ["|| operator", "joins together two strings", "concat()"]
+      "key_facts": [
+        "|| operator",
+        "joins together two strings",
+        "concat()"
+      ]
     },
     {
       "id": "hold-10",
@@ -877,9 +1568,17 @@
       "question": "how do I rename an existing table in SQLite",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_altertable", "page_title": "ALTER TABLE", "heading_path": "2. ALTER TABLE RENAME" }
+        {
+          "page_slug": "lang_altertable",
+          "page_title": "ALTER TABLE",
+          "heading_path": "2. ALTER TABLE RENAME"
+        }
       ],
-      "key_facts": ["ALTER TABLE ... RENAME TO", "triggers and indices remain attached", "cannot move across databases"]
+      "key_facts": [
+        "ALTER TABLE ... RENAME TO",
+        "triggers and indices remain attached",
+        "cannot move across databases"
+      ]
     },
     {
       "id": "oob-01",
@@ -1110,9 +1809,17 @@
       "question": "how do I merge rows into a single comma-separated string in SQLite",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_aggfunc", "page_title": "Built-in Aggregate Functions", "heading_path": "3. Descriptions of built-in aggregate functions" }
+        {
+          "page_slug": "lang_aggfunc",
+          "page_title": "Built-in Aggregate Functions",
+          "heading_path": "3. Descriptions of built-in aggregate functions"
+        }
       ],
-      "key_facts": ["group_concat", "comma separator if omitted", "optional separator parameter"]
+      "key_facts": [
+        "group_concat",
+        "comma separator if omitted",
+        "optional separator parameter"
+      ]
     },
     {
       "id": "hold2-02",
@@ -1122,9 +1829,17 @@
       "question": "what is the difference between rank() and dense_rank() in window functions",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "windowfunctions", "page_title": "Window Functions", "heading_path": "3. Built-in Window Functions" }
+        {
+          "page_slug": "windowfunctions",
+          "page_title": "Window Functions",
+          "heading_path": "3. Built-in Window Functions"
+        }
       ],
-      "key_facts": ["rank() with gaps", "dense_rank() without gaps", "peer groups from ORDER BY"]
+      "key_facts": [
+        "rank() with gaps",
+        "dense_rank() without gaps",
+        "peer groups from ORDER BY"
+      ]
     },
     {
       "id": "hold2-03",
@@ -1134,9 +1849,17 @@
       "question": "what is the difference between immediate and deferred foreign key constraints",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "foreignkeys", "page_title": "SQLite Foreign Key Support", "heading_path": "4. Advanced Foreign Key Constraint Features > 4.2. Deferred Foreign Key Constraints" }
+        {
+          "page_slug": "foreignkeys",
+          "page_title": "SQLite Foreign Key Support",
+          "heading_path": "4. Advanced Foreign Key Constraint Features > 4.2. Deferred Foreign Key Constraints"
+        }
       ],
-      "key_facts": ["immediate by default", "checked at statement end vs COMMIT", "DEFERRABLE INITIALLY DEFERRED"]
+      "key_facts": [
+        "immediate by default",
+        "checked at statement end vs COMMIT",
+        "DEFERRABLE INITIALLY DEFERRED"
+      ]
     },
     {
       "id": "hold2-04",
@@ -1146,9 +1869,17 @@
       "question": "how do I modify rows in one table using values looked up from another table",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_update", "page_title": "UPDATE", "heading_path": "2. Details > 2.2. UPDATE FROM" }
+        {
+          "page_slug": "lang_update",
+          "page_title": "UPDATE",
+          "heading_path": "2. Details > 2.2. UPDATE FROM"
+        }
       ],
-      "key_facts": ["UPDATE FROM", "join target table against other tables", "target table omitted from FROM unless self-join"]
+      "key_facts": [
+        "UPDATE FROM",
+        "join target table against other tables",
+        "target table omitted from FROM unless self-join"
+      ]
     },
     {
       "id": "hold2-05",
@@ -1158,9 +1889,17 @@
       "question": "what happens if I select a column that is not in GROUP BY or an aggregate function",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_select", "page_title": "SELECT", "heading_path": "2. Simple Select Processing > 2.5. Bare columns in an aggregate query" }
+        {
+          "page_slug": "lang_select",
+          "page_title": "SELECT",
+          "heading_path": "2. Simple Select Processing > 2.5. Bare columns in an aggregate query"
+        }
       ],
-      "key_facts": ["bare column value from arbitrary input row", "min() or max() chooses row with minimum or maximum", "SQLite extension"]
+      "key_facts": [
+        "bare column value from arbitrary input row",
+        "min() or max() chooses row with minimum or maximum",
+        "SQLite extension"
+      ]
     },
     {
       "id": "hold2-06",
@@ -1170,9 +1909,17 @@
       "question": "can you insert or update rows directly through a view in SQLite",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_createview", "page_title": "CREATE VIEW", "heading_path": "2. Description" }
+        {
+          "page_slug": "lang_createview",
+          "page_title": "CREATE VIEW",
+          "heading_path": "2. Description"
+        }
       ],
-      "key_facts": ["views are read-only", "cannot DELETE, INSERT, or UPDATE a view", "INSTEAD OF trigger"]
+      "key_facts": [
+        "views are read-only",
+        "cannot DELETE, INSERT, or UPDATE a view",
+        "INSTEAD OF trigger"
+      ]
     },
     {
       "id": "hold2-07",
@@ -1182,9 +1929,17 @@
       "question": "how do I force SQLite to skip indexes and scan a table directly",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_indexedby", "page_title": "The INDEXED BY Clause", "heading_path": "1. How INDEXED BY Works" }
+        {
+          "page_slug": "lang_indexedby",
+          "page_title": "The INDEXED BY Clause",
+          "heading_path": "1. How INDEXED BY Works"
+        }
       ],
-      "key_facts": ["NOT INDEXED", "no index used including UNIQUE and PRIMARY KEY", "rowid lookup still allowed"]
+      "key_facts": [
+        "NOT INDEXED",
+        "no index used including UNIQUE and PRIMARY KEY",
+        "rowid lookup still allowed"
+      ]
     },
     {
       "id": "hold2-08",
@@ -1194,9 +1949,17 @@
       "question": "how does SQLite determine a column's type affinity from its declared type",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "datatype3", "page_title": "Datatypes In SQLite", "heading_path": "3. Type Affinity > 3.1. Determination Of Column Affinity" }
+        {
+          "page_slug": "datatype3",
+          "page_title": "Datatypes In SQLite",
+          "heading_path": "3. Type Affinity > 3.1. Determination Of Column Affinity"
+        }
       ],
-      "key_facts": ["INT gives INTEGER", "CHAR, CLOB, or TEXT gives TEXT", "BLOB or none gives BLOB; REAL, FLOA, or DOUB gives REAL; otherwise NUMERIC"]
+      "key_facts": [
+        "INT gives INTEGER",
+        "CHAR, CLOB, or TEXT gives TEXT",
+        "BLOB or none gives BLOB; REAL, FLOA, or DOUB gives REAL; otherwise NUMERIC"
+      ]
     },
     {
       "id": "hold2-09",
@@ -1206,10 +1969,22 @@
       "question": "how do I convert an epoch timestamp in seconds into a readable datetime",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_datefunc", "page_title": "Date And Time Functions", "heading_path": "3. Modifiers" },
-        { "page_slug": "lang_datefunc", "page_title": "Date And Time Functions", "heading_path": "4. Examples" }
+        {
+          "page_slug": "lang_datefunc",
+          "page_title": "Date And Time Functions",
+          "heading_path": "3. Modifiers"
+        },
+        {
+          "page_slug": "lang_datefunc",
+          "page_title": "Date And Time Functions",
+          "heading_path": "4. Examples"
+        }
       ],
-      "key_facts": ["datetime()", "'unixepoch' modifier", "seconds since 1970"]
+      "key_facts": [
+        "datetime()",
+        "'unixepoch' modifier",
+        "seconds since 1970"
+      ]
     },
     {
       "id": "hold2-10",
@@ -1219,9 +1994,202 @@
       "question": "which constraints trigger an UPSERT ON CONFLICT clause and which do not",
       "expected_covered": true,
       "expected_sections": [
-        { "page_slug": "lang_upsert", "page_title": "UPSERT", "heading_path": "2. Description" }
+        {
+          "page_slug": "lang_upsert",
+          "page_title": "UPSERT",
+          "heading_path": "2. Description"
+        }
       ],
-      "key_facts": ["uniqueness constraints (UNIQUE, PRIMARY KEY, unique index)", "does not intervene for NOT NULL, CHECK, or foreign key constraints", "first matching ON CONFLICT clause runs"]
+      "key_facts": [
+        "uniqueness constraints (UNIQUE, PRIMARY KEY, unique index)",
+        "does not intervene for NOT NULL, CHECK, or foreign key constraints",
+        "first matching ON CONFLICT clause runs"
+      ]
+    },
+    {
+      "id": "cnp-01",
+      "split": "concept_v1",
+      "category": "definition",
+      "style": "standard",
+      "question": "what is SQLite used for",
+      "expected_covered": true,
+      "expected_sections": [
+        {
+          "page_slug": "whentouse",
+          "page_title": "Appropriate Uses For SQLite",
+          "heading_path": "1. Situations Where SQLite Works Well"
+        },
+        {
+          "page_slug": "about",
+          "page_title": "About SQLite",
+          "heading_path": "About SQLite > Executive Summary"
+        }
+      ],
+      "key_facts": [
+        "embedded devices",
+        "application file format",
+        "websites"
+      ]
+    },
+    {
+      "id": "cnp-02",
+      "split": "concept_v1",
+      "category": "definition",
+      "style": "standard",
+      "question": "is SQLite a client-server database",
+      "expected_covered": true,
+      "expected_sections": [
+        {
+          "page_slug": "quirks",
+          "page_title": "Quirks, Caveats, and Gotchas In SQLite",
+          "heading_path": "2. SQLite Is Embedded, Not Client-Server"
+        },
+        {
+          "page_slug": "about",
+          "page_title": "About SQLite",
+          "heading_path": "About SQLite > Executive Summary"
+        },
+        {
+          "page_slug": "whentouse",
+          "page_title": "Appropriate Uses For SQLite",
+          "heading_path": "Appropriate Uses For SQLite"
+        }
+      ],
+      "key_facts": [
+        "serverless",
+        "embedded",
+        "no separate server process"
+      ]
+    },
+    {
+      "id": "cnp-03",
+      "split": "concept_v1",
+      "category": "detailed_behavior",
+      "style": "standard",
+      "question": "what SQL features does SQLite not implement",
+      "expected_covered": true,
+      "expected_sections": [
+        {
+          "page_slug": "omitted",
+          "page_title": "SQL Features That SQLite Does Not Implement",
+          "heading_path": "SQL Features That SQLite Does Not Implement"
+        }
+      ],
+      "key_facts": [
+        "FOR EACH STATEMENT",
+        "read-only",
+        "GRANT"
+      ]
+    },
+    {
+      "id": "cnp-04",
+      "split": "concept_v1",
+      "category": "detailed_behavior",
+      "style": "standard",
+      "question": "does SQLite support writable VIEWs or FOR EACH STATEMENT triggers",
+      "expected_covered": true,
+      "expected_sections": [
+        {
+          "page_slug": "omitted",
+          "page_title": "SQL Features That SQLite Does Not Implement",
+          "heading_path": "SQL Features That SQLite Does Not Implement"
+        }
+      ],
+      "key_facts": [
+        "read-only",
+        "FOR EACH ROW",
+        "trigger"
+      ]
+    },
+    {
+      "id": "cnp-05",
+      "split": "concept_v1",
+      "category": "detailed_behavior",
+      "style": "standard",
+      "question": "does SQLite have separate BOOLEAN and DATETIME datatypes",
+      "expected_covered": true,
+      "expected_sections": [
+        {
+          "page_slug": "quirks",
+          "page_title": "Quirks, Caveats, and Gotchas In SQLite",
+          "heading_path": "3. Flexible Typing > 3.1. No Separate BOOLEAN Datatype"
+        },
+        {
+          "page_slug": "quirks",
+          "page_title": "Quirks, Caveats, and Gotchas In SQLite",
+          "heading_path": "3. Flexible Typing > 3.2. No Separate DATETIME Datatype"
+        }
+      ],
+      "key_facts": [
+        "integers 1 and 0",
+        "TEXT",
+        "INTEGER"
+      ]
+    },
+    {
+      "id": "cnp-06",
+      "split": "concept_v1",
+      "category": "comparison",
+      "style": "standard",
+      "question": "when should you choose a client-server RDBMS instead of SQLite",
+      "expected_covered": true,
+      "expected_sections": [
+        {
+          "page_slug": "whentouse",
+          "page_title": "Appropriate Uses For SQLite",
+          "heading_path": "2. Situations Where A Client/Server RDBMS May Work Better"
+        },
+        {
+          "page_slug": "whentouse",
+          "page_title": "Appropriate Uses For SQLite",
+          "heading_path": "3. Checklist For Choosing The Right Database Engine"
+        }
+      ],
+      "key_facts": [
+        "network",
+        "one writer",
+        "281 terabytes"
+      ]
+    },
+    {
+      "id": "cnp-07",
+      "split": "concept_v1",
+      "category": "not_covered",
+      "style": "standard",
+      "question": "does SQLite support stored procedures",
+      "expected_covered": false,
+      "expected_sections": [],
+      "key_facts": []
+    },
+    {
+      "id": "cnp-08",
+      "split": "concept_v1",
+      "category": "not_covered",
+      "style": "standard",
+      "question": "how do I configure PostgreSQL pg_hba.conf authentication",
+      "expected_covered": false,
+      "expected_sections": [],
+      "key_facts": []
+    },
+    {
+      "id": "cnp-09",
+      "split": "concept_v1",
+      "category": "not_covered",
+      "style": "standard",
+      "question": "how do I configure MySQL binary log replication",
+      "expected_covered": false,
+      "expected_sections": [],
+      "key_facts": []
+    },
+    {
+      "id": "cnp-10",
+      "split": "concept_v1",
+      "category": "not_covered",
+      "style": "standard",
+      "question": "how do I manage tablespaces and datafiles in Oracle Database",
+      "expected_covered": false,
+      "expected_sections": [],
+      "key_facts": []
     }
   ]
 }

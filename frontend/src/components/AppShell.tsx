@@ -15,7 +15,7 @@ import type { CurriculumTopic } from "../types/api";
 import { TopoMap } from "./TopoMap";
 import { Button, Chip } from "./ui";
 
-export type AppMode = "ask" | "learn" | "practice";
+export type AppMode = "ask" | "learn" | "practice" | "progress";
 
 export interface CurriculumTopicItem {
   id: string;
@@ -228,13 +228,25 @@ export function AppShell({
                 {solvedPracticeCount}/{totalPracticeCount}
               </Chip>
             </button>
-            <div className="flex min-h-10 items-center justify-between rounded-md px-3 py-2 text-body-sm text-ink-subtle opacity-75">
+            <button
+              type="button"
+              onClick={() => {
+                onChangeMode("progress");
+                setMobileDrawerOpen(false);
+              }}
+              className={`flex min-h-10 w-full items-center justify-between rounded-md px-3 py-2 text-left text-body-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${activeMode === "progress"
+                ? "bg-surface font-medium text-accent"
+                : "text-ink-muted hover:bg-surface-high hover:text-ink"
+                }`}
+            >
               <span className="flex items-center gap-2">
                 <Compass className="h-4 w-4" aria-hidden="true" />
-                <span>Progress Map</span>
+                <span>Progress</span>
               </span>
-              <span className="font-mono text-label-sm text-ink-subtle">Soon</span>
-            </div>
+              <Chip tone={activeMode === "progress" ? "accent" : "neutral"}>
+                {completedTopicIds.length}/{sidebarTopics.length}
+              </Chip>
+            </button>
           </div>
         </div>
 
@@ -350,7 +362,7 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => onChangeMode("ask")}
-                className={`inline-flex min-h-10 sm:min-h-0 items-center gap-1 rounded-sm px-2 sm:px-3 py-1 text-label-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${activeMode === "ask"
+                className={`inline-flex min-h-10 sm:min-h-0 items-center gap-1 rounded-sm px-1 sm:px-3 py-1 text-label-sm sm:text-label-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${activeMode === "ask"
                   ? "bg-surface-card text-accent font-medium shadow-sm"
                   : "text-ink-muted hover:text-ink"
                   }`}
@@ -361,7 +373,7 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => onChangeMode("learn")}
-                className={`inline-flex min-h-10 sm:min-h-0 items-center gap-1 rounded-sm px-2 sm:px-3 py-1 text-label-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${activeMode === "learn"
+                className={`inline-flex min-h-10 sm:min-h-0 items-center gap-1 rounded-sm px-1 sm:px-3 py-1 text-label-sm sm:text-label-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${activeMode === "learn"
                   ? "bg-surface-card text-accent font-medium shadow-sm"
                   : "text-ink-muted hover:text-ink"
                   }`}
@@ -372,7 +384,7 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => onChangeMode("practice")}
-                className={`inline-flex min-h-10 sm:min-h-0 items-center gap-1 rounded-sm px-2 sm:px-3 py-1 text-label-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${activeMode === "practice"
+                className={`inline-flex min-h-10 sm:min-h-0 items-center gap-1 rounded-sm px-1 sm:px-3 py-1 text-label-sm sm:text-label-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${activeMode === "practice"
                   ? "bg-surface-card text-accent font-medium shadow-sm"
                   : "text-ink-muted hover:text-ink"
                   }`}
@@ -380,16 +392,29 @@ export function AppShell({
                 <Code2 className="header-mode-icon h-3.5 w-3.5" aria-hidden="true" />
                 <span>Practice</span>
               </button>
+              <button
+                type="button"
+                onClick={() => onChangeMode("progress")}
+                className={`inline-flex min-h-10 sm:min-h-0 items-center gap-1 rounded-sm px-1 sm:px-3 py-1 text-label-sm sm:text-label-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${activeMode === "progress"
+                  ? "bg-surface-card text-accent font-medium shadow-sm"
+                  : "text-ink-muted hover:text-ink"
+                  }`}
+              >
+                <Compass className="header-mode-icon h-3.5 w-3.5" aria-hidden="true" />
+                <span>Progress</span>
+              </button>
             </div>
 
             <div className="hidden md:flex items-center gap-2 text-body-sm min-w-0">
               <span className="text-ink-subtle">/</span>
               <span className="font-medium text-ink truncate">
-                {activeMode === "practice"
-                  ? "Practice Arena"
-                  : activeMode === "learn"
-                    ? "Curriculum & Lessons"
-                    : "Ask SQLite Docs"}
+                {activeMode === "progress"
+                  ? "Progress"
+                  : activeMode === "practice"
+                    ? "Practice Arena"
+                    : activeMode === "learn"
+                      ? "Curriculum & Lessons"
+                      : "Ask SQLite Docs"}
               </span>
             </div>
           </div>

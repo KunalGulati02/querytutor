@@ -242,7 +242,7 @@ export function findOverlappingElements(
 
     entries.push({
       el,
-      dialog: el.closest('[role="dialog"]'),
+      dialog: el.closest('[role="dialog"], [role="alertdialog"]'),
       rects: clippedRects,
     });
   }

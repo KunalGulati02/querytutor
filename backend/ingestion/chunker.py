@@ -55,10 +55,13 @@ class DocChunk:
 
 
 EXPLANATORY_SLUGS = {"queryplanner", "windowfunctions"}
+OVERVIEW_SLUGS = {"about", "whentouse", "omitted", "quirks"}
 
 
-def infer_page_type(page_slug: str) -> str:
-    """Classify a page as 'reference' (SQL statement/spec ref) or 'explanatory'."""
+def infer_page_type(page_slug: str, topic_tag: str = "") -> str:
+    """Classify a page as 'reference', 'overview', or 'explanatory'."""
+    if topic_tag == "overview" or page_slug in OVERVIEW_SLUGS:
+        return "overview"
     if page_slug in EXPLANATORY_SLUGS:
         return "explanatory"
     return "reference"
@@ -506,7 +509,7 @@ def chunk_html_document(
                     text=text,
                     weight=weight,
                     is_example_heavy=is_example_heavy,
-                    page_type=infer_page_type(page_slug),
+                    page_type=infer_page_type(page_slug, topic_tag),
                 )
             )
 

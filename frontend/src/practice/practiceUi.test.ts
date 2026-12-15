@@ -321,11 +321,12 @@ describe('PracticeResultPanel renders all required states cleanly', () => {
       }),
     );
     expect(html).toContain('role="region"');
-    expect(html).toContain('aria-label="sql code block"');
-    expect(html).toContain('aria-label="Documentation data table"');
+    expect(html).toContain('aria-label="sql code block, scrollable region"');
+    expect(html).toContain('aria-label="Documentation data table, scrollable table"');
     expect(html).toContain('tabindex="0"');
     expect(html).toContain('overflow-x-auto');
     expect(html).toContain('max-w-full');
+    expect(html).not.toContain('Scroll for more columns');
   });
 });
 
@@ -623,6 +624,7 @@ describe('ScrollableRegion real wheel, keyboard, and drag input behavior', () =>
     );
     expect(schemaHtml).toContain('qt-scroll-region');
     expect(schemaHtml).toContain('tabindex="0"');
+    expect(schemaHtml).not.toContain('Scroll for more columns');
 
     const ex = exercises[0];
     const runHtml = renderToStaticMarkup(
@@ -645,7 +647,8 @@ describe('ScrollableRegion real wheel, keyboard, and drag input behavior', () =>
       }),
     );
     expect(runHtml).toContain('qt-scroll-region');
-    expect(runHtml).toContain('aria-label="Query preview results"');
+    expect(runHtml).toContain('aria-label="Query preview results, scrollable table"');
+    expect(runHtml).not.toContain('Scroll for more columns');
 
     const chatHtml = renderToStaticMarkup(
       createElement(ChatView, {

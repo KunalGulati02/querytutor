@@ -48,7 +48,9 @@ function ResultPreviewTable({
   preview: ResultPreview;
   caption: string;
 }) {
-  const regionLabel = preview.tableName ? `Table ${preview.tableName}` : caption;
+  const regionLabel = preview.tableName
+    ? `${preview.tableName} result, scrollable table`
+    : `${caption}, scrollable table`;
   return (
     <div className="rounded-md border border-border bg-surface-card min-w-0 w-full max-w-full shrink-0">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-low px-3 py-2 rounded-t-md">

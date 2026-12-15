@@ -40,6 +40,10 @@ SQLITE_DOC_PAGES: List[Tuple[str, str]] = [
     ("foreignkeys", "constraints"),
     ("windowfunctions", "window-functions"),
     ("queryplanner", "indexes"),
+    ("about", "overview"),
+    ("whentouse", "overview"),
+    ("omitted", "overview"),
+    ("quirks", "overview"),
 ]
 
 
@@ -85,7 +89,15 @@ def write_sources_markdown(sources: List[IngestedSource], output_path: Path) -> 
             f"| `{src.slug}` | {safe_title} | `{src.topic_tag}` | "
             f"{src.url} | {src.license_name} | {src.retrieved_date} |"
         )
-    lines.append("")
+    lines.extend(
+        [
+            "",
+            "## Scope & Limitations",
+            "",
+            "QueryTutor is a SQLite reference tutor. Only official public-domain SQLite documentation pages are indexed above, and general database concepts or other database engines' features that SQLite's documentation does not cover remain out of scope.",
+            "",
+        ]
+    )
     output_path.write_text("\n".join(lines), encoding="utf-8")
 
 

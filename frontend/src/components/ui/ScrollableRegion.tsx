@@ -13,7 +13,6 @@ interface ScrollableRegionProps {
   ariaLabel: string;
   fadeSurface?: "card" | "low";
   maxHeightClassName?: string;
-  scrollHint?: string | false;
   className?: string;
   children: ReactNode;
 }
@@ -80,7 +79,6 @@ export function ScrollableRegion({
   ariaLabel,
   fadeSurface = "card",
   maxHeightClassName = "max-h-64",
-  scrollHint = "Scroll for more columns",
   className = "",
   children,
 }: ScrollableRegionProps) {
@@ -92,7 +90,6 @@ export function ScrollableRegion({
   }>({ active: false, startX: 0, startScrollLeft: 0 });
   const [overflowsX, setOverflowsX] = useState(false);
   const [hasMoreRight, setHasMoreRight] = useState(false);
-  const [hasScrolled, setHasScrolled] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
   const syncOverflow = useCallback(() => {
@@ -102,9 +99,6 @@ export function ScrollableRegion({
     const moreRight = el.scrollWidth - el.clientWidth - el.scrollLeft > 2;
     setOverflowsX(isOverflowing);
     setHasMoreRight(moreRight);
-    if (el.scrollLeft > 0) {
-      setHasScrolled(true);
-    }
   }, []);
 
   useEffect(() => {
@@ -190,45 +184,34 @@ export function ScrollableRegion({
   };
 
   const fadeVar = fadeSurface === "low" ? "--color-surface-low" : "--color-surface-card";
-  const showHintBanner = Boolean(scrollHint) && overflowsX && !hasScrolled;
 
   return (
-    <div className={`w-full max-w-full min-w-0 flex flex-col ${className}`}>
-      <div className="relative w-full max-w-full min-w-0">
-        <div
-          ref={scrollRef}
-          tabIndex={0}
-          role="region"
-          aria-label={ariaLabel}
-          onScroll={syncOverflow}
-          onWheel={handleWheel}
-          onKeyDown={handleKeyDown}
-          onMouseDown={handleMouseDown}
-          className={`qt-scroll-region touch-pan-x touch-pan-y w-full max-w-full overflow-x-auto overflow-y-auto ${maxHeightClassName} ${
-            overflowsX ? (isDragging ? "cursor-grabbing select-none" : "cursor-grab") : ""
-          } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset`}
-        >
-          {children}
-        </div>
-        {hasMoreRight && (
-          <div
-            aria-hidden="true"
-            data-scroll-fade="right"
-            className="qt-scroll-fade-right pointer-events-none absolute top-0 right-0 w-6"
-            style={{
-              background: `linear-gradient(to left, var(${fadeVar}), transparent)`,
-              boxShadow: "-6px 0 10px -6px var(--color-border)",
-            }}
-          />
-        )}
+    <div className={`relative w-full max-w-full min-w-0 ${className}`}>
+      <div
+        ref={scrollRef}
+        tabIndex={0}
+        role="region"
+        aria-label={ariaLabel}
+        onScroll={syncOverflow}
+        onWheel={handleWheel}
+        onKeyDown={handleKeyDown}
+        onMouseDown={handleMouseDown}
+        className={`qt-scroll-region touch-pan-x touch-pan-y w-full max-w-full overflow-x-auto overflow-y-auto ${maxHeightClassName} ${
+          overflowsX ? (isDragging ? "cursor-grabbing select-none" : "cursor-grab") : ""
+        } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset`}
+      >
+        {children}
       </div>
-      {showHintBanner && (
+      {hasMoreRight && (
         <div
-          data-scroll-hint="true"
-          className="border-t border-border bg-surface-low px-2 py-1 font-mono text-label-sm text-ink-subtle"
-        >
-          {scrollHint}
-        </div>
+          aria-hidden="true"
+          data-scroll-fade="right"
+          className="qt-scroll-fade-right pointer-events-none absolute top-0 right-0 w-6"
+          style={{
+            background: `linear-gradient(to left, var(${fadeVar}), transparent)`,
+            boxShadow: "-6px 0 10px -6px var(--color-border)",
+          }}
+        />
       )}
     </div>
   );

@@ -35,7 +35,7 @@ class QueryRewriteResult:
 
 
 def _cache_key(question: str, model_name: str, num_alternatives: int) -> str:
-    norm_q = " ".join(question.split()).lower()
+    norm_q = re.sub(r"[?!.]+$", "", " ".join(question.split()).lower()).strip()
     raw = f"{model_name}|{num_alternatives}|{QUERY_REWRITE_SYSTEM_PROMPT}|{norm_q}"
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 

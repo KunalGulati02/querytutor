@@ -216,8 +216,12 @@ class HybridRetriever:
                 metas = res.get("metadatas", [[]])[0]
                 dists = res.get("distances", [[]])[0]
 
+                vector_hits = sorted(
+                    zip(ids, docs, metas, dists),
+                    key=lambda item: (round(float(item[3]), 8), str(item[0])),
+                )
                 for rank_idx, (cid, doc_text, meta, dist) in enumerate(
-                    zip(ids, docs, metas, dists), start=1
+                    vector_hits, start=1
                 ):
                     vec_sim = max(0.0, 1.0 - float(dist))
                     v_ranks[cid] = rank_idx
@@ -258,8 +262,7 @@ class HybridRetriever:
                         for idx in range(len(self._bm25_records))
                         if self._bm25_records[idx]["dialect"] == dialect and scores[idx] > 0.0
                     ],
-                    key=lambda item: item[1],
-                    reverse=True,
+                    key=lambda item: (-round(item[1], 12), self._bm25_records[item[0]]["chunk_id"]),
                 )[:candidate_k]
 
                 for rank_idx, (rec_idx, b_score) in enumerate(scored_indices, start=1):
@@ -294,6 +297,7 @@ class HybridRetriever:
 
         q_terms = set(tokenize_for_bm25(" ".join(variants)))
         q_lower = query.lower().strip()
+        is_what_is_are = q_lower.startswith(("what is ", "what are "))
         is_reference_intent = q_lower.startswith(
             ("how do i", "how to ", "what is ", "what are ", "what does ")
         )
@@ -322,14 +326,22 @@ class HybridRetriever:
                 if overlap > 0:
                     heading_mult += 0.12 * (overlap / len(q_terms))
 
-            # (b) Mild page-type preference for reference pages on "how do I" / "what is" queries.
+            # (b) Mild page-type preference for reference (and overview on "what is"/"what are") queries.
             page_type_mult = 1.0
             if use_page_type_boost and is_reference_intent:
-                page_type_mult = 1.15 if chunk.page_type == "reference" else 0.90
+                if is_what_is_are:
+                    page_type_mult = (
+                        1.15 if chunk.page_type in ("reference", "overview") else 0.90
+                    )
+                else:
+                    page_type_mult = 1.15 if chunk.page_type == "reference" else 0.90
 
             chunk.final_score = base_score * chunk.weight * heading_mult * page_type_mult
 
-        ranked = sorted(candidates.values(), key=lambda c: c.final_score, reverse=True)
+        ranked = sorted(
+            candidates.values(),
+            key=lambda c: (-round(c.final_score, 12), c.chunk_id),
+        )
 
         if rerank_active and ranked:
             rerank_pool = ranked[: max(k * 2, 10)]
@@ -342,7 +354,10 @@ class HybridRetriever:
             for chunk, r_score in zip(rerank_pool, rerank_scores):
                 chunk.rerank_score = float(r_score)
                 chunk.final_score = float(r_score) * chunk.weight
-            ranked = sorted(rerank_pool, key=lambda c: c.final_score, reverse=True)
+            ranked = sorted(
+                rerank_pool,
+                key=lambda c: (-round(c.final_score, 12), c.chunk_id),
+            )
 
         if diversity_active and len(ranked) > 1:
             top_results = self._apply_mmr_diversity(ranked=ranked, k=k)

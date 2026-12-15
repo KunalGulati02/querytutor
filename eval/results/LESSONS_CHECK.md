@@ -6,13 +6,13 @@
 
 | Order | Topic | Words | Cited Sections | Faithful | Score | Flagged Sentences & Reasoning |
 | :---: | :--- | :---: | :---: | :---: | :---: | :--- |
-| 1 | `select` (SELECT) | 183 | 5 | `True` | `1.00` | All sentences are directly supported by the provided documentation excerpts. |
-| 2 | `where` (WHERE) | 196 | 4 | `True` | `1.00` | All sentences are directly supported by the provided documentation excerpts [1], [2], [3], and [4]. |
-| 3 | `order-limit` (ORDER BY and LIMIT) | 205 | 3 | `True` | `1.00` | All sentences are directly supported by the provided documentation excerpts [1], [2], and [3]. |
-| 4 | `aggregates` (Aggregates) | 205 | 6 | `True` | `1.00` | All claims are directly supported by the provided documentation excerpts [1-6]. |
-| 5 | `group-by-having` (GROUP BY and HAVING) | 167 | 3 | `True` | `1.00` | All claims are directly supported by the provided documentation excerpts [1], [2], and [3]. |
-| 6 | `joins` (JOINs) | 211 | 3 | `True` | `1.00` | All sentences are directly supported by the provided documentation excerpts [1], [2], and [3]. |
-| 7 | `subqueries` (Subqueries and CTEs) | 187 | 4 | `True` | `1.00` | All sentences are directly supported by the provided documentation excerpts [1], [2], [3], and [4]. |
-| 8 | `dml` (INSERT UPDATE DELETE) | 190 | 4 | `True` | `1.00` | All claims are directly supported by the provided documentation excerpts [1], [2], [3], and [4]. |
-| 9 | `indexes` (Indexes) | 186 | 5 | `True` | `1.00` | All sentences are directly supported by the provided documentation excerpts [1], [2], [3], [4], and [5]. |
-| 10 | `transactions` (Transactions) | 168 | 4 | `True` | `1.00` | All sentences are directly supported by the provided documentation excerpts. |
+| 1 | `select` (SELECT) | 208 | 4 | `True` | `1.00` | All sentences are directly supported by the provided documentation excerpts [1], [2], [3], and [4]. |
+| 2 | `where` (WHERE) | 221 | 4 | `True` | `1.00` | All sentences are directly supported by the provided documentation excerpts [1], [2], [3], and [4]. |
+| 3 | `order-limit` (ORDER BY and LIMIT) | 171 | 3 | `True` | `1.00` | All sentences are directly supported by the provided documentation excerpts [1], [2], and [3]. |
+| 4 | `aggregates` (Aggregates) | 163 | 6 | `True` | `1.00` | All claims in the candidate answer are directly supported by the provided documentation excerpts. |
+| 5 | `group-by-having` (GROUP BY and HAVING) | 170 | 3 | `True` | `1.00` | All sentences are directly supported by the provided documentation excerpts. |
+| 6 | `joins` (JOINs) | 205 | 3 | `True` | `1.00` | All sentences are directly supported by the provided documentation excerpts [1], [2], and [3]. |
+| 7 | `subqueries` (Subqueries and CTEs) | 188 | 5 | `True` | `1.00` | All sentences are directly supported by the provided documentation excerpts. |
+| 8 | `dml` (INSERT UPDATE DELETE) | 192 | 4 | `True` | `1.00` | All sentences are directly supported by the provided documentation excerpts [1], [2], [3], and [4]. |
+| 9 | `indexes` (Indexes) | 193 | 5 | `True` | `1.00` | All sentences are directly supported by the provided documentation excerpts [1], [2], [3], [4], and [5]. |
+| 10 | `transactions` (Transactions) | 222 | 4 | `True` | `1.00` | All claims are directly supported by the provided documentation excerpts [1], [2], [3], and [4]. |

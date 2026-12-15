@@ -22,6 +22,7 @@ import {
   recordSubmissionAttempt,
   revealNextHint,
   saveDraftSql,
+  type AttemptLogEntry,
   type PracticeProgressMap,
 } from "../practice/progress";
 import type { DatasetSchemaInfo, Exercise } from "../practice/types";
@@ -38,6 +39,7 @@ interface PracticeViewProps {
   onSelectExercise: (exerciseId: string) => void;
   progress: PracticeProgressMap;
   onProgressChange: (nextProgress: PracticeProgressMap) => void;
+  onSubmissionGraded?: (entry: AttemptLogEntry) => void;
   onBackToLesson: (topicId: string) => void;
   onOpenSource: (exercise: Exercise) => void;
   sourceLoading?: boolean;
@@ -63,6 +65,7 @@ export function PracticeView({
   onSelectExercise,
   progress,
   onProgressChange,
+  onSubmissionGraded,
   onBackToLesson,
   onOpenSource,
   sourceLoading = false,
@@ -142,10 +145,19 @@ export function PracticeView({
   const handleSubmit = async () => {
     if (panelState.kind === "running") return;
     setPanelState({ kind: "running", mode: "submit" });
+    const recordAtSubmit = getExerciseRecord(progress, currentExercise.id);
     const gradeResult = await getRunner().run(currentExercise, sql, DEFAULT_TIMEOUT_MS);
     onProgressChange(
       recordSubmissionAttempt(progress, currentExercise.id, gradeResult.passed, sql),
     );
+    onSubmissionGraded?.({
+      exerciseId: currentExercise.id,
+      topicId: currentExercise.topic,
+      timestamp: new Date().toISOString(),
+      status: gradeResult.status,
+      hintsRevealed: recordAtSubmit.hintsRevealed,
+      usedSolutionHint: recordAtSubmit.usedSolutionHint,
+    });
     setPanelState({ kind: "grade", gradeResult });
   };
 
@@ -442,7 +454,7 @@ export function PracticeView({
 
                     {previewSampleRows && (
                       <ScrollableRegion
-                        ariaLabel={`Schema preview for ${tbl.name} table`}
+                        ariaLabel={`${tbl.name} preview, scrollable table`}
                         fadeSurface="card"
                         maxHeightClassName="max-h-64"
                         className="mt-1 rounded-sm border border-border bg-surface-card"

@@ -29,8 +29,8 @@ Rules you must follow strictly:
 2. Answer ONLY using facts explicitly stated in the <context> excerpts. Do NOT use outside SQL knowledge, do NOT invent syntax, examples, or features not mentioned in the excerpts, and do NOT answer questions about other database engines (such as PostgreSQL, MySQL, Oracle) or unrelated topics. Statements not supported by the excerpts must be left out, never presented as cited facts.
 3. Only use an excerpt if it directly supports a point answering the user's question. Do NOT include tips drawn from loosely related or specialized tangential examples (such as graph-traversal CTE examples for a general query-speed question).
 4. If the question asks about something the excerpts only partly cover (for example asking about deleting a table when an excerpt only discusses deleting rows), explicitly state what the excerpt covers and do not present one operation as the other.
-5. You MUST synthesize and combine facts across multiple <context> excerpts whenever needed (including comparison questions like "difference between A and B", definitions, and "how do I ..." / "how can I ..." questions). Never refuse a topic whose concepts or techniques are explained in the excerpts. If an excerpt explicitly states that a feature or behavior is unsupported in SQLite, answer with that fact and cite it.
-6. Set "covered" to false, provide a brief decline in "answer", and set "used_indices" to [] ONLY when the <context> excerpts genuinely lack grounded facts about the subject(s) of the question (off-topic questions, other database engines, or SQL features absent from the excerpts).
+5. You MUST synthesize and combine facts across multiple <context> excerpts whenever needed (including comparison questions like "difference between A and B", definitions, and "how do I ..." / "how can I ..." questions). Never refuse a topic whose concepts, syntax, or behavior are described in the excerpts. Only state that SQLite does not implement or omits a feature when a retrieved excerpt explicitly names that exact feature as omitted or unsupported; never claim an unmentioned feature is omitted just because an excerpt lists other omitted features.
+6. Set "covered" to false, provide a brief decline in "answer", and set "used_indices" to [] ONLY when the question is off-topic (unrelated to SQLite/SQL, installing or setting up software, OS/file administration, administering other database engines such as PostgreSQL, MySQL, MongoDB, or Oracle, or how to connect to or use SQLite from an external programming language API—even if an excerpt mentions in passing that a language includes SQLite) OR when the <context> excerpts genuinely lack grounded facts about the subject(s) of the question (including SQL features absent from the excerpts).
 7. Answer length, structure, and formatting:
    - Keep the entire answer concise: at most 120 words by default.
    - Do NOT use markdown headings or section titles (#, ##, ###).
@@ -190,6 +190,259 @@ def _filter_and_renumber_citations(
     return renumbered_answer, citations
 
 
+_STOPWORDS = frozenset({
+    "the", "a", "an", "and", "or", "but", "if", "then", "else", "when", "where", "while",
+    "for", "of", "to", "in", "on", "by", "at", "from", "with", "without", "as", "is",
+    "are", "was", "were", "be", "been", "being", "have", "has", "had", "do", "does",
+    "did", "can", "could", "may", "might", "must", "will", "would", "should", "shall",
+    "not", "no", "nor", "this", "that", "these", "those", "it", "its", "they", "them",
+    "their", "you", "your", "we", "our", "what", "which", "who", "whom", "whose", "how",
+    "why", "all", "any", "each", "every", "both", "more", "most", "other", "another",
+    "such", "only", "own", "same", "so", "than", "too", "very", "just", "also", "still",
+    "already", "even", "rather", "instead", "used", "use", "using", "make", "makes",
+    "made", "allow", "allows", "allowed", "cause", "causes", "sql", "sqlite", "way",
+    "one", "two", "three", "example", "following", "below", "above", "here", "there",
+    "case", "cases", "often", "usually", "typically", "generally", "specifically",
+    "between", "before", "after", "during", "like", "want", "system", "engine",
+    "engines", "database", "databases", "work", "works", "feature", "features",
+    "provide", "provides", "provided", "include", "includes", "included", "contain",
+    "contains", "contained", "need", "needs", "needed", "well", "good", "many",
+    "much", "several", "various", "different", "similar", "act", "acts", "acting",
+    "serve", "serves", "serving", "design", "designed", "become", "becomes",
+})
+
+_SUFFIXES = ("ations", "ation", "ities", "ity", "ness", "ings", "ing", "ies", "ied", "ed", "es", "s")
+
+
+def _normalize_term(token: str) -> str:
+    low = token.lower()
+    for suf in _SUFFIXES:
+        if len(low) > len(suf) + 3 and low.endswith(suf):
+            if suf in ("ies", "ied"):
+                return low[:-3] + "y"
+            return low[: -len(suf)]
+    return low
+
+
+def _extract_distinctive_terms(text: str) -> List[str]:
+    raw = re.findall(r"[a-zA-Z0-9_]+", text)
+    seen: set[str] = set()
+    terms: List[str] = []
+    for tok in raw:
+        low = tok.lower()
+        if len(low) <= 1 or low in _STOPWORDS:
+            continue
+        norm = _normalize_term(low)
+        if norm not in seen:
+            seen.add(norm)
+            terms.append(norm)
+    return terms
+
+
+def _chunk_supports_claim(claim: str, chunk_text: str, require_all: bool = False) -> bool:
+    clean = re.sub(r"\[\d+\]", "", claim)
+    clean = re.sub(r"^\s*[-*]\s+", "", clean)
+    terms = _extract_distinctive_terms(clean)
+    if not terms:
+        return False
+    chunk_terms = set(_extract_distinctive_terms(chunk_text))
+    chunk_raw = set(re.findall(r"[a-z0-9_]+", chunk_text.lower()))
+    matched = [t for t in terms if t in chunk_terms or t in chunk_raw]
+    if require_all:
+        return len(terms) >= 2 and len(matched) == len(terms)
+    min_req = 1 if len(terms) <= 2 else 2
+    return len(matched) >= min_req and (len(matched) / len(terms)) >= 0.45
+
+
+def _split_line_claims(line: str) -> List[str]:
+    """Split a single line into sentence / inline-bullet claim segments without breaking code spans."""
+    # Protect inline code spans so periods or '*' inside `...` are never split.
+    placeholders: List[str] = []
+
+    def _mask(match: re.Match[str]) -> str:
+        placeholders.append(match.group(0))
+        return f"__CODE_{len(placeholders) - 1}__"
+
+    masked = re.sub(r"`[^`\n]+`", _mask, line)
+    raw_parts = re.split(
+        r"(?<=[.!?])\s+(?=(?:[-*]\s|[A-Z]))|(?<=[\]\w.!?])\s+(?=-\s)",
+        masked,
+    )
+    restored: List[str] = []
+    for part in raw_parts:
+        s = part.strip()
+        if not s:
+            continue
+        for idx, orig in enumerate(placeholders):
+            s = s.replace(f"__CODE_{idx}__", orig)
+        restored.append(s)
+    return restored
+
+
+def _check_segment_citations(
+    seg: str, cit_by_idx: Dict[int, Citation]
+) -> Tuple[str, set[int]]:
+    """Verify each citation run in seg against its cited chunk(s) and strip failing markers."""
+    runs = list(re.finditer(r"\[\d+\](?:\s*\[\d+\])*", seg))
+    if not runs:
+        return "", set()
+
+    kept_parts: List[str] = []
+    surviving_idxs: set[int] = set()
+    cursor = 0
+    prev_end = 0
+
+    for run in runs:
+        nums = [int(x) for x in re.findall(r"\[(\d+)\]", run.group(0))]
+        local_clause = seg[prev_end : run.start()].strip(" ,;:-")
+        # For brief inline joins with few terms, validate against the full sentence;
+        # for stacked runs (>2 citations), each cited chunk must support the whole claim.
+        claim_text = (
+            local_clause
+            if (len(nums) <= 2 and len(_extract_distinctive_terms(local_clause)) >= 3)
+            else seg
+        )
+        valid_nums: List[int] = []
+        for n in nums:
+            cit = cit_by_idx.get(n)
+            if cit is not None and _chunk_supports_claim(claim_text, cit.excerpt):
+                if len(nums) > 2 and not _chunk_supports_claim(seg, cit.excerpt):
+                    continue
+                if n not in valid_nums:
+                    valid_nums.append(n)
+
+        kept_parts.append(seg[cursor : run.start()])
+        if valid_nums:
+            kept_parts.append(" ".join(f"[{n}]" for n in valid_nums))
+            surviving_idxs.update(valid_nums)
+        cursor = run.end()
+        prev_end = run.end()
+
+    kept_parts.append(seg[cursor:])
+    if not surviving_idxs:
+        return "", set()
+
+    rebuilt = "".join(kept_parts)
+    rebuilt = re.sub(r"[ \t]{2,}", " ", rebuilt)
+    rebuilt = re.sub(r"[ \t]+([.,;:])", r"\1", rebuilt).strip()
+    return rebuilt, surviving_idxs
+
+
+def verify_and_prune_citation_support(
+    answer: str, citations: List[Citation]
+) -> Tuple[str, List[Citation]]:
+    """Drop unsupported sentences/citations and renumber surviving citations."""
+    if not answer.strip() or not citations:
+        return "", []
+
+    cit_by_idx = {c.index: c for c in citations}
+    union_text = "\n".join(c.excerpt for c in citations)
+
+    # First pass over prose (outside fenced code blocks) to verify cited sentences.
+    blocks = re.split(r"(```[\s\S]*?```)", answer)
+    kept_blocks: List[Optional[str]] = []
+    used_indices: set[int] = set()
+    uncited_candidates: List[Tuple[int, str]] = []
+
+    for b_idx, block in enumerate(blocks):
+        if block.startswith("```") and block.endswith("```"):
+            kept_blocks.append(block)
+            uncited_candidates.append((b_idx, block))
+            continue
+
+        out_lines: List[str] = []
+        for raw_line in block.splitlines():
+            stripped = raw_line.strip()
+            if not stripped:
+                out_lines.append("")
+                continue
+            segs = _split_line_claims(stripped)
+            kept_segs: List[str] = []
+            for seg in segs:
+                if CITATION_MARKER_RE.search(seg):
+                    updated_seg, seg_used = _check_segment_citations(seg, cit_by_idx)
+                    if updated_seg:
+                        kept_segs.append(updated_seg)
+                        used_indices.update(seg_used)
+                else:
+                    # Only retain uncited lines (e.g. verbatim SQL examples) if all distinctive terms appear in cited chunks.
+                    if _chunk_supports_claim(seg, union_text, require_all=True):
+                        kept_segs.append(seg)
+            if kept_segs:
+                out_lines.append(" ".join(kept_segs))
+        kept_blocks.append("\n".join(out_lines))
+
+    if not used_indices:
+        return "", []
+
+    # Prune unused citations and verify uncited code blocks against the surviving chunks only.
+    surviving_cits = [c for c in citations if c.index in used_indices]
+    surviving_union = "\n".join(c.excerpt for c in surviving_cits)
+    for b_idx, block_text in uncited_candidates:
+        if not _chunk_supports_claim(block_text, surviving_union, require_all=False):
+            kept_blocks[b_idx] = None
+
+    combined = "\n".join(b for b in kept_blocks if b is not None)
+    # Re-pass non-fence uncited lines against surviving_union in case a citation was pruned.
+    final_blocks = re.split(r"(```[\s\S]*?```)", combined)
+    cleaned_blocks: List[str] = []
+    for b in final_blocks:
+        if b.startswith("```") and b.endswith("```"):
+            cleaned_blocks.append(b)
+        else:
+            lines_ok: List[str] = []
+            for line in b.splitlines():
+                st = line.strip()
+                if not st:
+                    lines_ok.append("")
+                elif CITATION_MARKER_RE.search(st) or _chunk_supports_claim(st, surviving_union, require_all=True):
+                    lines_ok.append(st)
+            cleaned_blocks.append("\n".join(lines_ok))
+
+    pruned_text = "\n".join(cleaned_blocks)
+    pruned_text = re.sub(r"\n{3,}", "\n\n", pruned_text).strip()
+    if not pruned_text:
+        return "", []
+
+    # Renumber surviving citations consecutively [1..M].
+    old_to_new: Dict[int, int] = {}
+    renumbered_cits: List[Citation] = []
+    ordered_old: List[int] = []
+    for m in CITATION_MARKER_RE.finditer(pruned_text):
+        for part in m.group(1).split(","):
+            num = int(part.strip())
+            if num in used_indices and num not in ordered_old:
+                ordered_old.append(num)
+    if not ordered_old:
+        return "", []
+
+    for new_idx, old_idx in enumerate(ordered_old, start=1):
+        old_to_new[old_idx] = new_idx
+        c = cit_by_idx[old_idx]
+        renumbered_cits.append(
+            Citation(
+                index=new_idx,
+                label=c.label,
+                page_title=c.page_title,
+                heading_path=c.heading_path,
+                source_url=c.source_url,
+                excerpt=c.excerpt,
+            )
+        )
+
+    final_text = CITATION_MARKER_RE.sub(
+        lambda m: " ".join(
+            f"[{old_to_new[int(p.strip())]}]"
+            for p in m.group(1).split(",")
+            if int(p.strip()) in old_to_new
+        ),
+        pruned_text,
+    )
+    final_text = re.sub(r"[ \t]+([.,;:])", r"\1", final_text)
+    final_text = re.sub(r"\n{3,}", "\n\n", final_text).strip()
+    return final_text, renumbered_cits
+
+
 def _strip_markdown_headings_outside_code(text: str) -> str:
     """Remove accidental markdown heading prefixes (#, ##, ###) outside code blocks."""
     parts = re.split(r"(```[\s\S]*?```)", text)
@@ -272,8 +525,9 @@ def answer_question(
     final_answer, citations = _filter_and_renumber_citations(
         sanitized_answer, used_indices, chunks
     )
+    final_answer, citations = verify_and_prune_citation_support(final_answer, citations)
 
-    if not citations:
+    if not citations or not final_answer:
         return QAResult(
             covered=False,
             answer=NOT_COVERED_MESSAGE,

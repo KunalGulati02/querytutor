@@ -92,6 +92,40 @@ def test_answer_strips_markdown_headings_without_api_key() -> None:
     assert len(res.answer.split()) <= 120
 
 
+def test_unsupported_feature_answered_only_when_chunk_states_it() -> None:
+    """An omitted-feature excerpt allows stating what is unsupported; unmentioned features stay refused."""
+    omitted_chunk = RetrievedChunk(
+        chunk_id="om1",
+        page_slug="omitted",
+        page_title="SQL Features That SQLite Does Not Implement",
+        heading_path="SQL Features That SQLite Does Not Implement",
+        source_url="https://www.sqlite.org/omitted.html",
+        dialect="sqlite",
+        topic_tag="overview",
+        text="GRANT and REVOKE commands commonly found on client/server RDBMSes are not implemented.",
+        weight=1.0,
+        page_type="overview",
+        vector_score=0.72,
+        bm25_score=5.0,
+        final_score=0.03,
+    )
+    llm_yes = MockLLMService(
+        responder=lambda _s, _u: (
+            '{"covered": true, "answer": "SQLite does not implement GRANT and REVOKE [1].", "used_indices": [1]}'
+        )
+    )
+    res_supported_lim = answer_question("does SQLite support GRANT and REVOKE", [omitted_chunk], llm_yes)
+    assert res_supported_lim.covered is True
+    assert len(res_supported_lim.citations) == 1
+
+    llm_no = MockLLMService(
+        responder=lambda _s, _u: '{"covered": false, "answer": "Not covered.", "used_indices": []}'
+    )
+    res_absent = answer_question("does SQLite support stored procedures", [omitted_chunk], llm_no)
+    assert res_absent.covered is False
+    assert res_absent.answer == NOT_COVERED_MESSAGE
+
+
 @pytest.mark.skipif(not _indexes_present(), reason="Local Chroma/BM25 indexes not built")
 @pytest.mark.parametrize("question", SHOULD_ANSWER_QUESTIONS)
 def test_should_answer_questions_retrieve_sufficient_context(question: str) -> None:
@@ -160,7 +194,7 @@ def test_should_answer_pipeline_returns_covered_with_citations(question: str) ->
     ]
     llm = MockLLMService(
         responder=lambda _s, _u: (
-            '{"covered": true, "answer": "Grounded synthesis [1] [2].", "used_indices": [1, 2]}'
+            '{"covered": true, "answer": "WHERE filters input rows before grouping [1], while HAVING is evaluated for each group [2].", "used_indices": [1, 2]}'
         )
     )
     res = answer_question(question, chunks, llm)
@@ -171,9 +205,9 @@ def test_should_answer_pipeline_returns_covered_with_citations(question: str) ->
 def test_filter_citations_deduplicates_non_adjacent_repeats_in_run() -> None:
     """Collapse '[1] [2] [1]' -> '[1] [2]' after same-section chunks renumber to the same index."""
     chunks = [
-        RetrievedChunk("c1", "queryplanner", "Query Planning", "1.3. Lookup By Index", "u1", "sqlite", "indexes", "a", 1.0, vector_score=0.70, bm25_score=5.0),
-        RetrievedChunk("c2", "queryplanner", "Query Planning", "1.7. Covering Indexes", "u2", "sqlite", "indexes", "b", 1.0, vector_score=0.68, bm25_score=4.5),
-        RetrievedChunk("c3", "queryplanner", "Query Planning", "1.3. Lookup By Index", "u1", "sqlite", "indexes", "c", 1.0, vector_score=0.65, bm25_score=4.0),
+        RetrievedChunk("c1", "queryplanner", "Query Planning", "1.3. Lookup By Index", "u1", "sqlite", "indexes", "Indexes use binary B-trees for fast search.", 1.0, vector_score=0.70, bm25_score=5.0),
+        RetrievedChunk("c2", "queryplanner", "Query Planning", "1.7. Covering Indexes", "u2", "sqlite", "indexes", "Covering indexes use binary B-trees without table lookups.", 1.0, vector_score=0.68, bm25_score=4.5),
+        RetrievedChunk("c3", "queryplanner", "Query Planning", "1.3. Lookup By Index", "u1", "sqlite", "indexes", "Indexes use binary B-trees for lookup.", 1.0, vector_score=0.65, bm25_score=4.0),
     ]
     llm = MockLLMService(
         responder=lambda _s, _u: '{"covered": true, "answer": "Indexes use B-trees [1] [2] [3].", "used_indices": [1, 2, 3]}'
@@ -182,6 +216,69 @@ def test_filter_citations_deduplicates_non_adjacent_repeats_in_run() -> None:
     assert res.covered is True
     assert res.answer == "Indexes use B-trees [1] [2]."
     assert [c.index for c in res.citations] == [1, 2]
+
+
+def test_citation_support_prunes_unsupported_citations_and_sentences() -> None:
+    """Drop unsupported citations from a >2 run, renumber used citations, and drop unsupported sentences."""
+    from backend.rag.qa import Citation, verify_and_prune_citation_support
+
+    cits = [
+        Citation(1, "SELECT — 1. Overview", "SELECT", "1. Overview", "u1", "The SELECT statement queries the database and returns zero or more rows."),
+        Citation(2, "Appropriate Uses For SQLite — 1. Situations", "Appropriate Uses For SQLite", "1. Situations", "u2", "SQLite works well for embedded devices and application file formats."),
+        Citation(3, "Query Planning — Overview", "Query Planning", "Overview", "u3", "The best feature of SQL is that it is a declarative language, not a procedural language. You tell the system what you want to compute, not how to compute it."),
+        Citation(4, "SQL Language Expressions — 14. Boolean Expressions", "SQL Language Expressions", "14. Boolean Expressions", "u4", "The SQL language features several contexts where an expression is evaluated and converted to a boolean value: WHERE, HAVING, and ON clauses."),
+    ]
+    answer = (
+        "SQL is a declarative language where you tell the system what you want to compute rather than how to compute it [1] [2] [3].\n\n"
+        "- SQL features contexts where expressions are evaluated and converted to boolean values, such as WHERE, HAVING, and ON clauses [4].\n"
+        "- Unrelated invented claim about stored triggers [2]."
+    )
+    pruned_text, pruned_cits = verify_and_prune_citation_support(answer, cits)
+    assert [c.label for c in pruned_cits] == [
+        "Query Planning — Overview",
+        "SQL Language Expressions — 14. Boolean Expressions",
+    ]
+    assert "[1]." in pruned_text and "[2]." in pruned_text
+    assert "[3]" not in pruned_text and "[4]" not in pruned_text
+    assert "invented claim" not in pruned_text
+
+
+def test_citation_support_returns_not_covered_when_nothing_supported_remains() -> None:
+    """When all claims fail citation support, answer_question must return NOT_COVERED_MESSAGE."""
+    chunks = [
+        RetrievedChunk(
+            chunk_id="c1",
+            page_slug="lang_select",
+            page_title="SELECT",
+            heading_path="1. Overview",
+            source_url="https://www.sqlite.org/lang_select.html",
+            dialect="sqlite",
+            topic_tag="select",
+            text="The SELECT statement queries the database without modifying data.",
+            weight=1.0,
+            page_type="reference",
+            vector_score=0.70,
+            bm25_score=5.0,
+            final_score=0.03,
+        )
+    ]
+    llm = MockLLMService(
+        responder=lambda _s, _u: (
+            '{"covered": true, "answer": "PostgreSQL supports streaming replication across replicas [1].", "used_indices": [1]}'
+        )
+    )
+    res = answer_question("What is replication?", chunks, llm)
+    assert res.covered is False
+    assert res.answer == NOT_COVERED_MESSAGE
+    assert res.citations == []
+
+
+def test_rewrite_cache_key_normalizes_case_whitespace_and_punctuation() -> None:
+    from backend.retrieval.query_rewriter import _cache_key
+
+    assert _cache_key("what are indexes", "gemini-3.5-flash-lite", 2) == _cache_key(
+        "  What   are indexes?! ", "gemini-3.5-flash-lite", 2
+    )
 
 
 @pytest.mark.parametrize("question", SHOULD_REFUSE_QUESTIONS + ["what is ILIKE"])

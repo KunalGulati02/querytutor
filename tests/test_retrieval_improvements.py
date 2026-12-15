@@ -6,6 +6,7 @@ from typing import Dict, List
 from fastapi.testclient import TestClient
 
 from backend.config import Settings
+from backend.ingestion.chunker import infer_page_type
 from backend.llm import MockLLMService
 from backend.main import create_app
 from backend.retrieval.query_rewriter import QUERY_REWRITE_SYSTEM_PROMPT, rewrite_query_for_docs
@@ -123,3 +124,78 @@ def test_app_ask_uses_disk_rewrite_cache_on_repeated_question(tmp_path: Path) ->
         assert rw_calls["n"] == 1
         assert qa_calls["n"] == 2
         assert cache_file.exists()
+
+
+def test_overview_page_type_preference_for_what_is_queries() -> None:
+    """Overview chunks match reference preference on 'what is'/'what are' without page-name hardcoding."""
+    assert infer_page_type("about", "overview") == "overview"
+    assert infer_page_type("whentouse", "overview") == "overview"
+    assert infer_page_type("omitted", "overview") == "overview"
+    assert infer_page_type("quirks", "overview") == "overview"
+    assert infer_page_type("queryplanner", "indexes") == "explanatory"
+    assert infer_page_type("lang_select", "select") == "reference"
+
+    retriever = HybridRetriever(Settings())
+    overview_chunk = RetrievedChunk(
+        chunk_id="ov1",
+        page_slug="p_ov",
+        page_title="Overview Doc",
+        heading_path="Situations Where It Works",
+        source_url="https://example.invalid/ov",
+        dialect="sqlite",
+        topic_tag="overview",
+        text="Embedded serverless file format.",
+        weight=1.0,
+        page_type="overview",
+        vector_score=0.70,
+        bm25_score=3.0,
+    )
+    explanatory_chunk = RetrievedChunk(
+        chunk_id="ex1",
+        page_slug="p_ex",
+        page_title="Planner Doc",
+        heading_path="Overview",
+        source_url="https://example.invalid/ex",
+        dialect="sqlite",
+        topic_tag="indexes",
+        text="Declarative query planning overview.",
+        weight=1.0,
+        page_type="explanatory",
+        vector_score=0.70,
+        bm25_score=3.0,
+    )
+    retriever._bm25 = type("_BM25Stub", (), {"get_scores": staticmethod(lambda _t: [3.0, 3.0])})()  # type: ignore[assignment]
+    retriever._bm25_records = [
+        {
+            "chunk_id": overview_chunk.chunk_id,
+            "page_slug": overview_chunk.page_slug,
+            "page_title": overview_chunk.page_title,
+            "heading_path": overview_chunk.heading_path,
+            "source_url": overview_chunk.source_url,
+            "dialect": overview_chunk.dialect,
+            "topic_tag": overview_chunk.topic_tag,
+            "text": overview_chunk.text,
+            "weight": overview_chunk.weight,
+            "page_type": "overview",
+        },
+        {
+            "chunk_id": explanatory_chunk.chunk_id,
+            "page_slug": explanatory_chunk.page_slug,
+            "page_title": explanatory_chunk.page_title,
+            "heading_path": explanatory_chunk.heading_path,
+            "source_url": explanatory_chunk.source_url,
+            "dialect": explanatory_chunk.dialect,
+            "topic_tag": explanatory_chunk.topic_tag,
+            "text": explanatory_chunk.text,
+            "weight": explanatory_chunk.weight,
+            "page_type": "explanatory",
+        },
+    ]
+
+    what_is_res = retriever.retrieve("what is embedded storage", dialect="sqlite", mode="bm25", use_query_rewrite=False)
+    assert [c.chunk_id for c in what_is_res] == ["ov1", "ex1"]
+    assert what_is_res[0].final_score > what_is_res[1].final_score
+
+    # On "how do i", overview does NOT receive the reference-only boost.
+    how_to_res = retriever.retrieve("how do i embedded storage", dialect="sqlite", mode="bm25", use_query_rewrite=False)
+    assert how_to_res[0].final_score == how_to_res[1].final_score

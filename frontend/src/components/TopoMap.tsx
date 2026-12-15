@@ -3,6 +3,12 @@ import { generateTopoContours, shouldAnimateTopoMap } from "./topoGenerator";
 
 export type TopoMapVariant = "hero" | "card" | "thumbnail" | "loading";
 
+export interface TopoPointMarker {
+  id: string;
+  x: number;
+  y: number;
+}
+
 export interface TopoMapProps {
   seed: string | number;
   width?: number;
@@ -11,6 +17,7 @@ export interface TopoMapProps {
   scale?: number;
   showMarker?: boolean;
   markerPosition?: { x: number; y: number };
+  completedMarkers?: TopoPointMarker[];
   animated?: boolean;
   variant?: TopoMapVariant;
   ariaLabel?: string;
@@ -33,6 +40,7 @@ export function TopoMap({
   scale = 1,
   showMarker = false,
   markerPosition = { x: 0.72, y: 0.42 },
+  completedMarkers,
   animated = false,
   variant = "card",
   ariaLabel,
@@ -148,8 +156,25 @@ export function TopoMap({
           ))}
         </g>
 
+        {completedMarkers?.map((pt) => {
+          const cx = Math.max(10, Math.min(width - 10, pt.x * width));
+          const cy = Math.max(10, Math.min(height - 10, pt.y * height));
+          return (
+            <circle
+              key={pt.id}
+              cx={cx}
+              cy={cy}
+              r={4}
+              fill="var(--color-accent)"
+              stroke="var(--color-topo-paper)"
+              strokeWidth={1.5}
+              data-topo-completed={pt.id}
+            />
+          );
+        })}
+
         {showMarker && (
-          <g>
+          <g data-topo-current="true">
             <circle
               cx={markerX}
               cy={markerY}
