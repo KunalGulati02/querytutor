@@ -166,11 +166,11 @@ export function ChatView({
       <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-6">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
           {messages.map((msg, idx) => {
-            if (msg.role === "user") {
+                if (msg.role === "user") {
               return (
                 <div key={msg.id} className="flex justify-end">
-                  <div className="max-w-xl rounded-lg border border-border bg-surface-card p-4 shadow-sm">
-                    <div className="mb-1 flex items-center justify-between gap-4">
+                  <div className="min-w-0 max-w-full sm:max-w-xl rounded-lg border border-border bg-surface-card p-4 shadow-sm">
+                    <div className="mb-1 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
                       <span className="font-mono text-label-sm uppercase text-ink-subtle">
                         You
                       </span>
@@ -218,8 +218,8 @@ export function ChatView({
             const citations = msg.citations ?? [];
 
             return (
-              <Card key={msg.id} className="flex flex-col gap-4">
-                <div className="flex items-center justify-between gap-2">
+              <Card key={msg.id} className="flex flex-col gap-4 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <BookOpen className="h-4 w-4 text-accent" aria-hidden="true" />
                     <span className="text-headline-sm text-ink">QueryTutor</span>
@@ -237,7 +237,7 @@ export function ChatView({
                 />
 
                 {citations.length > 0 && (
-                  <div className="border-t border-border pt-3 flex flex-wrap items-center gap-2">
+                  <div className="border-t border-border pt-3 flex flex-wrap items-center gap-2 min-w-0">
                     <span className="font-mono text-label-sm uppercase text-ink-subtle">
                       Sources
                     </span>
@@ -246,12 +246,12 @@ export function ChatView({
                         key={cit.index}
                         type="button"
                         onClick={() => onOpenCitation(cit, citations, msg.content)}
-                        className="inline-flex min-h-10 sm:min-h-0 items-center gap-2 rounded-full border border-border bg-surface-card px-3 py-1 text-body-sm text-ink-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                        className="inline-flex min-h-10 sm:min-h-0 max-w-full items-start gap-2 rounded-lg sm:rounded-full border border-border bg-surface-card px-3 py-2 sm:py-1 text-left text-body-sm text-ink-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                       >
-                        <span className="font-mono text-label-sm font-semibold text-accent">
+                        <span className="shrink-0 font-mono text-label-sm font-semibold text-accent">
                           [{cit.index}]
                         </span>
-                        <span className="truncate max-w-xs">{cit.label}</span>
+                        <span className="min-w-0 break-words">{cit.label}</span>
                       </button>
                     ))}
                   </div>

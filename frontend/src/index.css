@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 :root {
+  color-scheme: light;
   --color-bg: #faf9fd;
   --color-surface-low: #f4f3f7;
   --color-surface: #efedf1;
@@ -31,6 +32,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --color-bg: #121315;
   --color-surface-low: #1b1c1e;
   --color-surface: #1f2022;
@@ -133,4 +135,41 @@ caption.sr-only {
   .drawer-footer-version-pill {
     display: none;
   }
+}
+
+@media (max-width: 379px) {
+  .header-mode-icon {
+    display: none;
+  }
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .qt-scroll-region {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-text-subtle) var(--color-surface-low);
+  }
+}
+
+.qt-scroll-region::-webkit-scrollbar {
+  height: 12px;
+  width: 12px;
+}
+
+.qt-scroll-region::-webkit-scrollbar-track {
+  background: var(--color-surface-low);
+  border-top: 1px solid var(--color-border);
+}
+
+.qt-scroll-region::-webkit-scrollbar-thumb {
+  background-color: var(--color-text-subtle);
+  border-radius: 6px;
+  border: 2px solid var(--color-surface-low);
+}
+
+.qt-scroll-region::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-accent);
+}
+
+.qt-scroll-fade-right {
+  bottom: 12px;
 }

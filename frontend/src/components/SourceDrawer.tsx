@@ -202,7 +202,7 @@ export function SourceDrawer({
                       <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-accent-text font-mono text-label-sm">
                         {item.index}
                       </span>
-                      <span className="min-w-0 flex-1 text-body-sm text-ink truncate">
+                      <span className="min-w-0 flex-1 text-left text-body-sm text-ink break-words">
                         {item.label}
                       </span>
                     </button>

@@ -122,6 +122,7 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
         ariaLabel={`${lang || "SQL"} code block`}
         fadeSurface="card"
         maxHeightClassName=""
+        scrollHint={false}
       >
         <pre className="m-0 w-max min-w-full p-4 font-mono text-code-md text-ink">
           <code>{code}</code>

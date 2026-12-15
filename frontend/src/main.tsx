@@ -1,7 +1,11 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import { runLayoutAudit } from "./practice/domAudit";
 import "./index.css";
+
+(window as unknown as { __qtLayoutAudit?: typeof runLayoutAudit }).__qtLayoutAudit =
+  runLayoutAudit;
 
 // Apply saved or query-param theme synchronously before first paint to prevent theme flash.
 const paramTheme = new URLSearchParams(window.location.search).get("theme");

@@ -317,7 +317,7 @@ export function AppShell({
           onClick={dismissMobileDrawer}
         >
           <aside
-            className="h-full w-72 max-w-full"
+            className="h-full w-72 sm:w-80 max-w-full"
             onClick={(e) => e.stopPropagation()}
           >
             {renderSidebarContent(true)}
@@ -326,8 +326,8 @@ export function AppShell({
       )}
 
       <div className="flex min-w-0 flex-1 flex-col h-full">
-        <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-bg px-4 sm:px-6">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        <header className="flex h-14 shrink-0 items-center justify-between gap-1 sm:gap-2 border-b border-border bg-bg px-2 sm:px-6">
+          <div className="flex items-center gap-1 sm:gap-3 min-w-0">
             <button
               ref={menuButtonRef}
               type="button"
@@ -346,7 +346,7 @@ export function AppShell({
               <Menu className="h-4 w-4" aria-hidden="true" />
             </button>
 
-            <div className="inline-flex items-center rounded-md border border-border bg-surface-low p-1">
+            <div className="inline-flex min-w-0 items-center rounded-md border border-border bg-surface-low p-1">
               <button
                 type="button"
                 onClick={() => onChangeMode("ask")}
@@ -355,7 +355,7 @@ export function AppShell({
                   : "text-ink-muted hover:text-ink"
                   }`}
               >
-                <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                <MessageSquare className="header-mode-icon h-3.5 w-3.5" aria-hidden="true" />
                 <span>Ask</span>
               </button>
               <button
@@ -366,7 +366,7 @@ export function AppShell({
                   : "text-ink-muted hover:text-ink"
                   }`}
               >
-                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                <BookOpen className="header-mode-icon h-3.5 w-3.5" aria-hidden="true" />
                 <span>Learn</span>
               </button>
               <button
@@ -377,7 +377,7 @@ export function AppShell({
                   : "text-ink-muted hover:text-ink"
                   }`}
               >
-                <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <Code2 className="header-mode-icon h-3.5 w-3.5" aria-hidden="true" />
                 <span>Practice</span>
               </button>
             </div>
