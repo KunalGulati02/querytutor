@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BookOpen,
   Check,
@@ -69,6 +69,38 @@ export function AppShell({
 }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const wasMobileDrawerOpenRef = useRef(false);
+  const restoreFocusOnCloseRef = useRef(false);
+
+  const dismissMobileDrawer = useCallback(() => {
+    restoreFocusOnCloseRef.current = true;
+    setMobileDrawerOpen(false);
+  }, []);
+
+  useEffect(() => {
+    if (mobileDrawerOpen) {
+      wasMobileDrawerOpenRef.current = true;
+      closeButtonRef.current?.focus();
+      const handleKeyDown = (event: KeyboardEvent) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          dismissMobileDrawer();
+        }
+      };
+      window.addEventListener("keydown", handleKeyDown);
+      return () => window.removeEventListener("keydown", handleKeyDown);
+    }
+
+    if (wasMobileDrawerOpenRef.current) {
+      wasMobileDrawerOpenRef.current = false;
+      if (restoreFocusOnCloseRef.current) {
+        restoreFocusOnCloseRef.current = false;
+        menuButtonRef.current?.focus();
+      }
+    }
+  }, [mobileDrawerOpen, dismissMobileDrawer]);
 
   const completedSet = new Set(completedTopicIds);
   const sidebarTopics: CurriculumTopicItem[] =
@@ -83,11 +115,11 @@ export function AppShell({
       })
       : DEFAULT_TOPICS;
 
-  const sidebarContent = (
+  const renderSidebarContent = (isMobileDrawer: boolean) => (
     <div className="flex h-full flex-col justify-between bg-surface-low border-r border-border">
       <div className="flex flex-col gap-3 p-4 border-b border-border">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
             <div className="h-8 w-8 shrink-0 overflow-hidden rounded-md border border-border">
               <TopoMap
                 seed="querytutor-mark"
@@ -99,9 +131,24 @@ export function AppShell({
                 variant="thumbnail"
               />
             </div>
-            <span className="text-headline-md text-ink truncate">QueryTutor</span>
+            <span className="text-headline-md text-ink min-w-0 truncate">QueryTutor</span>
           </div>
-          <Chip tone="neutral">SQLite</Chip>
+          {isMobileDrawer ? (
+            <div className="flex items-center gap-2 shrink-0">
+              <Chip tone="neutral" className="drawer-header-version-pill">SQLite</Chip>
+              <button
+                ref={closeButtonRef}
+                type="button"
+                onClick={dismissMobileDrawer}
+                aria-label="Close menu"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-surface-card border border-border text-ink hover:bg-surface-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          ) : (
+            <Chip tone="neutral" className="shrink-0">SQLite</Chip>
+          )}
         </div>
 
         <Button
@@ -225,9 +272,14 @@ export function AppShell({
         </div>
       </div>
 
-      <div className="flex items-center justify-between border-t border-border bg-surface p-4">
-        <div className="flex flex-col min-w-0">
-          <span className="text-body-sm font-medium text-ink">SQLite Dialect</span>
+      <div className="flex items-center justify-between gap-2 border-t border-border bg-surface p-4">
+        <div className="flex flex-col min-w-0 flex-1">
+          <div className="flex items-center gap-2 min-w-0 flex-wrap">
+            <span className="text-body-sm font-medium text-ink">SQLite Dialect</span>
+            {isMobileDrawer && (
+              <Chip tone="neutral" className="drawer-footer-version-pill">SQLite</Chip>
+            )}
+          </div>
           <span className="font-mono text-label-sm text-ink-subtle">
             {ingestedPageCount !== null ? `${ingestedPageCount} doc pages` : "Docs local"}
           </span>
@@ -252,28 +304,23 @@ export function AppShell({
     <div className="flex h-screen w-full overflow-hidden bg-bg text-ink">
       {sidebarOpen && (
         <aside className="hidden lg:block w-72 shrink-0 h-full">
-          {sidebarContent}
+          {renderSidebarContent(false)}
         </aside>
       )}
 
       {mobileDrawerOpen && (
         <div
           className="fixed inset-0 z-50 flex lg:hidden bg-ink/40"
-          onClick={() => setMobileDrawerOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
+          onClick={dismissMobileDrawer}
         >
           <aside
-            className="relative h-full w-72 max-w-full"
+            className="h-full w-72 max-w-full"
             onClick={(e) => e.stopPropagation()}
           >
-            <button
-              type="button"
-              onClick={() => setMobileDrawerOpen(false)}
-              aria-label="Close navigation menu"
-              className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-md bg-surface-card border border-border text-ink"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-            {sidebarContent}
+            {renderSidebarContent(true)}
           </aside>
         </div>
       )}
@@ -282,6 +329,7 @@ export function AppShell({
         <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-bg px-4 sm:px-6">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
+              ref={menuButtonRef}
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
               aria-label="Open navigation menu"

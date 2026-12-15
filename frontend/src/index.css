@@ -122,3 +122,15 @@ caption.sr-only {
   white-space: normal;
   clip-path: inset(50%);
 }
+
+@media (max-width: 399px) {
+  .drawer-header-version-pill {
+    display: none;
+  }
+}
+
+@media (min-width: 400px) {
+  .drawer-footer-version-pill {
+    display: none;
+  }
+}
