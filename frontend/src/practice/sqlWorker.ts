@@ -1,20 +1,22 @@
 import initSqlJs, { type SqlJsStatic } from 'sql.js';
 import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
 import { getDatasetSql, getHiddenDatasetSql } from './datasets';
-import { gradeExerciseSync, previewSqlSync } from './grader';
-import type { Exercise, GradeResult, RunResult } from './types';
+import { extractDatasetSchemaSync, gradeExerciseSync, previewSqlSync } from './grader';
+import type { DatasetId, DatasetSchemaInfo, Exercise, GradeResult, RunResult } from './types';
 
 export interface GradeWorkerRequest {
   requestId: string;
-  action?: 'grade' | 'run';
-  exercise: Exercise;
-  learnerSql: string;
+  action?: 'grade' | 'run' | 'schema';
+  exercise?: Exercise;
+  learnerSql?: string;
+  datasetId?: DatasetId;
 }
 
 export interface GradeWorkerResponse {
   requestId: string;
   result?: GradeResult;
   runResult?: RunResult;
+  schemaResult?: DatasetSchemaInfo;
   error?: string;
 }
 
@@ -37,9 +39,24 @@ interface WorkerLikeScope {
 const workerScope = self as unknown as WorkerLikeScope;
 
 workerScope.onmessage = async (event: MessageEvent<GradeWorkerRequest>) => {
-  const { requestId, action = 'grade', exercise, learnerSql } = event.data;
+  const { requestId, action = 'grade', exercise, learnerSql = '', datasetId } = event.data;
   try {
     const SQL = await getSqlInstance();
+    if (action === 'schema') {
+      const targetDataset = datasetId ?? exercise?.dataset_id;
+      if (!targetDataset) {
+        throw new Error('Missing datasetId for schema inspection.');
+      }
+      const visibleSql = getDatasetSql(targetDataset);
+      const schemaResult = extractDatasetSchemaSync(SQL, visibleSql, targetDataset);
+      workerScope.postMessage({ requestId, schemaResult });
+      return;
+    }
+
+    if (!exercise) {
+      throw new Error('Missing exercise payload.');
+    }
+
     const visibleSql = getDatasetSql(exercise.dataset_id);
     if (action === 'run') {
       const runResult = previewSqlSync(SQL, visibleSql, exercise, learnerSql);

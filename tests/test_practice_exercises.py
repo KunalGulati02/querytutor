@@ -3,10 +3,12 @@
 import json
 from pathlib import Path
 import pickle
+from fastapi.testclient import TestClient
 import pytest
 
-from backend.config import get_settings
+from backend.config import Settings, get_settings
 from backend.curriculum.loader import load_curriculum
+from backend.main import create_app
 from backend.sanitizer import find_emojis
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -92,3 +94,39 @@ def test_practice_datasets_and_exercises_have_no_emojis() -> None:
 
     raw_exercises = EXERCISES_PATH.read_text(encoding="utf-8")
     assert not find_emojis(raw_exercises), "Emoji found in exercises.json"
+
+
+def test_sources_chunk_endpoint_returns_full_excerpt_for_exercise_source(tmp_path: Path) -> None:
+    app = create_app(skip_startup_validation=True)
+    with TestClient(app) as client:
+        resp = client.get(
+            "/sources/chunk",
+            params={
+                "page_slug": "lang_createindex",
+                "heading_path": "1. Syntax",
+            },
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["page_title"] == "CREATE INDEX"
+        assert body["heading_path"] == "1. Syntax"
+        assert "CREATE INDEX" in body["excerpt"]
+        assert body["source_url"].startswith("https://")
+
+        missing = client.get(
+            "/sources/chunk",
+            params={"page_slug": "lang_select", "heading_path": "Does Not Exist"},
+        )
+        assert missing.status_code == 404
+
+    missing_idx_settings = Settings(bm25_index_path=str(tmp_path / "missing_bm25.pkl"))
+    app_no_idx = create_app(
+        settings_override=missing_idx_settings,
+        skip_startup_validation=True,
+    )
+    with TestClient(app_no_idx) as client_no_idx:
+        resp_503 = client_no_idx.get(
+            "/sources/chunk",
+            params={"page_slug": "lang_select", "heading_path": "1. Overview"},
+        )
+        assert resp_503.status_code == 503

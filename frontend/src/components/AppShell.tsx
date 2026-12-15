@@ -15,7 +15,7 @@ import type { CurriculumTopic } from "../types/api";
 import { TopoMap } from "./TopoMap";
 import { Button, Chip } from "./ui";
 
-export type AppMode = "ask" | "learn";
+export type AppMode = "ask" | "learn" | "practice";
 
 export interface CurriculumTopicItem {
   id: string;
@@ -45,6 +45,8 @@ interface AppShellProps {
   topics: CurriculumTopic[];
   selectedTopicId: string | null;
   completedTopicIds: string[];
+  solvedPracticeCount?: number;
+  totalPracticeCount?: number;
   onSelectSidebarTopic: (topicId: string, fallbackPrompt: string) => void;
   ingestedPageCount: number | null;
   children: ReactNode;
@@ -59,6 +61,8 @@ export function AppShell({
   topics,
   selectedTopicId,
   completedTopicIds,
+  solvedPracticeCount = 0,
+  totalPracticeCount = 25,
   onSelectSidebarTopic,
   ingestedPageCount,
   children,
@@ -158,13 +162,25 @@ export function AppShell({
               </Chip>
             </button>
 
-            <div className="flex min-h-10 items-center justify-between rounded-md px-3 py-2 text-body-sm text-ink-subtle opacity-75">
+            <button
+              type="button"
+              onClick={() => {
+                onChangeMode("practice");
+                setMobileDrawerOpen(false);
+              }}
+              className={`flex min-h-10 w-full items-center justify-between rounded-md px-3 py-2 text-left text-body-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${activeMode === "practice"
+                ? "bg-surface font-medium text-accent"
+                : "text-ink-muted hover:bg-surface-high hover:text-ink"
+                }`}
+            >
               <span className="flex items-center gap-2">
                 <Code2 className="h-4 w-4" aria-hidden="true" />
                 <span>Practice Arena</span>
               </span>
-              <span className="font-mono text-label-sm text-ink-subtle">Soon</span>
-            </div>
+              <Chip tone={activeMode === "practice" ? "accent" : "neutral"}>
+                {solvedPracticeCount}/{totalPracticeCount}
+              </Chip>
+            </button>
             <div className="flex min-h-10 items-center justify-between rounded-md px-3 py-2 text-body-sm text-ink-subtle opacity-75">
               <span className="flex items-center gap-2">
                 <Compass className="h-4 w-4" aria-hidden="true" />
@@ -305,12 +321,27 @@ export function AppShell({
                 <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Learn</span>
               </button>
+              <button
+                type="button"
+                onClick={() => onChangeMode("practice")}
+                className={`inline-flex min-h-10 sm:min-h-0 items-center gap-1 rounded-sm px-2 sm:px-3 py-1 text-label-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${activeMode === "practice"
+                  ? "bg-surface-card text-accent font-medium shadow-sm"
+                  : "text-ink-muted hover:text-ink"
+                  }`}
+              >
+                <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Practice</span>
+              </button>
             </div>
 
             <div className="hidden md:flex items-center gap-2 text-body-sm min-w-0">
               <span className="text-ink-subtle">/</span>
               <span className="font-medium text-ink truncate">
-                {activeMode === "learn" ? "Curriculum & Lessons" : "Ask SQLite Docs"}
+                {activeMode === "practice"
+                  ? "Practice Arena"
+                  : activeMode === "learn"
+                    ? "Curriculum & Lessons"
+                    : "Ask SQLite Docs"}
               </span>
             </div>
           </div>

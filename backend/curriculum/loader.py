@@ -121,6 +121,44 @@ def load_chunks_for_topic(
     return selected
 
 
+def load_section_excerpt(
+    page_slug: str,
+    heading_path: str,
+    settings: Settings,
+) -> Optional[Dict[str, str]]:
+    """Load the full combined indexed text and metadata for a page and heading."""
+    bm25_path = settings.resolve_path(settings.bm25_index_path)
+    if not bm25_path.exists():
+        raise RuntimeError(
+            f"BM25 index not found at {bm25_path}. Run ingestion/indexing first."
+        )
+    with bm25_path.open("rb") as f:
+        records = pickle.load(f).get("records", [])
+
+    matches = [
+        rec
+        for rec in records
+        if (rec["page_slug"] == page_slug or rec["page_title"] == page_slug)
+        and rec["heading_path"] == heading_path
+    ]
+    if not matches:
+        return None
+
+    first = matches[0]
+    page_title = str(first["page_title"])
+    resolved_heading = str(first["heading_path"])
+    source_url = str(first["source_url"])
+    excerpt = "\n\n".join(str(rec["text"]).strip() for rec in matches if str(rec["text"]).strip())
+    label = f"{page_title} \u2014 {resolved_heading}" if resolved_heading else page_title
+    return {
+        "page_title": page_title,
+        "heading_path": resolved_heading,
+        "source_url": source_url,
+        "label": label,
+        "excerpt": excerpt,
+    }
+
+
 def _record_to_chunk(rec: Dict[str, object]) -> RetrievedChunk:
     return RetrievedChunk(
         chunk_id=str(rec["chunk_id"]),

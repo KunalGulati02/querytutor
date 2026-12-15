@@ -3,7 +3,7 @@
 from contextlib import asynccontextmanager
 from typing import List, Optional
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -17,7 +17,7 @@ from backend.curriculum.lesson_service import (
     LessonVariant,
     generate_or_get_lesson,
 )
-from backend.curriculum.loader import get_topic_by_id, load_curriculum
+from backend.curriculum.loader import get_topic_by_id, load_curriculum, load_section_excerpt
 from backend.llm import LLMProviderError, LLMService, create_llm_service
 from backend.rag.qa import QAGenerationError, answer_question
 from backend.retrieval.query_rewriter import rewrite_query_for_docs
@@ -128,6 +128,26 @@ def create_app(
         except RuntimeError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         return [IngestedPageOut(**p) for p in pages]
+
+    @app.get("/sources/chunk", response_model=CitationOut)
+    def get_source_chunk(
+        page_slug: str = Query(..., min_length=1),
+        heading_path: str = Query(..., min_length=1),
+    ) -> CitationOut:
+        try:
+            data = load_section_excerpt(
+                page_slug=page_slug,
+                heading_path=heading_path,
+                settings=settings,
+            )
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        if data is None:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Indexed section not found for {page_slug} / {heading_path}.",
+            )
+        return CitationOut(index=1, **data)
 
     @app.get("/curriculum", response_model=List[CurriculumTopicOut])
     def get_curriculum() -> List[CurriculumTopicOut]:

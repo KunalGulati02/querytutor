@@ -527,8 +527,8 @@ describe('grading engine Part A & edge-case checks', () => {
         postMessage: (msg: GradeWorkerRequest) => {
           nw.postMessage({
             requestId: msg.requestId,
-            datasetSql: getDatasetSql(msg.exercise.dataset_id),
-            sql: msg.learnerSql,
+            datasetSql: getDatasetSql(msg.exercise!.dataset_id),
+            sql: msg.learnerSql ?? '',
           });
         },
         terminate: () => {

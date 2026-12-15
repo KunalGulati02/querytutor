@@ -1,5 +1,5 @@
 import type { GradeWorkerRequest, GradeWorkerResponse } from './sqlWorker';
-import type { Exercise, GradeResult, RunResult } from './types';
+import type { DatasetId, DatasetSchemaInfo, Exercise, GradeResult, RunResult } from './types';
 
 export const DEFAULT_TIMEOUT_MS = 3000;
 
@@ -155,5 +155,16 @@ export class PracticeQueryRunner {
       message: outcome.response?.error ?? outcome.error ?? 'Unexpected worker failure.',
       durationMs: outcome.durationMs,
     };
+  }
+
+  public async getSchema(
+    datasetId: DatasetId,
+    timeoutMs: number = DEFAULT_TIMEOUT_MS,
+  ): Promise<DatasetSchemaInfo> {
+    const outcome = await this.dispatch({ action: 'schema', datasetId }, timeoutMs);
+    if (outcome.response?.schemaResult) {
+      return outcome.response.schemaResult;
+    }
+    throw new Error(outcome.response?.error ?? outcome.error ?? 'Unable to load dataset schema.');
   }
 }

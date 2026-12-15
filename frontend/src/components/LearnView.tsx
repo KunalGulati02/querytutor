@@ -5,6 +5,7 @@ import {
   BookOpen,
   Check,
   CheckCircle2,
+  Code2,
   RefreshCw,
   RotateCcw,
 } from "lucide-react";
@@ -52,6 +53,7 @@ interface LearnViewProps {
   lessonError: string | null;
   onRetryLesson: () => void;
   onToggleVariant: () => void;
+  onPracticeTopic?: (topicId: string) => void;
   onOpenCitation: (
     citation: Citation,
     allCitations: Citation[],
@@ -75,6 +77,7 @@ export function LearnView({
   lessonError,
   onRetryLesson,
   onToggleVariant,
+  onPracticeTopic,
   onOpenCitation,
   activeCitation,
 }: LearnViewProps) {
@@ -273,7 +276,7 @@ export function LearnView({
                       <span className="shrink-0 font-semibold text-accent">
                         [{cit.index}]
                       </span>
-                      <span className="truncate">{cit.label}</span>
+                      <span className="break-words">{cit.label}</span>
                     </button>
                   ))}
                 </div>
@@ -307,6 +310,18 @@ export function LearnView({
                       {isCompleted ? "Completed" : "Mark completed"}
                     </span>
                   </Button>
+
+                  {onPracticeTopic && (
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      onClick={() => onPracticeTopic(selectedTopic.id)}
+                      className="w-full sm:w-auto"
+                    >
+                      <Code2 className="h-4 w-4" aria-hidden="true" />
+                      <span>Practice this topic</span>
+                    </Button>
+                  )}
 
                   {nextTopic && (
                     <Button

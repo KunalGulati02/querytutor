@@ -2,8 +2,18 @@ import { useCallback, useEffect, useState } from "react";
 import { AppShell, type AppMode } from "./components/AppShell";
 import { ChatView } from "./components/ChatView";
 import { LearnView, toggleTopicCompleted } from "./components/LearnView";
+import { PracticeView } from "./components/PracticeView";
 import { SourceDrawer } from "./components/SourceDrawer";
 import { Toast, type ToastItem } from "./components/ui";
+import exercisesJson from "./practice/exercises.json";
+import {
+  getExerciseRecord,
+  getFirstUnsolvedForTopic,
+  loadPracticeProgress,
+  savePracticeProgress,
+  type PracticeProgressMap,
+} from "./practice/progress";
+import type { Exercise } from "./practice/types";
 import type {
   AskResponse,
   ChatMessage,
@@ -16,6 +26,7 @@ import type {
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api";
 const COMPLETED_STORAGE_KEY = "qt-completed-topics";
+const PRACTICE_EXERCISES = exercisesJson as Exercise[];
 
 function formatNow(): string {
   return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -47,6 +58,7 @@ export default function App() {
   const [activeMode, setActiveMode] = useState<AppMode>(() => {
     if (typeof window === "undefined") return "ask";
     const params = new URLSearchParams(window.location.search);
+    if (params.get("view") === "practice" || params.get("exercise")) return "practice";
     if (params.get("view") === "learn" || params.get("topic")) return "learn";
     return "ask";
   });
@@ -64,6 +76,18 @@ export default function App() {
     return new URLSearchParams(window.location.search).get("topic");
   });
   const [completedTopicIds, setCompletedTopicIds] = useState<string[]>(loadCompletedTopics);
+  const [practiceProgress, setPracticeProgress] = useState<PracticeProgressMap>(() =>
+    loadPracticeProgress(),
+  );
+  const [selectedExerciseId, setSelectedExerciseId] = useState<string>(() => {
+    if (typeof window === "undefined") return PRACTICE_EXERCISES[0]?.id ?? "ex-01";
+    const paramEx = new URLSearchParams(window.location.search).get("exercise");
+    if (paramEx && PRACTICE_EXERCISES.some((e) => e.id === paramEx)) {
+      return paramEx;
+    }
+    return PRACTICE_EXERCISES[0]?.id ?? "ex-01";
+  });
+  const [practiceSourceLoading, setPracticeSourceLoading] = useState(false);
 
   const [lessonVariant, setLessonVariant] = useState<LessonVariant>("standard");
   const [lessonCache, setLessonCache] = useState<Record<string, LessonResponse>>({});
@@ -95,6 +119,10 @@ export default function App() {
       JSON.stringify(completedTopicIds)
     );
   }, [completedTopicIds]);
+
+  useEffect(() => {
+    savePracticeProgress(practiceProgress);
+  }, [practiceProgress]);
 
   const fetchCurriculum = useCallback(async () => {
     setCurriculumLoading(true);
@@ -267,10 +295,59 @@ export default function App() {
   const handleSelectSidebarTopic = (topicId: string, fallbackPrompt: string) => {
     if (activeMode === "learn") {
       handleSelectTopic(topicId);
+    } else if (activeMode === "practice") {
+      const targetEx = getFirstUnsolvedForTopic(PRACTICE_EXERCISES, topicId, practiceProgress);
+      if (targetEx) {
+        setSelectedExerciseId(targetEx.id);
+      }
     } else {
       submitQuestion(fallbackPrompt);
     }
   };
+
+  const handlePracticeTopic = (topicId: string) => {
+    const targetEx = getFirstUnsolvedForTopic(PRACTICE_EXERCISES, topicId, practiceProgress);
+    if (targetEx) {
+      setSelectedExerciseId(targetEx.id);
+    }
+    setActiveMode("practice");
+    setDrawerState({ citation: null, allCitations: [], answerText: "" });
+  };
+
+  const handleBackToLesson = (topicId: string) => {
+    handleSelectTopic(topicId);
+    setActiveMode("learn");
+  };
+
+  const handleOpenExerciseSource = async (exercise: Exercise) => {
+    setPracticeSourceLoading(true);
+    try {
+      const params = new URLSearchParams({
+        page_slug: exercise.source.page_slug,
+        heading_path: exercise.source.heading_path,
+      });
+      const resp = await fetch(`${API_BASE}/sources/chunk?${params.toString()}`);
+      if (!resp.ok) {
+        throw new Error(`Could not load documentation source (${resp.status}).`);
+      }
+      const citation = (await resp.json()) as Citation;
+      setDrawerState({
+        citation,
+        allCitations: [citation],
+        answerText: exercise.explanation,
+      });
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Unable to load documentation source.";
+      setToast({ id: String(Date.now()), tone: "error", message: msg });
+    } finally {
+      setPracticeSourceLoading(false);
+    }
+  };
+
+  const solvedPracticeCount = PRACTICE_EXERCISES.filter(
+    (ex) => getExerciseRecord(practiceProgress, ex.id).status !== "unsolved",
+  ).length;
 
   return (
     <AppShell
@@ -285,10 +362,24 @@ export default function App() {
       topics={topics}
       selectedTopicId={selectedTopicId}
       completedTopicIds={completedTopicIds}
+      solvedPracticeCount={solvedPracticeCount}
+      totalPracticeCount={PRACTICE_EXERCISES.length}
       onSelectSidebarTopic={handleSelectSidebarTopic}
       ingestedPageCount={ingestedPageCount}
     >
-      {activeMode === "learn" ? (
+      {activeMode === "practice" ? (
+        <PracticeView
+          exercises={PRACTICE_EXERCISES}
+          topics={topics}
+          selectedExerciseId={selectedExerciseId}
+          onSelectExercise={setSelectedExerciseId}
+          progress={practiceProgress}
+          onProgressChange={setPracticeProgress}
+          onBackToLesson={handleBackToLesson}
+          onOpenSource={handleOpenExerciseSource}
+          sourceLoading={practiceSourceLoading}
+        />
+      ) : activeMode === "learn" ? (
         <LearnView
           topics={topics}
           curriculumLoading={curriculumLoading}
@@ -310,6 +401,7 @@ export default function App() {
               v === "standard" ? "alternative" : "standard"
             )
           }
+          onPracticeTopic={handlePracticeTopic}
           onOpenCitation={(citation, allCitations, answerText) =>
             setDrawerState({ citation, allCitations, answerText })
           }

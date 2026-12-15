@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Check, Copy } from "lucide-react";
 import type { Citation } from "../types/api";
-import { CitationChip } from "./ui";
+import { CitationChip, ScrollableRegion } from "./ui";
 
 const ORDERED_LIST_RE = /^(\d+)\.\s+(.*)$/;
 
@@ -95,8 +95,8 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
   };
 
   return (
-    <div className="my-3 overflow-hidden rounded-lg border border-border bg-surface-card">
-      <div className="flex items-center justify-between border-b border-border bg-surface px-3 py-2">
+    <div className="my-3 min-w-0 max-w-full rounded-lg border border-border bg-surface-card">
+      <div className="flex items-center justify-between border-b border-border bg-surface px-3 py-2 rounded-t-lg">
         <span className="font-mono text-label-sm uppercase text-ink-muted">
           {lang || "sql"}
         </span>
@@ -118,11 +118,46 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
           )}
         </button>
       </div>
-      <pre className="overflow-x-auto p-4 font-mono text-code-md text-ink">
-        <code>{code}</code>
-      </pre>
+      <ScrollableRegion
+        ariaLabel={`${lang || "SQL"} code block`}
+        fadeSurface="card"
+        maxHeightClassName=""
+      >
+        <pre className="m-0 w-max min-w-full p-4 font-mono text-code-md text-ink">
+          <code>{code}</code>
+        </pre>
+      </ScrollableRegion>
     </div>
   );
+}
+
+interface MarkdownTableData {
+  headers: string[];
+  rows: string[][];
+}
+
+function parseMarkdownTable(para: string): MarkdownTableData | null {
+  const lines = para.split("\n").map((l) => l.trim()).filter(Boolean);
+  if (lines.length < 2) return null;
+  if (!lines.every((l) => l.includes("|"))) return null;
+  const splitRow = (line: string) =>
+    line
+      .replace(/^\|/, "")
+      .replace(/\|$/, "")
+      .split("|")
+      .map((cell) => cell.trim());
+
+  const headers = splitRow(lines[0]);
+  const sep = splitRow(lines[1]);
+  if (headers.length === 0 || sep.length !== headers.length) return null;
+  if (!sep.every((cell) => /^:?-{2,}:?$/.test(cell))) return null;
+
+  const rows = lines.slice(2).map((line) => {
+    const cells = splitRow(line);
+    while (cells.length < headers.length) cells.push("");
+    return cells.slice(0, headers.length);
+  });
+  return { headers, rows };
 }
 
 export function MarkdownWithCitations({
@@ -225,6 +260,59 @@ export function MarkdownWithCitations({
               <h4 key={`${bIdx}-${sIdx}`} className="text-headline-sm text-ink mt-1">
                 {para.slice(4)}
               </h4>
+            );
+          }
+
+          const mdTable = parseMarkdownTable(para);
+          if (mdTable) {
+            return (
+              <div
+                key={`${bIdx}-${sIdx}`}
+                className="my-2 min-w-0 max-w-full rounded-md border border-border bg-surface-card"
+              >
+                <ScrollableRegion
+                  ariaLabel="Documentation data table"
+                  fadeSurface="card"
+                  maxHeightClassName=""
+                >
+                  <table className="w-max min-w-full border-collapse text-left font-mono text-code-md">
+                    <caption className="sr-only">Documentation table</caption>
+                    <thead className="bg-surface-low border-b border-border">
+                      <tr>
+                        {mdTable.headers.map((h, hIdx) => (
+                          <th
+                            key={hIdx}
+                            scope="col"
+                            className="px-3 py-2 text-label-sm font-semibold text-ink whitespace-nowrap border-r last:border-r-0 border-border"
+                          >
+                            {h}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {mdTable.rows.map((row, rIdx) => (
+                        <tr key={rIdx} className="border-b last:border-b-0 border-border">
+                          {row.map((cell, cIdx) => (
+                            <td
+                              key={cIdx}
+                              className="px-3 py-1 whitespace-nowrap border-r last:border-r-0 border-border text-ink"
+                            >
+                              {renderInlineWithCitations(
+                                cell,
+                                citations,
+                                activeCitation,
+                                onOpenCitation,
+                                content
+                              )}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </ScrollableRegion>
+              </div>
             );
           }
 

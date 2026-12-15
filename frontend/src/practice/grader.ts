@@ -1,11 +1,16 @@
 import type { Database, SqlJsStatic } from 'sql.js';
 import { findMissingRequiredStatement, validateLearnerSql } from './sqlValidation';
 import type {
+  DatasetId,
+  DatasetSchemaInfo,
   Exercise,
   GradeMode,
   GradeResult,
   ResultPreview,
   RunResult,
+  SchemaColumnInfo,
+  SchemaIndexInfo,
+  SchemaTableInfo,
   SqlCellValue,
   SqlErrorPosition,
 } from './types';
@@ -743,4 +748,75 @@ export function previewSqlSync(
 
 function createFreshDatabaseForDiff(SQL: SqlJsStatic, datasetSql: string): Database {
   return createFreshDatabase(SQL, datasetSql);
+}
+
+export function extractDatasetSchemaSync(
+  SQL: SqlJsStatic,
+  visibleDatasetSql: string,
+  datasetId: DatasetId,
+): DatasetSchemaInfo {
+  const db = createFreshDatabase(SQL, visibleDatasetSql);
+  try {
+    const tableMeta = executeSelectQuery(
+      db,
+      "SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY rowid ASC;",
+    );
+    const tables: SchemaTableInfo[] = [];
+
+    for (const row of tableMeta.rows) {
+      const tableName = String(row[0]);
+      const escapedTable = tableName.replace(/"/g, '""');
+
+      const colInfoRes = executeSelectQuery(db, `PRAGMA table_info("${escapedTable}");`);
+      const nameIdx = colInfoRes.columns.indexOf('name');
+      const typeIdx = colInfoRes.columns.indexOf('type');
+      const notnullIdx = colInfoRes.columns.indexOf('notnull');
+      const pkIdx = colInfoRes.columns.indexOf('pk');
+
+      const columns: SchemaColumnInfo[] = colInfoRes.rows.map((c) => ({
+        name: String(c[nameIdx] ?? ''),
+        type: String(c[typeIdx] ?? 'TEXT'),
+        notnull: Number(c[notnullIdx] ?? 0) > 0,
+        pk: Number(c[pkIdx] ?? 0) > 0,
+      }));
+
+      const idxListRes = executeSelectQuery(db, `PRAGMA index_list("${escapedTable}");`);
+      const idxNameCol = idxListRes.columns.indexOf('name');
+      const idxUniqueCol = idxListRes.columns.indexOf('unique');
+      const indexes: SchemaIndexInfo[] = [];
+
+      for (const idxRow of idxListRes.rows) {
+        const idxName = String(idxRow[idxNameCol] ?? '');
+        const unique = Number(idxRow[idxUniqueCol] ?? 0) > 0;
+        const escapedIdx = idxName.replace(/"/g, '""');
+        const idxColsRes = executeSelectQuery(db, `PRAGMA index_info("${escapedIdx}");`);
+        const seqCol = idxColsRes.columns.indexOf('seqno');
+        const colNameCol = idxColsRes.columns.indexOf('name');
+        const idxCols = [...idxColsRes.rows]
+          .sort((a, b) => Number(a[seqCol] ?? 0) - Number(b[seqCol] ?? 0))
+          .map((ic) => (ic[colNameCol] === null ? '(expr)' : String(ic[colNameCol])));
+        indexes.push({
+          name: idxName,
+          unique,
+          columns: idxCols,
+        });
+      }
+
+      const countRes = executeSelectQuery(db, `SELECT COUNT(*) FROM "${escapedTable}";`);
+      const rowCount = Number(countRes.rows[0]?.[0] ?? 0);
+      const sampleRes = executeSelectQuery(db, `SELECT * FROM "${escapedTable}" LIMIT 5;`);
+
+      tables.push({
+        name: tableName,
+        columns,
+        indexes,
+        sampleRows: sampleRes.rows,
+        rowCount,
+      });
+    }
+
+    return { datasetId, tables };
+  } finally {
+    db.close();
+  }
 }

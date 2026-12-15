@@ -89,3 +89,36 @@ body {
 .topo-animated {
   animation: topoDrift 10s ease-in-out infinite;
 }
+
+.practice-split {
+  display: flex;
+  flex-direction: column;
+}
+
+.practice-pane-left {
+  border-bottom: 1px solid var(--color-border);
+}
+
+@media (min-width: 769px) {
+  .practice-split {
+    display: grid;
+    grid-template-columns: 42% 58%;
+    overflow: hidden;
+  }
+
+  .practice-pane-left {
+    border-bottom: 0;
+    border-right: 1px solid var(--color-border);
+    overflow-y: auto;
+  }
+
+  .practice-pane-right {
+    overflow-y: auto;
+  }
+}
+
+caption.sr-only {
+  width: 100%;
+  white-space: normal;
+  clip-path: inset(50%);
+}

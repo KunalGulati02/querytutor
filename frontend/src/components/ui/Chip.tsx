@@ -18,7 +18,7 @@ const TONE_CLASSES: Record<ChipTone, string> = {
 export function Chip({ tone = "neutral", children, className = "" }: ChipProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-1 font-mono text-label-sm ${TONE_CLASSES[tone]} ${className}`}
+      className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 font-mono text-label-sm ${TONE_CLASSES[tone]} ${className}`}
     >
       {children}
     </span>

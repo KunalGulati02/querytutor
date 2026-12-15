@@ -72,3 +72,39 @@ export interface RunResult {
   errorPosition?: SqlErrorPosition;
   durationMs: number;
 }
+
+export interface SchemaColumnInfo {
+  name: string;
+  type: string;
+  notnull: boolean;
+  pk: boolean;
+}
+
+export interface SchemaIndexInfo {
+  name: string;
+  unique: boolean;
+  columns: string[];
+}
+
+export interface SchemaTableInfo {
+  name: string;
+  columns: SchemaColumnInfo[];
+  indexes: SchemaIndexInfo[];
+  sampleRows: SqlCellValue[][];
+  rowCount: number;
+}
+
+export interface DatasetSchemaInfo {
+  datasetId: DatasetId;
+  tables: SchemaTableInfo[];
+}
+
+export type PracticeExerciseStatus = 'unsolved' | 'solved' | 'solved_with_help';
+
+export interface PracticeExerciseRecord {
+  status: PracticeExerciseStatus;
+  hintsRevealed: number;
+  usedSolutionHint: boolean;
+  attempts: number;
+  lastSql: string;
+}
