@@ -16,6 +16,7 @@ class LLMResponse:
     text: str
     input_tokens: int = 0
     output_tokens: int = 0
+    thoughts_tokens: int = 0
     model: str = ""
     provider_retries: int = 0
     rate_limited: bool = False
@@ -157,6 +158,7 @@ class LLMService(ABC):
         system_prompt: str,
         user_prompt: str,
         temperature: float = 0.1,
+        json_mode: bool = False,
     ) -> LLMResponse:
         """Generate a completion given system and user prompts."""
 
@@ -178,6 +180,7 @@ class OpenAILLMService(LLMService):
         system_prompt: str,
         user_prompt: str,
         temperature: float = 0.1,
+        json_mode: bool = False,
     ) -> LLMResponse:
         try:
             resp = self._client.chat.completions.create(
@@ -203,7 +206,13 @@ class OpenAILLMService(LLMService):
 class GeminiLLMService(LLMService):
     """Google Gemini API provider using google-genai."""
 
-    def __init__(self, api_key: str, model: str) -> None:
+    def __init__(
+        self,
+        api_key: str,
+        model: str,
+        thinking_level: Optional[str] = None,
+        thinking_budget: Optional[int] = None,
+    ) -> None:
         from google import genai
         from google.genai import types
 
@@ -219,12 +228,15 @@ class GeminiLLMService(LLMService):
             ),
         )
         self._model = model
+        self._thinking_level = thinking_level
+        self._thinking_budget = thinking_budget
 
     def generate(
         self,
         system_prompt: str,
         user_prompt: str,
         temperature: float = 0.1,
+        json_mode: bool = False,
     ) -> LLMResponse:
         from google.genai import types
 
@@ -244,6 +256,15 @@ class GeminiLLMService(LLMService):
             if temperature == 0.0:
                 cfg_kwargs["top_k"] = 1
                 cfg_kwargs["seed"] = 0
+            if json_mode:
+                cfg_kwargs["response_mime_type"] = "application/json"
+            if self._thinking_budget is not None or self._thinking_level:
+                tc_kwargs = {}
+                if self._thinking_budget is not None:
+                    tc_kwargs["thinking_budget"] = self._thinking_budget
+                elif self._thinking_level:
+                    tc_kwargs["thinking_level"] = self._thinking_level
+                cfg_kwargs["thinking_config"] = types.ThinkingConfig(**tc_kwargs)
             resp = self._client.models.generate_content(
                 model=self._model,
                 contents=user_prompt,
@@ -255,6 +276,7 @@ class GeminiLLMService(LLMService):
                 text=text,
                 input_tokens=getattr(usage, "prompt_token_count", 0) or 0,
                 output_tokens=getattr(usage, "candidates_token_count", 0) or 0,
+                thoughts_tokens=getattr(usage, "thoughts_token_count", 0) or 0,
                 model=self._model,
                 provider_retries=max(0, observer.http_requests - 1),
                 rate_limited=observer.rate_limited,
@@ -284,6 +306,7 @@ class AnthropicLLMService(LLMService):
         system_prompt: str,
         user_prompt: str,
         temperature: float = 0.1,
+        json_mode: bool = False,
     ) -> LLMResponse:
         try:
             resp = self._client.messages.create(
@@ -322,6 +345,7 @@ class MockLLMService(LLMService):
         system_prompt: str,
         user_prompt: str,
         temperature: float = 0.1,
+        json_mode: bool = False,
     ) -> LLMResponse:
         if self._responder is not None:
             return LLMResponse(
@@ -347,6 +371,8 @@ def create_llm_service(settings: Settings) -> LLMService:
         return GeminiLLMService(
             api_key=settings.llm_api_key,
             model=settings.llm_model,
+            thinking_level=settings.llm_thinking_level,
+            thinking_budget=settings.llm_thinking_budget,
         )
     if provider == "anthropic":
         return AnthropicLLMService(

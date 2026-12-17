@@ -40,11 +40,13 @@ class AskPipelineResult:
     rewrite_cache_hit: bool = False
     rewrite_input_tokens: int = 0
     rewrite_output_tokens: int = 0
+    rewrite_thoughts_tokens: int = 0
     retrieval_ms: float = 0.0
     qa_trace: Optional[Dict[str, Any]] = None
     qa_latency_ms: float = 0.0
     qa_input_tokens: int = 0
     qa_output_tokens: int = 0
+    qa_thoughts_tokens: int = 0
     total_ms: float = 0.0
     provider_retry_count: int = 0
     provider_rate_limited: bool = False
@@ -91,6 +93,7 @@ def run_ask_pipeline(
     rewrite_cache_hit = False
     rewrite_input_tokens = 0
     rewrite_output_tokens = 0
+    rewrite_thoughts_tokens = 0
     provider_retry_count = 0
     provider_rate_limited = False
 
@@ -122,6 +125,7 @@ def run_ask_pipeline(
         rewrite_cache_hit = rw.cache_hit
         rewrite_input_tokens = rw.input_tokens
         rewrite_output_tokens = rw.output_tokens
+        rewrite_thoughts_tokens = rw.thoughts_tokens
         provider_retry_count += rw.provider_retries
         provider_rate_limited = provider_rate_limited or rw.rate_limited
 
@@ -134,10 +138,12 @@ def run_ask_pipeline(
         trace_context_out["rewrite_cache_hit"] = rewrite_cache_hit
         trace_context_out["rewrite_input_tokens"] = rewrite_input_tokens
         trace_context_out["rewrite_output_tokens"] = rewrite_output_tokens
+        trace_context_out["rewrite_thoughts_tokens"] = rewrite_thoughts_tokens
         trace_context_out["retrieval_ms"] = 0.0
         trace_context_out["qa_ms"] = 0.0
         trace_context_out["qa_input_tokens"] = 0
         trace_context_out["qa_output_tokens"] = 0
+        trace_context_out["qa_thoughts_tokens"] = 0
         trace_context_out["provider_retry_count"] = provider_retry_count
         trace_context_out["provider_rate_limited"] = provider_rate_limited
         trace_context_out["chunks"] = []
@@ -173,11 +179,13 @@ def run_ask_pipeline(
             rewrite_cache_hit=rewrite_cache_hit,
             rewrite_input_tokens=rewrite_input_tokens,
             rewrite_output_tokens=rewrite_output_tokens,
+            rewrite_thoughts_tokens=rewrite_thoughts_tokens,
             retrieval_ms=0.0,
             qa_trace=trace_payload,
             qa_latency_ms=0.0,
             qa_input_tokens=0,
             qa_output_tokens=0,
+            qa_thoughts_tokens=0,
             total_ms=total_ms,
             provider_retry_count=provider_retry_count,
             provider_rate_limited=provider_rate_limited,
@@ -214,11 +222,13 @@ def run_ask_pipeline(
             rewrite_cache_hit=rewrite_cache_hit,
             rewrite_input_tokens=rewrite_input_tokens,
             rewrite_output_tokens=rewrite_output_tokens,
+            rewrite_thoughts_tokens=rewrite_thoughts_tokens,
             retrieval_ms=0.0,
             qa_trace=trace_payload,
             qa_latency_ms=0.0,
             qa_input_tokens=0,
             qa_output_tokens=0,
+            qa_thoughts_tokens=0,
             total_ms=total_ms,
             provider_retry_count=provider_retry_count,
             provider_rate_limited=provider_rate_limited,
@@ -271,6 +281,7 @@ def run_ask_pipeline(
             example=None,
             input_tokens=qa_res.input_tokens,
             output_tokens=qa_res.output_tokens,
+            thoughts_tokens=qa_res.thoughts_tokens,
             provider_retries=qa_res.provider_retries,
             rate_limited=qa_res.rate_limited,
             trace=qa_res.trace,
@@ -281,6 +292,7 @@ def run_ask_pipeline(
         trace_context_out["qa_ms"] = qa_latency_ms
         trace_context_out["qa_input_tokens"] = qa_res.input_tokens
         trace_context_out["qa_output_tokens"] = qa_res.output_tokens
+        trace_context_out["qa_thoughts_tokens"] = qa_res.thoughts_tokens
         trace_context_out["provider_retry_count"] = provider_retry_count
         trace_context_out["provider_rate_limited"] = provider_rate_limited
 
@@ -301,11 +313,13 @@ def run_ask_pipeline(
         rewrite_cache_hit=rewrite_cache_hit,
         rewrite_input_tokens=rewrite_input_tokens,
         rewrite_output_tokens=rewrite_output_tokens,
+        rewrite_thoughts_tokens=rewrite_thoughts_tokens,
         retrieval_ms=retrieval_ms,
         qa_trace=qa_res.trace,
         qa_latency_ms=qa_latency_ms,
         qa_input_tokens=qa_res.input_tokens,
         qa_output_tokens=qa_res.output_tokens,
+        qa_thoughts_tokens=qa_res.thoughts_tokens,
         total_ms=total_ms,
         provider_retry_count=provider_retry_count,
         provider_rate_limited=provider_rate_limited,

@@ -2,9 +2,9 @@
 
 from functools import lru_cache
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -21,6 +21,25 @@ class Settings(BaseSettings):
     llm_api_key: str = Field(default="", alias="LLM_API_KEY")
     llm_model: str = Field(default="", alias="LLM_MODEL")
     llm_base_url: str = Field(default="", alias="LLM_BASE_URL")
+    llm_thinking_level: Optional[str] = Field(default="MINIMAL", alias="LLM_THINKING_LEVEL")
+    llm_thinking_budget: Optional[int] = Field(default=None, alias="LLM_THINKING_BUDGET")
+
+    @field_validator("llm_thinking_level", mode="before")
+    @classmethod
+    def _normalize_thinking_level(cls, v: object) -> Optional[str]:
+        if v is None:
+            return None
+        s = str(v).strip()
+        return s or None
+
+    @field_validator("llm_thinking_budget", mode="before")
+    @classmethod
+    def _normalize_thinking_budget(cls, v: object) -> Optional[int]:
+        if v is None:
+            return None
+        if isinstance(v, str) and not v.strip():
+            return None
+        return int(v)  # type: ignore[arg-type]
 
     cors_origins: str = Field(
         default="http://localhost:5173,http://127.0.0.1:5173",

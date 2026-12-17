@@ -124,15 +124,18 @@ def test_debug_trace_writes_full_jsonl_without_secrets(tmp_path: Path) -> None:
         "rewrite_ms",
         "rewrite_input_tokens",
         "rewrite_output_tokens",
+        "rewrite_thoughts_tokens",
         "retrieval_ms",
         "qa_ms",
         "qa_input_tokens",
         "qa_output_tokens",
+        "qa_thoughts_tokens",
         "total_ms",
     ):
         assert isinstance(rec[field], (int, float))
         assert rec[field] >= 0
     assert isinstance(rec["provider_retry_observed"], bool)
+    assert "initial_raw_output" not in rec
 
     # Repeat same request with history -> verify rewrite_cache_hit and history_char_count
     with TestClient(app) as client:
@@ -152,3 +155,68 @@ def test_debug_trace_writes_full_jsonl_without_secrets(tmp_path: Path) -> None:
     assert len(lines_after) == 3
     assert lines_after[1]["rewrite_cache_hit"] is True
     assert lines_after[2]["history_char_count"] == len("hi") + len("hello")
+
+
+def test_debug_trace_records_initial_raw_output_and_thoughts_tokens(tmp_path: Path) -> None:
+    from backend.llm import LLMResponse, LLMService
+
+    class _RepairTraceLLM(LLMService):
+        def __init__(self) -> None:
+            self.json_modes: list[bool] = []
+            self.qa_calls = 0
+
+        def generate(
+            self,
+            system_prompt: str,
+            user_prompt: str,
+            temperature: float = 0.1,
+            json_mode: bool = False,
+        ) -> LLMResponse:
+            self.json_modes.append(json_mode)
+            if "standalone_question" in system_prompt:
+                return LLMResponse(
+                    text='{"intent":"sql_question","standalone_question":"how do I sort?","alternatives":["ORDER BY"],"reply":null}',
+                    input_tokens=10,
+                    output_tokens=12,
+                    thoughts_tokens=7,
+                )
+            self.qa_calls += 1
+            if self.qa_calls == 1:
+                return LLMResponse(
+                    text='{"covered": true, "answer": "broken json',
+                    input_tokens=20,
+                    output_tokens=8,
+                    thoughts_tokens=19,
+                )
+            return LLMResponse(
+                text='{"covered": true, "answer": "Use ORDER BY col DESC [1].", "used_indices": [1]}',
+                input_tokens=25,
+                output_tokens=15,
+                thoughts_tokens=5,
+            )
+
+    llm = _RepairTraceLLM()
+    settings = Settings(
+        LLM_PROVIDER="mock",
+        DEBUG_TRACE=True,
+        TRACES_DIR=str(tmp_path / "traces"),
+        QUERY_REWRITE_CACHE_PATH=str(tmp_path / "rw_cache.json"),
+    )
+    app = create_app(
+        settings_override=settings,
+        retriever_override=_StubRetriever(),  # type: ignore[arg-type]
+        llm_override=llm,
+        skip_startup_validation=True,
+    )
+    with TestClient(app) as client:
+        resp = client.post("/ask", json={"question": "how do I sort?", "dialect": "sqlite"})
+        assert resp.status_code == 200
+
+    trace_files = list((tmp_path / "traces").glob("*.jsonl"))
+    assert len(trace_files) == 1
+    rec = json.loads(trace_files[0].read_text(encoding="utf-8").splitlines()[0])
+    assert llm.json_modes == [True, True, True]
+    assert rec["repair_triggered"] is True
+    assert rec["initial_raw_output"] == '{"covered": true, "answer": "broken json'
+    assert rec["rewrite_thoughts_tokens"] == 7
+    assert rec["qa_thoughts_tokens"] == 24

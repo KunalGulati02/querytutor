@@ -319,10 +319,12 @@ def create_app(
                         "rewrite_cache_hit": trace_ctx.get("rewrite_cache_hit", False),
                         "rewrite_input_tokens": trace_ctx.get("rewrite_input_tokens", 0),
                         "rewrite_output_tokens": trace_ctx.get("rewrite_output_tokens", 0),
+                        "rewrite_thoughts_tokens": trace_ctx.get("rewrite_thoughts_tokens", 0),
                         "retrieval_ms": trace_ctx.get("retrieval_ms", 0.0),
                         "qa_ms": trace_ctx.get("qa_ms", 0.0),
                         "qa_input_tokens": trace_ctx.get("qa_input_tokens", 0),
                         "qa_output_tokens": trace_ctx.get("qa_output_tokens", 0),
+                        "qa_thoughts_tokens": trace_ctx.get("qa_thoughts_tokens", 0),
                         "total_ms": total_ms,
                         "provider_retry_observed": bool(
                             trace_ctx.get("provider_retry_count", 0)
@@ -371,10 +373,12 @@ def create_app(
                         "rewrite_cache_hit": trace_ctx.get("rewrite_cache_hit", False),
                         "rewrite_input_tokens": trace_ctx.get("rewrite_input_tokens", 0),
                         "rewrite_output_tokens": trace_ctx.get("rewrite_output_tokens", 0),
+                        "rewrite_thoughts_tokens": trace_ctx.get("rewrite_thoughts_tokens", 0),
                         "retrieval_ms": trace_ctx.get("retrieval_ms", 0.0),
                         "qa_ms": trace_ctx.get("qa_ms", 0.0),
                         "qa_input_tokens": trace_ctx.get("qa_input_tokens", 0),
                         "qa_output_tokens": trace_ctx.get("qa_output_tokens", 0),
+                        "qa_thoughts_tokens": trace_ctx.get("qa_thoughts_tokens", 0),
                         "total_ms": total_ms,
                         "provider_retry_observed": bool(
                             exc.status_code == 429
@@ -459,10 +463,12 @@ def create_app(
                     "rewrite_cache_hit": pipeline_res.rewrite_cache_hit,
                     "rewrite_input_tokens": pipeline_res.rewrite_input_tokens,
                     "rewrite_output_tokens": pipeline_res.rewrite_output_tokens,
+                    "rewrite_thoughts_tokens": pipeline_res.rewrite_thoughts_tokens,
                     "retrieval_ms": pipeline_res.retrieval_ms,
                     "qa_ms": pipeline_res.qa_latency_ms,
                     "qa_input_tokens": pipeline_res.qa_input_tokens,
                     "qa_output_tokens": pipeline_res.qa_output_tokens,
+                    "qa_thoughts_tokens": pipeline_res.qa_thoughts_tokens,
                     "total_ms": total_ms,
                     "provider_retry_observed": bool(
                         pipeline_res.provider_retry_count > 0
@@ -486,6 +492,11 @@ def create_app(
                     "early_exit": qa_trace.get("early_exit"),
                     "repair_triggered": repair_triggered,
                     "raw_model_output": qa_trace.get("raw_model_output"),
+                    **(
+                        {"initial_raw_output": qa_trace.get("initial_raw_output")}
+                        if repair_triggered
+                        else {}
+                    ),
                     "parsed": qa_trace.get("parsed"),
                     "steps": qa_trace.get("steps", {}),
                     "final_response": {

@@ -48,6 +48,7 @@ class QueryRewriteResult:
     llm_calls: int
     input_tokens: int = 0
     output_tokens: int = 0
+    thoughts_tokens: int = 0
     intent: str = "sql_question"
     standalone_question: str = ""
     reply: Optional[str] = None
@@ -265,6 +266,7 @@ def rewrite_query_for_docs(
         system_prompt=QUERY_REWRITE_SYSTEM_PROMPT,
         user_prompt=_build_rewrite_user_prompt(clean_q, norm_history),
         temperature=0.0,
+        json_mode=True,
     )
     latency = time.perf_counter() - t0
 
@@ -276,6 +278,7 @@ def rewrite_query_for_docs(
             llm_calls=1,
             input_tokens=resp.input_tokens,
             output_tokens=resp.output_tokens,
+            thoughts_tokens=resp.thoughts_tokens,
             intent="sql_question",
             standalone_question=clean_q,
             reply=None,
@@ -299,6 +302,7 @@ def rewrite_query_for_docs(
             llm_calls=1,
             input_tokens=resp.input_tokens,
             output_tokens=resp.output_tokens,
+            thoughts_tokens=resp.thoughts_tokens,
             intent=intent,
             standalone_question=clean_q,
             reply=reply,
@@ -321,6 +325,7 @@ def rewrite_query_for_docs(
             llm_calls=1,
             input_tokens=resp.input_tokens,
             output_tokens=resp.output_tokens,
+            thoughts_tokens=resp.thoughts_tokens,
             intent=intent,
             standalone_question=clean_q,
             reply=reply,
@@ -357,6 +362,7 @@ def rewrite_query_for_docs(
         llm_calls=1,
         input_tokens=resp.input_tokens,
         output_tokens=resp.output_tokens,
+        thoughts_tokens=resp.thoughts_tokens,
         intent="sql_question",
         standalone_question=standalone_q,
         reply=None,
