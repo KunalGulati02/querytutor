@@ -1,3 +1,5 @@
+import type { DatasetId, ResultPreview } from "../practice/types";
+
 export interface Citation {
   index: number;
   label: string;
@@ -7,11 +9,17 @@ export interface Citation {
   excerpt: string;
 }
 
+export interface AskExample {
+  dataset_id: DatasetId;
+  sql: string;
+}
+
 export interface AskResponse {
   covered: boolean;
   answer: string;
   citations: Citation[];
   dialect: string;
+  example?: AskExample | null;
 }
 
 export interface IngestedPage {
@@ -28,6 +36,8 @@ export interface ChatMessage {
   content: string;
   covered?: boolean;
   citations?: Citation[];
+  example?: AskExample | null;
+  exampleResult?: ResultPreview | null;
   timestamp: string;
   error?: boolean;
 }

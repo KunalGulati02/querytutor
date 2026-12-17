@@ -22,6 +22,7 @@ import {
   type StoredLearnerState,
 } from "./practice/progress";
 import type { Exercise } from "./practice/types";
+import { runDatasetExample } from "./practice/runner";
 import type {
   AskResponse,
   ChatMessage,
@@ -269,15 +270,34 @@ export default function App() {
       }
 
       const data = (await resp.json()) as AskResponse;
+      const msgId = `assistant-${Date.now()}`;
+      const example = data.covered ? (data.example ?? null) : null;
       const assistantMsg: ChatMessage = {
-        id: `assistant-${Date.now()}`,
+        id: msgId,
         role: "assistant",
         content: data.answer,
         covered: data.covered,
         citations: data.citations,
+        example,
         timestamp: formatNow(),
       };
       setMessages((prev) => [...prev, assistantMsg]);
+
+      if (example) {
+        void runDatasetExample(example.dataset_id, example.sql).then((runRes) => {
+          const validResult =
+            runRes.status === "ok" &&
+            runRes.result &&
+            runRes.result.rows.length > 0
+              ? runRes.result
+              : null;
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === msgId ? { ...m, exampleResult: validResult } : m,
+            ),
+          );
+        });
+      }
     } catch (err) {
       const errMsg = formatRequestError(err, "Unable to reach the QueryTutor backend.");
       setMessages((prev) => [

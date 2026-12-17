@@ -7,10 +7,11 @@ import {
 } from "lucide-react";
 import type { ChatMessage, Citation } from "../types/api";
 import { MarkdownWithCitations } from "./MarkdownWithCitations";
+import { ResultPreviewTable } from "./PracticeResultPanel";
 import PromptBar from "./PromptBar";
 import LatticeLoader from "./LatticeLoader";
 import { ScannerBackground } from "./ScannerBackground";
-import { Button, Card, Chip } from "./ui";
+import { Button, Card, Chip, ScrollableRegion } from "./ui";
 
 const QUICK_PROMPTS = [
   {
@@ -237,6 +238,36 @@ export function ChatView({
                     ))}
                   </div>
                 )}
+
+                {msg.covered !== false &&
+                  msg.example &&
+                  msg.exampleResult &&
+                  msg.exampleResult.rows.length > 0 && (
+                    <div className="border-t border-border pt-3 flex flex-col gap-3 min-w-0">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-label-md text-ink-muted">
+                          Example on the practice dataset, not from the documentation
+                        </span>
+                        <span className="font-mono text-label-sm text-ink-subtle">
+                          Dataset: {msg.example.dataset_id}
+                        </span>
+                      </div>
+                      <div className="rounded-md border border-border bg-surface-low min-w-0">
+                        <ScrollableRegion ariaLabel="SQL example query" fadeSurface="low">
+                          <pre className="p-3 font-mono text-code-md text-ink whitespace-pre">
+                            <code>{msg.example.sql}</code>
+                          </pre>
+                        </ScrollableRegion>
+                      </div>
+                      <ResultPreviewTable
+                        preview={{
+                          ...msg.exampleResult,
+                          rows: msg.exampleResult.rows.slice(0, 10),
+                        }}
+                        caption={`Example result on the ${msg.example.dataset_id} dataset`}
+                      />
+                    </div>
+                  )}
               </Card>
             );
           })}

@@ -1,12 +1,12 @@
 import initSqlJs, { type SqlJsStatic } from 'sql.js';
 import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
 import { getDatasetSql, getHiddenDatasetSql } from './datasets';
-import { extractDatasetSchemaSync, gradeExerciseSync, previewSqlSync } from './grader';
+import { extractDatasetSchemaSync, gradeExerciseSync, previewDatasetSqlSync, previewSqlSync } from './grader';
 import type { DatasetId, DatasetSchemaInfo, Exercise, GradeResult, RunResult } from './types';
 
 export interface GradeWorkerRequest {
   requestId: string;
-  action?: 'grade' | 'run' | 'schema';
+  action?: 'grade' | 'run' | 'schema' | 'example';
   exercise?: Exercise;
   learnerSql?: string;
   datasetId?: DatasetId;
@@ -50,6 +50,16 @@ workerScope.onmessage = async (event: MessageEvent<GradeWorkerRequest>) => {
       const visibleSql = getDatasetSql(targetDataset);
       const schemaResult = extractDatasetSchemaSync(SQL, visibleSql, targetDataset);
       workerScope.postMessage({ requestId, schemaResult });
+      return;
+    }
+
+    if (action === 'example') {
+      if (!datasetId) {
+        throw new Error('Missing datasetId for example execution.');
+      }
+      const visibleSql = getDatasetSql(datasetId);
+      const runResult = previewDatasetSqlSync(SQL, visibleSql, learnerSql, 10);
+      workerScope.postMessage({ requestId, runResult });
       return;
     }
 

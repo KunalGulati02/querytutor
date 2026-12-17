@@ -41,7 +41,7 @@ export function describeAllowedStatements(exercise: Exercise): string {
   return "Allowed in this exercise: a single SELECT (or WITH ... SELECT) query. Data changes, DDL, and PRAGMA statements are blocked.";
 }
 
-function ResultPreviewTable({
+export function ResultPreviewTable({
   preview,
   caption,
 }: {

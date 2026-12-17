@@ -1,4 +1,5 @@
 import type { GradeWorkerRequest, GradeWorkerResponse } from './sqlWorker';
+import { validateLearnerSql } from './sqlValidation';
 import type { DatasetId, DatasetSchemaInfo, Exercise, GradeResult, RunResult } from './types';
 
 export const DEFAULT_TIMEOUT_MS = 3000;
@@ -167,4 +168,91 @@ export class PracticeQueryRunner {
     }
     throw new Error(outcome.response?.error ?? outcome.error ?? 'Unable to load dataset schema.');
   }
+}
+
+export async function runDatasetExample(
+  datasetId: DatasetId,
+  sql: string,
+  options?: { timeoutMs?: number; factory?: WorkerFactory },
+): Promise<RunResult> {
+  const startedAt = performance.now();
+  const validation = validateLearnerSql(sql, { allowMutation: false });
+  if (!validation.ok) {
+    return {
+      status: 'blocked',
+      message: validation.message ?? 'Statement is not allowed.',
+      durationMs: Math.round(performance.now() - startedAt),
+    };
+  }
+
+  const timeoutMs = options?.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const factory = options?.factory ?? createBrowserWorker;
+  const requestId = `ex-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+  let worker: WorkerPortLike;
+  try {
+    worker = factory();
+  } catch (err) {
+    return {
+      status: 'sql_error',
+      message: err instanceof Error ? err.message : 'Unable to initialize SQL worker.',
+      durationMs: Math.round(performance.now() - startedAt),
+    };
+  }
+
+  return new Promise((resolve) => {
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+
+    const cleanup = () => {
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      worker.onmessage = null;
+      worker.onerror = null;
+      worker.terminate();
+    };
+
+    timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve({
+        status: 'timeout',
+        message: `Query timed out after ${Math.round(timeoutMs / 1000)} seconds.`,
+        durationMs: Math.round(performance.now() - startedAt),
+      });
+    }, timeoutMs);
+
+    worker.onmessage = (event: { data: GradeWorkerResponse }) => {
+      if (settled || event.data.requestId !== requestId) {
+        return;
+      }
+      settled = true;
+      cleanup();
+      if (event.data.runResult) {
+        resolve(event.data.runResult);
+        return;
+      }
+      resolve({
+        status: 'sql_error',
+        message: event.data.error ?? 'Unexpected worker failure.',
+        durationMs: Math.round(performance.now() - startedAt),
+      });
+    };
+
+    worker.onerror = (event: { message?: string }) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve({
+        status: 'sql_error',
+        message: event.message || 'SQL execution worker crashed.',
+        durationMs: Math.round(performance.now() - startedAt),
+      });
+    };
+
+    worker.postMessage({ requestId, action: 'example', datasetId, learnerSql: sql });
+  });
 }

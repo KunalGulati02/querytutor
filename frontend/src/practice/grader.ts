@@ -660,6 +660,44 @@ export function gradeExerciseSync(
   return visibleResult;
 }
 
+export function previewDatasetSqlSync(
+  SQL: SqlJsStatic,
+  visibleDatasetSql: string,
+  sql: string,
+  maxRows: number = 10,
+): RunResult {
+  const startedAt = performance.now();
+  const validation = validateLearnerSql(sql, { allowMutation: false });
+  if (!validation.ok) {
+    return {
+      status: 'blocked',
+      message: validation.message ?? 'Statement is not allowed.',
+      durationMs: Math.round(performance.now() - startedAt),
+    };
+  }
+
+  const db = createFreshDatabase(SQL, visibleDatasetSql);
+  try {
+    const res = executeSelectQuery(db, sql);
+    return {
+      status: 'ok',
+      message: `Returned ${res.rows.length} row(s).`,
+      result: makePreview(res, undefined, maxRows),
+      durationMs: Math.round(performance.now() - startedAt),
+    };
+  } catch (err) {
+    const message = formatSqlError(err);
+    return {
+      status: 'sql_error',
+      message,
+      errorPosition: extractSqlErrorPosition(message, sql),
+      durationMs: Math.round(performance.now() - startedAt),
+    };
+  } finally {
+    db.close();
+  }
+}
+
 export function previewSqlSync(
   SQL: SqlJsStatic,
   visibleDatasetSql: string,
