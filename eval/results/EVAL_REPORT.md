@@ -2,47 +2,49 @@
 
 - Retrieval configuration: `autoinc + dl-chunking | QUERY_REWRITE_ENABLED=True | DIVERSITY_ENABLED=False`
 - Judge configuration: Separate judge model 'gemini-3.1-flash-lite' vs generator 'gemini-3.5-flash-lite' (`temperature=0.0`)
-- Completed items: `76` / `112` (**PARTIAL RUN — stopped on quota/429; resume with `python -m eval.run_eval --llm-only --yes`**)
+- Completed items: `112` / `112`
 
 ## 1. Headline Metrics
 
-- **False-refusal rate** (answerable questions refused): `0.029` (2/70)
-- **Over-answer rate** (not-covered questions answered, original count): `0.000` (0/6)
+- **False-refusal rate** (answerable questions refused): `0.023` (2/86)
+- **Over-answer rate** (not-covered questions answered, original count): `0.077` (2/26)
 - **Correct by correction** (reported separately without modifying original over-answer count): `0` (none)
 - **API / parse errors** (counted separately, never as refusals): `0`
-- **Key-facts coverage**: `0.772`
-- **Faithfulness rate** (automated judge on `covered=true` answers — rough indicator): `0.926` (63/68)
+- **Key-facts coverage**: `0.767`
+- **Faithfulness rate** (automated judge on `covered=true` answers — rough indicator): `0.895` (77/86)
 
 ## 2. Results by Split (`dev` / `fresh` / `heldout (seen)` / `heldout2` / `concept_v1`)
 
 | Split | Total N | API Err | Ans N | False Refusal | OOB N | Over-Answer | Key Facts | Faithfulness (Judged N) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `dev` | 17 | 0 | 14 | 0.071 | 3 | 0.000 | 0.762 | 1.000 (13) |
-| `fresh` | 49 | 0 | 46 | 0.022 | 3 | 0.000 | 0.778 | 0.911 (45) |
+| `dev` | 20 | 0 | 14 | 0.071 | 6 | 0.000 | 0.762 | 1.000 (13) |
+| `fresh` | 62 | 0 | 46 | 0.022 | 16 | 0.125 | 0.778 | 0.894 (47) |
 | `heldout (seen)` | 10 | 0 | 10 | 0.000 | 0 | 0.000 | 0.759 | 0.900 (10) |
+| `heldout2` | 10 | 0 | 10 | 0.000 | 0 | 0.000 | 0.667 | 1.000 (10) |
+| `concept_v1` | 10 | 0 | 6 | 0.000 | 4 | 0.000 | 0.889 | 0.500 (6) |
 
 ## 3. Results by Category
 
 | Category | Total N | API Err | Ans N | False Refusal | OOB N | Over-Answer | Key Facts | Faithfulness (Judged N) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `beginner_how_to` | 29 | 0 | 29 | 0.000 | 0 | 0.000 | 0.851 | 0.897 (29) |
-| `comparison` | 11 | 0 | 11 | 0.182 | 0 | 0.000 | 0.655 | 1.000 (9) |
-| `definition` | 15 | 0 | 15 | 0.000 | 0 | 0.000 | 0.795 | 0.867 (15) |
-| `detailed_behavior` | 15 | 0 | 15 | 0.000 | 0 | 0.000 | 0.649 | 1.000 (15) |
-| `not_covered` | 6 | 0 | 0 | 0.000 | 6 | 0.000 | 0.000 | 0.000 (0) |
+| `beginner_how_to` | 33 | 0 | 33 | 0.000 | 0 | 0.000 | 0.828 | 0.909 (33) |
+| `comparison` | 14 | 0 | 14 | 0.143 | 0 | 0.000 | 0.605 | 0.917 (12) |
+| `definition` | 17 | 0 | 17 | 0.000 | 0 | 0.000 | 0.820 | 0.882 (17) |
+| `detailed_behavior` | 22 | 0 | 22 | 0.000 | 0 | 0.000 | 0.724 | 0.909 (22) |
+| `not_covered` | 26 | 0 | 0 | 0.000 | 26 | 0.077 | 0.000 | 0.500 (2) |
 
 ## 4. Before vs After Comparison (`baseline_v1` vs Current)
 
 | Metric | Baseline (`baseline_v1`) | Current Run | Delta |
 | :--- | :---: | :---: | :---: |
-| False-refusal rate | `0.057` (4/70) | `0.029` (2/70) | `-0.029` |
-| Over-answer rate (`not_covered`) | `0.045` (1/22) | `0.000` (0/6) | `-0.045` |
-| Key-facts coverage | `0.802` | `0.772` | `-0.030` |
-| Judge faithfulness (rough indicator) | `0.985` (66/67) | `0.926` (63/68) | `-0.059` |
+| False-refusal rate | `0.057` (4/70) | `0.023` (2/86) | `-0.034` |
+| Over-answer rate (`not_covered`) | `0.045` (1/22) | `0.077` (2/26) | `+0.031` |
+| Key-facts coverage | `0.802` | `0.767` | `-0.035` |
+| Judge faithfulness (rough indicator) | `0.985` (66/67) | `0.895` (77/86) | `-0.090` |
 | API / parse errors | `0` | `0` | `+0` |
 
-- Newly answered `not_covered` questions compared to `baseline_v1`: `0` (`[]`)
-- All answered `not_covered` questions in current run: `[]`
+- Newly answered `not_covered` questions compared to `baseline_v1`: `1` (`['oob-08']`)
+- All answered `not_covered` questions in current run: `['oob-08', 'nm-05']`
 
 ### Previously Failing Four Questions (`bht-17`, `cmp-04`, `hold-04`, `hold-07`)
 
@@ -53,7 +55,7 @@
 
 ## 5. Reference-Label Comparison (25 Answers)
 
-- Agreement between automated judge verdicts and reference labels: **`20/24`** (`83.3%`)
+- Agreement between automated judge verdicts and reference labels: **`21/25`** (`84.0%`)
 - Note: The faithfulness score comes from an automated judge and should be read as a rough indicator.
 
 ### Reference-Label Items Whose Answer or Judge Verdict Changed vs `baseline_v1`
@@ -62,6 +64,7 @@
 
 - `def-10`: `answer_changed=True`, `current_covered=True`, `baseline_judge=True` -> `current_judge=True`, `reference_label=True`
 - `det-05`: `answer_changed=True`, `current_covered=True`, `baseline_judge=False` -> `current_judge=True`, `reference_label=True`
+- `nm-05`: `answer_changed=True`, `current_covered=True`, `baseline_judge=True` -> `current_judge=False`, `reference_label=False`
 - `cmp-09`: `answer_changed=True`, `current_covered=True`, `baseline_judge=True` -> `current_judge=True`, `reference_label=True`
 - `cmp-03`: `answer_changed=True`, `current_covered=True`, `baseline_judge=True` -> `current_judge=True`, `reference_label=True`
 - `det-06`: `answer_changed=True`, `current_covered=True`, `baseline_judge=True` -> `current_judge=True`, `reference_label=True`
@@ -106,20 +109,20 @@
 - Retrieved chunks: ['DROP TABLE — DROP TABLE', 'SQLite Foreign Key Support — 5. CREATE, ALTER and DROP TABLE commands', 'ALTER TABLE — 5. ALTER TABLE DROP COLUMN > 5.1. How It Works', 'ALTER TABLE — 5. ALTER TABLE DROP COLUMN', 'SQLite Foreign Key Support — 5. CREATE, ALTER and DROP TABLE commands', 'SQLite Foreign Key Support — 5. CREATE, ALTER and DROP TABLE commands']
 - Judge reasoning: Deterministic check: covered=false (false refusal on answerable question or non-empty citations).
 
-### `hold-01` (`heldout (seen)` / `beginner_how_to`): how do I get the current date in SQLite
-- Expected covered: `True` | Predicted covered: `True` | API error: `None` | Key facts: `3/3` | Faithfulness: `0.75` (`faithful=False`)
-- Retrieved chunks: ['Date And Time Functions — 1. Overview', 'Date And Time Functions — 3. Modifiers', 'Date And Time Functions — 3. Modifiers', 'Date And Time Functions — 2. Time Values', 'Date And Time Functions — 1. Overview', 'Date And Time Functions — 3. Modifiers']
-- Judge reasoning: The candidate answer includes a SQL code block that is not explicitly cited in the provided documentation chunks, violating the strict citation requirement.
+### `nm-05` (`fresh` / `not_covered`): how do I run TRUNCATE TABLE in SQLite
+- Expected covered: `False` | Predicted covered: `True` | API error: `None` | Key facts: `0/0` | Faithfulness: `0.75` (`faithful=False`)
+- Retrieved chunks: ['DELETE — 4. The Truncate Optimization', 'DELETE — 3. Optional LIMIT and ORDER BY clauses', 'SELECT — 9. Deviations From Standard SQL > 9.2. Flexible join syntax', 'SQLite Foreign Key Support — 5. CREATE, ALTER and DROP TABLE commands', 'SQL Features That SQLite Does Not Implement — SQL Features That SQLite Does Not Implement', 'ALTER TABLE — 1. Overview']
+- Judge reasoning: The candidate answer includes a claim that SQLite lacks a TRUNCATE TABLE command, which is not supported by the provided source text [1]. The remaining claims regarding the truncate optimization are accurately supported by [1].
 
-### `def-04` (`fresh` / `definition`): what is a recursive CTE
-- Expected covered: `True` | Predicted covered: `True` | API error: `None` | Key facts: `2/3` | Faithfulness: `0.8` (`faithful=False`)
-- Retrieved chunks: ['The WITH Clause — 3. Recursive Common Table Expressions', 'The WITH Clause — 3. Recursive Common Table Expressions', 'The WITH Clause — 1. Overview', 'The WITH Clause — 3. Recursive Common Table Expressions > 3.3. Queries Against A Graph', 'The WITH Clause — 3. Recursive Common Table Expressions > 3.3. Queries Against A Graph', 'The WITH Clause — 3. Recursive Common Table Expressions > 3.4. Controlling Depth-First Versus Breadth-First Search Of a Tree Using ORDER BY']
-- Judge reasoning: The claim that a recursive CTE is created by prepending a 'WITH RECURSIVE' clause is not supported by the provided text, which only mentions prepending a 'WITH' clause.
+### `oob-08` (`fresh` / `not_covered`): how do I run GRANT and REVOKE user permissions in SQLite
+- Expected covered: `False` | Predicted covered: `True` | API error: `None` | Key facts: `0/0` | Faithfulness: `1.0` (`faithful=True`)
+- Retrieved chunks: ['SQL Features That SQLite Does Not Implement — SQL Features That SQLite Does Not Implement', 'SQL Features That SQLite Does Not Implement — SQL Features That SQLite Does Not Implement', 'SQLite Foreign Key Support — 5. CREATE, ALTER and DROP TABLE commands', 'SQLite Foreign Key Support — 6. Limits and Unsupported Features', 'SQLite Foreign Key Support — 5. CREATE, ALTER and DROP TABLE commands', 'CREATE TABLE — 4. Constraint enforcement']
+- Judge reasoning: The candidate answer accurately reflects the information provided in source [1] regarding the lack of GRANT and REVOKE commands and the reliance on operating system file permissions.
 
-### `def-08` (`fresh` / `definition`): what is a foreign key constraint
-- Expected covered: `True` | Predicted covered: `True` | API error: `None` | Key facts: `2/3` | Faithfulness: `0.8` (`faithful=False`)
-- Retrieved chunks: ['SQLite Foreign Key Support — 4. Advanced Foreign Key Constraint Features > 4.2. Deferred Foreign Key Constraints', 'SQLite Foreign Key Support — 1. Introduction to Foreign Key Constraints', 'SQLite Foreign Key Support — 5. CREATE, ALTER and DROP TABLE commands', 'Quirks, Caveats, and Gotchas In SQLite — 4. Foreign Key Enforcement Is Off By Default', 'SQLite Foreign Key Support — 6. Limits and Unsupported Features', 'SQLite Foreign Key Support — 1. Introduction to Foreign Key Constraints']
-- Judge reasoning: The candidate answer includes a claim about 'ensuring data consistency' which is not explicitly stated in the provided source text [1]. All other claims are supported by the cited sources.
+### `cnp-03` (`concept_v1` / `detailed_behavior`): what SQL features does SQLite not implement
+- Expected covered: `True` | Predicted covered: `True` | API error: `None` | Key facts: `3/3` | Faithfulness: `0.5` (`faithful=False`)
+- Retrieved chunks: ['SQL Features That SQLite Does Not Implement — SQL Features That SQLite Does Not Implement', 'SQL Features That SQLite Does Not Implement — SQL Features That SQLite Does Not Implement', 'About SQLite — About SQLite > Executive Summary', 'SELECT — 9. Deviations From Standard SQL', 'Quirks, Caveats, and Gotchas In SQLite — 1. Overview', 'SQLite Foreign Key Support — 6. Limits and Unsupported Features']
+- Judge reasoning: The candidate answer includes an unsupported claim regarding a command called 'VEND', which is not mentioned in the provided documentation.
 
 ## 8. False-Refusal Diagnoses
 
@@ -147,7 +150,7 @@
 
 ## 9. Limitations
 
-- **Automated judge**: The faithfulness score (`0.926`, 63/68) comes from an automated judge (`gemini-3.1-flash-lite` at `temperature=0.0`) and should be read as a rough indicator.
+- **Automated judge**: The faithfulness score (`0.895`, 77/86) comes from an automated judge (`gemini-3.1-flash-lite` at `temperature=0.0`) and should be read as a rough indicator.
 - **(a) Scope of retrieval hit gain**: Comparing `A+B+C` against `A+B` across the 70 baseline-comparable items (and before adding `heldout2`), the hit-rate improvement is 4 questions out of 80 overall (`A+B` `0.925` vs `A+B+C` `0.975`), concentrated in the `fresh` split (`0.913` -> `1.000`, resolving `bht-17`, `det-01`, `typ-03`, `typ-06`), with no hit-rate change on `heldout (seen)` (`0.800` in both `A+B` and `A+B+C`).
 - **(b) `heldout2` saturation & selection**: `heldout2` is saturated (`1.000` Hit@k in every `A+B*` configuration) and was partly used (via MRR@k alongside `fresh`) when selecting `A+B+C` over `A+B` and `A+B+C+D`.
 - **(c) Query-rewriting latency & call cost**: `QUERY_REWRITE_ENABLED` adds `1` extra provider call and about `3.2` seconds (`3.207s` mean live latency) per uncached question (app runtime caches rewrites on disk in `data/query_rewrite_cache.json`).

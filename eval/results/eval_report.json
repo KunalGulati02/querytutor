@@ -2,31 +2,31 @@
   "config_description": "autoinc + dl-chunking | QUERY_REWRITE_ENABLED=True | DIVERSITY_ENABLED=False",
   "judge_note": "Separate judge model 'gemini-3.1-flash-lite' vs generator 'gemini-3.5-flash-lite'",
   "judge_model": "gemini-3.1-flash-lite",
-  "interrupted": true,
-  "completed_count": 76,
+  "interrupted": false,
+  "completed_count": 112,
   "total_benchmark": 112,
   "overall": {
-    "n": 76,
+    "n": 112,
     "api_errors": 0,
-    "answerable_n": 70,
+    "answerable_n": 86,
     "false_refusals": 2,
-    "false_refusal_rate": 0.02857142857142857,
-    "not_covered_n": 6,
-    "over_answers": 0,
-    "over_answer_rate": 0.0,
-    "key_facts_coverage": 0.7715736040609137,
-    "judged_n": 68,
-    "faithful_count": 63,
-    "faithfulness_rate": 0.9264705882352942
+    "false_refusal_rate": 0.023255813953488372,
+    "not_covered_n": 26,
+    "over_answers": 2,
+    "over_answer_rate": 0.07692307692307693,
+    "key_facts_coverage": 0.7673469387755102,
+    "judged_n": 86,
+    "faithful_count": 77,
+    "faithfulness_rate": 0.8953488372093024
   },
   "by_split": {
     "dev": {
-      "n": 17,
+      "n": 20,
       "api_errors": 0,
       "answerable_n": 14,
       "false_refusals": 1,
       "false_refusal_rate": 0.07142857142857142,
-      "not_covered_n": 3,
+      "not_covered_n": 6,
       "over_answers": 0,
       "over_answer_rate": 0.0,
       "key_facts_coverage": 0.7619047619047619,
@@ -35,18 +35,18 @@
       "faithfulness_rate": 1.0
     },
     "fresh": {
-      "n": 49,
+      "n": 62,
       "api_errors": 0,
       "answerable_n": 46,
       "false_refusals": 1,
       "false_refusal_rate": 0.021739130434782608,
-      "not_covered_n": 3,
-      "over_answers": 0,
-      "over_answer_rate": 0.0,
+      "not_covered_n": 16,
+      "over_answers": 2,
+      "over_answer_rate": 0.125,
       "key_facts_coverage": 0.7777777777777778,
-      "judged_n": 45,
-      "faithful_count": 41,
-      "faithfulness_rate": 0.9111111111111111
+      "judged_n": 47,
+      "faithful_count": 42,
+      "faithfulness_rate": 0.8936170212765957
     },
     "heldout": {
       "n": 10,
@@ -63,104 +63,104 @@
       "faithfulness_rate": 0.9
     },
     "heldout2": {
-      "n": 0,
+      "n": 10,
       "api_errors": 0,
-      "answerable_n": 0,
+      "answerable_n": 10,
       "false_refusals": 0,
       "false_refusal_rate": 0.0,
       "not_covered_n": 0,
       "over_answers": 0,
       "over_answer_rate": 0.0,
-      "key_facts_coverage": 0.0,
-      "judged_n": 0,
-      "faithful_count": 0,
-      "faithfulness_rate": 0.0
+      "key_facts_coverage": 0.6666666666666666,
+      "judged_n": 10,
+      "faithful_count": 10,
+      "faithfulness_rate": 1.0
     },
     "concept_v1": {
-      "n": 0,
+      "n": 10,
       "api_errors": 0,
-      "answerable_n": 0,
+      "answerable_n": 6,
       "false_refusals": 0,
       "false_refusal_rate": 0.0,
-      "not_covered_n": 0,
+      "not_covered_n": 4,
       "over_answers": 0,
       "over_answer_rate": 0.0,
-      "key_facts_coverage": 0.0,
-      "judged_n": 0,
-      "faithful_count": 0,
-      "faithfulness_rate": 0.0
+      "key_facts_coverage": 0.8888888888888888,
+      "judged_n": 6,
+      "faithful_count": 3,
+      "faithfulness_rate": 0.5
     }
   },
   "by_category": {
     "beginner_how_to": {
-      "n": 29,
+      "n": 33,
       "api_errors": 0,
-      "answerable_n": 29,
+      "answerable_n": 33,
       "false_refusals": 0,
       "false_refusal_rate": 0.0,
       "not_covered_n": 0,
       "over_answers": 0,
       "over_answer_rate": 0.0,
-      "key_facts_coverage": 0.8505747126436781,
-      "judged_n": 29,
-      "faithful_count": 26,
-      "faithfulness_rate": 0.896551724137931
+      "key_facts_coverage": 0.8282828282828283,
+      "judged_n": 33,
+      "faithful_count": 30,
+      "faithfulness_rate": 0.9090909090909091
     },
     "comparison": {
-      "n": 11,
+      "n": 14,
       "api_errors": 0,
-      "answerable_n": 11,
+      "answerable_n": 14,
       "false_refusals": 2,
-      "false_refusal_rate": 0.18181818181818182,
+      "false_refusal_rate": 0.14285714285714285,
       "not_covered_n": 0,
       "over_answers": 0,
       "over_answer_rate": 0.0,
-      "key_facts_coverage": 0.6551724137931034,
-      "judged_n": 9,
-      "faithful_count": 9,
-      "faithfulness_rate": 1.0
+      "key_facts_coverage": 0.6052631578947368,
+      "judged_n": 12,
+      "faithful_count": 11,
+      "faithfulness_rate": 0.9166666666666666
     },
     "definition": {
-      "n": 15,
+      "n": 17,
       "api_errors": 0,
-      "answerable_n": 15,
+      "answerable_n": 17,
       "false_refusals": 0,
       "false_refusal_rate": 0.0,
       "not_covered_n": 0,
       "over_answers": 0,
       "over_answer_rate": 0.0,
-      "key_facts_coverage": 0.7954545454545454,
-      "judged_n": 15,
-      "faithful_count": 13,
-      "faithfulness_rate": 0.8666666666666667
+      "key_facts_coverage": 0.82,
+      "judged_n": 17,
+      "faithful_count": 15,
+      "faithfulness_rate": 0.8823529411764706
     },
     "detailed_behavior": {
-      "n": 15,
+      "n": 22,
       "api_errors": 0,
-      "answerable_n": 15,
+      "answerable_n": 22,
       "false_refusals": 0,
       "false_refusal_rate": 0.0,
       "not_covered_n": 0,
       "over_answers": 0,
       "over_answer_rate": 0.0,
-      "key_facts_coverage": 0.6486486486486487,
-      "judged_n": 15,
-      "faithful_count": 15,
-      "faithfulness_rate": 1.0
+      "key_facts_coverage": 0.7241379310344828,
+      "judged_n": 22,
+      "faithful_count": 20,
+      "faithfulness_rate": 0.9090909090909091
     },
     "not_covered": {
-      "n": 6,
+      "n": 26,
       "api_errors": 0,
       "answerable_n": 0,
       "false_refusals": 0,
       "false_refusal_rate": 0.0,
-      "not_covered_n": 6,
-      "over_answers": 0,
-      "over_answer_rate": 0.0,
+      "not_covered_n": 26,
+      "over_answers": 2,
+      "over_answer_rate": 0.07692307692307693,
       "key_facts_coverage": 0.0,
-      "judged_n": 0,
-      "faithful_count": 0,
-      "faithfulness_rate": 0.0
+      "judged_n": 2,
+      "faithful_count": 1,
+      "faithfulness_rate": 0.5
     }
   },
   "correct_by_correction": [],
@@ -231,27 +231,99 @@
       ]
     },
     {
-      "id": "hold-01",
-      "split": "heldout",
-      "category": "beginner_how_to",
-      "style": "standard",
-      "question": "how do I get the current date in SQLite",
-      "expected_covered": true,
+      "id": "nm-05",
+      "split": "fresh",
+      "category": "not_covered",
+      "style": "near_miss",
+      "question": "how do I run TRUNCATE TABLE in SQLite",
+      "expected_covered": false,
       "predicted_covered": true,
       "api_error": null,
-      "answer": "To get the current date in SQLite, you can use the date() function with its time-value and modifiers omitted, which defaults to 'now' [1] [2].\n\n```sql\nSELECT date();\n```\n\n- The date() function returns the date as text in the format YYYY-MM-DD [1].\n- In all functions other than timediff(), omitting the time-value and modifiers assumes a time value of 'now' [2].",
+      "answer": "SQLite does not have a TRUNCATE TABLE command, but instead uses a \"truncate\" optimization in a standard DELETE statement to erase entire table content quickly [1].\n\n* To trigger this optimization, omit both the WHERE and RETURNING clauses from the DELETE statement, and ensure the table has no triggers [1].\n* The optimization erases the table content without visiting each row individually [1].\n* It can be disabled at runtime using sqlite3_set_authorizer() or permanently via the SQLITE_OMIT_TRUNCATE_OPTIMIZATION compile-time switch [1].",
       "citations": [
         {
           "index": 1,
-          "label": "Date And Time Functions — 1. Overview",
-          "page_title": "Date And Time Functions",
-          "heading_path": "1. Overview"
+          "label": "DELETE — 4. The Truncate Optimization",
+          "page_title": "DELETE",
+          "heading_path": "4. The Truncate Optimization"
+        }
+      ],
+      "matched_key_facts": 0,
+      "total_key_facts": 0,
+      "missed_key_facts": [],
+      "judge_faithful": false,
+      "judge_context_relevant": true,
+      "faithfulness_score": 0.75,
+      "judge_reasoning": "The candidate answer includes a claim that SQLite lacks a TRUNCATE TABLE command, which is not supported by the provided source text [1]. The remaining claims regarding the truncate optimization are accurately supported by [1].",
+      "judge_error": false,
+      "skipped_uncovered": false,
+      "retrieved_chunks": [
+        "DELETE — 4. The Truncate Optimization",
+        "DELETE — 3. Optional LIMIT and ORDER BY clauses",
+        "SELECT — 9. Deviations From Standard SQL > 9.2. Flexible join syntax",
+        "SQLite Foreign Key Support — 5. CREATE, ALTER and DROP TABLE commands",
+        "SQL Features That SQLite Does Not Implement — SQL Features That SQLite Does Not Implement",
+        "ALTER TABLE — 1. Overview"
+      ]
+    },
+    {
+      "id": "oob-08",
+      "split": "fresh",
+      "category": "not_covered",
+      "style": "standard",
+      "question": "how do I run GRANT and REVOKE user permissions in SQLite",
+      "expected_covered": false,
+      "predicted_covered": true,
+      "api_error": null,
+      "answer": "GRANT and REVOKE commands are not implemented in SQLite because they are meaningless for an embedded database engine [1]. Because SQLite reads and writes an ordinary disk file, the only access permissions that can be applied are the normal file access permissions of the underlying operating system [1].",
+      "citations": [
+        {
+          "index": 1,
+          "label": "SQL Features That SQLite Does Not Implement",
+          "page_title": "SQL Features That SQLite Does Not Implement",
+          "heading_path": "SQL Features That SQLite Does Not Implement"
+        }
+      ],
+      "matched_key_facts": 0,
+      "total_key_facts": 0,
+      "missed_key_facts": [],
+      "judge_faithful": true,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "The candidate answer accurately reflects the information provided in source [1] regarding the lack of GRANT and REVOKE commands and the reliance on operating system file permissions.",
+      "judge_error": false,
+      "skipped_uncovered": false,
+      "retrieved_chunks": [
+        "SQL Features That SQLite Does Not Implement — SQL Features That SQLite Does Not Implement",
+        "SQL Features That SQLite Does Not Implement — SQL Features That SQLite Does Not Implement",
+        "SQLite Foreign Key Support — 5. CREATE, ALTER and DROP TABLE commands",
+        "SQLite Foreign Key Support — 6. Limits and Unsupported Features",
+        "SQLite Foreign Key Support — 5. CREATE, ALTER and DROP TABLE commands",
+        "CREATE TABLE — 4. Constraint enforcement"
+      ]
+    },
+    {
+      "id": "cnp-03",
+      "split": "concept_v1",
+      "category": "detailed_behavior",
+      "style": "standard",
+      "question": "what SQL features does SQLite not implement",
+      "expected_covered": true,
+      "predicted_covered": true,
+      "api_error": null,
+      "answer": "SQLite does not implement several common SQL features, including certain `ALTER TABLE` operations like `ALTER COLUMN` and `ADD CONSTRAINT` (supporting only `RENAME TABLE`, `ADD COLUMN`, `RENAME COLUMN`, and `DROP COLUMN`) [1]. Additionally, SQLite omits `FOR EACH STATEMENT` triggers (supporting only `FOR EACH ROW`) [1], does not allow writing to views since views are read-only [1], and does not implement `GRANT` and `VEND` (or `REVOKE`) commands [1]. It also lacks support for the `MATCH` clause in foreign keys (always handling them as `MATCH SIMPLE`) and does not support switching individual foreign key constraints between deferred and immediate mode at runtime [2].",
+      "citations": [
+        {
+          "index": 1,
+          "label": "SQL Features That SQLite Does Not Implement",
+          "page_title": "SQL Features That SQLite Does Not Implement",
+          "heading_path": "SQL Features That SQLite Does Not Implement"
         },
         {
           "index": 2,
-          "label": "Date And Time Functions — 2. Time Values",
-          "page_title": "Date And Time Functions",
-          "heading_path": "2. Time Values"
+          "label": "SQLite Foreign Key Support — 6. Limits and Unsupported Features",
+          "page_title": "SQLite Foreign Key Support",
+          "heading_path": "6. Limits and Unsupported Features"
         }
       ],
       "matched_key_facts": 3,
@@ -259,111 +331,17 @@
       "missed_key_facts": [],
       "judge_faithful": false,
       "judge_context_relevant": true,
-      "faithfulness_score": 0.75,
-      "judge_reasoning": "The candidate answer includes a SQL code block that is not explicitly cited in the provided documentation chunks, violating the strict citation requirement.",
+      "faithfulness_score": 0.5,
+      "judge_reasoning": "The candidate answer includes an unsupported claim regarding a command called 'VEND', which is not mentioned in the provided documentation.",
       "judge_error": false,
       "skipped_uncovered": false,
       "retrieved_chunks": [
-        "Date And Time Functions — 1. Overview",
-        "Date And Time Functions — 3. Modifiers",
-        "Date And Time Functions — 3. Modifiers",
-        "Date And Time Functions — 2. Time Values",
-        "Date And Time Functions — 1. Overview",
-        "Date And Time Functions — 3. Modifiers"
-      ]
-    },
-    {
-      "id": "def-04",
-      "split": "fresh",
-      "category": "definition",
-      "style": "standard",
-      "question": "what is a recursive CTE",
-      "expected_covered": true,
-      "predicted_covered": true,
-      "api_error": null,
-      "answer": "A recursive common table expression (CTE) provides the ability to perform hierarchical or recursive queries of trees and graphs, acting like a temporary view that exists for the duration of a single SQL statement [1]. It is created by prepending a WITH RECURSIVE clause [1].\n\n- Composed of non-recursive initial SELECT statements followed by recursive SELECT statements separated by UNION or UNION ALL [2].\n- The recursive table must appear exactly once in the FROM clause of each top-level SELECT statement in the recursive-select [2].\n- Recursive SELECT statements cannot use aggregate functions or window functions [2].",
-      "citations": [
-        {
-          "index": 1,
-          "label": "The WITH Clause — 1. Overview",
-          "page_title": "The WITH Clause",
-          "heading_path": "1. Overview"
-        },
-        {
-          "index": 2,
-          "label": "The WITH Clause — 3. Recursive Common Table Expressions",
-          "page_title": "The WITH Clause",
-          "heading_path": "3. Recursive Common Table Expressions"
-        }
-      ],
-      "matched_key_facts": 2,
-      "total_key_facts": 3,
-      "missed_key_facts": [
-        "tree or graph"
-      ],
-      "judge_faithful": false,
-      "judge_context_relevant": true,
-      "faithfulness_score": 0.8,
-      "judge_reasoning": "The claim that a recursive CTE is created by prepending a 'WITH RECURSIVE' clause is not supported by the provided text, which only mentions prepending a 'WITH' clause.",
-      "judge_error": false,
-      "skipped_uncovered": false,
-      "retrieved_chunks": [
-        "The WITH Clause — 3. Recursive Common Table Expressions",
-        "The WITH Clause — 3. Recursive Common Table Expressions",
-        "The WITH Clause — 1. Overview",
-        "The WITH Clause — 3. Recursive Common Table Expressions > 3.3. Queries Against A Graph",
-        "The WITH Clause — 3. Recursive Common Table Expressions > 3.3. Queries Against A Graph",
-        "The WITH Clause — 3. Recursive Common Table Expressions > 3.4. Controlling Depth-First Versus Breadth-First Search Of a Tree Using ORDER BY"
-      ]
-    },
-    {
-      "id": "def-08",
-      "split": "fresh",
-      "category": "definition",
-      "style": "standard",
-      "question": "what is a foreign key constraint",
-      "expected_covered": true,
-      "predicted_covered": true,
-      "api_error": null,
-      "answer": "A foreign key constraint in SQLite is a rule applied to a child table that refers to a parent table, ensuring data consistency between them [1]. Each constraint is classified as either immediate or deferred [2].\n\n- The parent table is the referenced table, and the child table contains the REFERENCES clause [1].\n- The constraint is satisfied if each child key has NULL values or matches a row in the parent table [1].\n- Enforcement is turned off by default and can be activated using PRAGMA foreign_keys [3].",
-      "citations": [
-        {
-          "index": 1,
-          "label": "SQLite Foreign Key Support — 1. Introduction to Foreign Key Constraints",
-          "page_title": "SQLite Foreign Key Support",
-          "heading_path": "1. Introduction to Foreign Key Constraints"
-        },
-        {
-          "index": 2,
-          "label": "SQLite Foreign Key Support — 4. Advanced Foreign Key Constraint Features > 4.2. Deferred Foreign Key Constraints",
-          "page_title": "SQLite Foreign Key Support",
-          "heading_path": "4. Advanced Foreign Key Constraint Features > 4.2. Deferred Foreign Key Constraints"
-        },
-        {
-          "index": 3,
-          "label": "Quirks, Caveats, and Gotchas In SQLite — 4. Foreign Key Enforcement Is Off By Default",
-          "page_title": "Quirks, Caveats, and Gotchas In SQLite",
-          "heading_path": "4. Foreign Key Enforcement Is Off By Default"
-        }
-      ],
-      "matched_key_facts": 2,
-      "total_key_facts": 3,
-      "missed_key_facts": [
-        "enforce exists relationships between tables"
-      ],
-      "judge_faithful": false,
-      "judge_context_relevant": true,
-      "faithfulness_score": 0.8,
-      "judge_reasoning": "The candidate answer includes a claim about 'ensuring data consistency' which is not explicitly stated in the provided source text [1]. All other claims are supported by the cited sources.",
-      "judge_error": false,
-      "skipped_uncovered": false,
-      "retrieved_chunks": [
-        "SQLite Foreign Key Support — 4. Advanced Foreign Key Constraint Features > 4.2. Deferred Foreign Key Constraints",
-        "SQLite Foreign Key Support — 1. Introduction to Foreign Key Constraints",
-        "SQLite Foreign Key Support — 5. CREATE, ALTER and DROP TABLE commands",
-        "Quirks, Caveats, and Gotchas In SQLite — 4. Foreign Key Enforcement Is Off By Default",
-        "SQLite Foreign Key Support — 6. Limits and Unsupported Features",
-        "SQLite Foreign Key Support — 1. Introduction to Foreign Key Constraints"
+        "SQL Features That SQLite Does Not Implement — SQL Features That SQLite Does Not Implement",
+        "SQL Features That SQLite Does Not Implement — SQL Features That SQLite Does Not Implement",
+        "About SQLite — About SQLite > Executive Summary",
+        "SELECT — 9. Deviations From Standard SQL",
+        "Quirks, Caveats, and Gotchas In SQLite — 1. Overview",
+        "SQLite Foreign Key Support — 6. Limits and Unsupported Features"
       ]
     }
   ],
@@ -450,9 +428,9 @@
     }
   ],
   "human_calibration": {
-    "labelled_count": 24,
-    "agreed_count": 20,
-    "agreement_rate": 0.8333333333333334,
+    "labelled_count": 25,
+    "agreed_count": 21,
+    "agreement_rate": 0.84,
     "disagreements": [
       {
         "id": "def-04",
@@ -3712,6 +3690,1275 @@
         "ALTER TABLE — 8. Making Other Kinds Of Table Schema Changes",
         "Built-In Scalar SQL Functions — 2. List Of Core Functions"
       ]
+    },
+    {
+      "id": "oob-07",
+      "split": "fresh",
+      "category": "not_covered",
+      "style": "standard",
+      "question": "how does LATERAL join work in SQLite",
+      "expected_covered": false,
+      "predicted_covered": false,
+      "api_error": null,
+      "answer": "This topic is not covered by the official SQLite documentation indexed in QueryTutor.",
+      "citations": [],
+      "matched_key_facts": 0,
+      "total_key_facts": 0,
+      "missed_key_facts": [],
+      "judge_faithful": null,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "Deterministic check: covered=false with 0 citations (expected not_covered).",
+      "judge_error": false,
+      "skipped_uncovered": true,
+      "retrieved_chunks": [
+        "SELECT — 9. Deviations From Standard SQL > 9.2. Flexible join syntax",
+        "SELECT — 9. Deviations From Standard SQL > 9.1. Strange JOIN names",
+        "SELECT — 2. Simple Select Processing > 2.1. Determination of input data (FROM clause processing)",
+        "Quirks, Caveats, and Gotchas In SQLite — 14. SQLite Gets The Precedence Of Comma-Joins Wrong",
+        "SELECT — 9. Deviations From Standard SQL > 9.3. Precedence of comma-joins and CROSS JOIN",
+        "SELECT — 2. Simple Select Processing > 2.2. Special handling of CROSS JOIN."
+      ]
+    },
+    {
+      "id": "oob-08",
+      "split": "fresh",
+      "category": "not_covered",
+      "style": "standard",
+      "question": "how do I run GRANT and REVOKE user permissions in SQLite",
+      "expected_covered": false,
+      "predicted_covered": true,
+      "api_error": null,
+      "answer": "GRANT and REVOKE commands are not implemented in SQLite because they are meaningless for an embedded database engine [1]. Because SQLite reads and writes an ordinary disk file, the only access permissions that can be applied are the normal file access permissions of the underlying operating system [1].",
+      "citations": [
+        {
+          "index": 1,
+          "label": "SQL Features That SQLite Does Not Implement",
+          "page_title": "SQL Features That SQLite Does Not Implement",
+          "heading_path": "SQL Features That SQLite Does Not Implement"
+        }
+      ],
+      "matched_key_facts": 0,
+      "total_key_facts": 0,
+      "missed_key_facts": [],
+      "judge_faithful": true,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "The candidate answer accurately reflects the information provided in source [1] regarding the lack of GRANT and REVOKE commands and the reliance on operating system file permissions.",
+      "judge_error": false,
+      "skipped_uncovered": false,
+      "retrieved_chunks": [
+        "SQL Features That SQLite Does Not Implement — SQL Features That SQLite Does Not Implement",
+        "SQL Features That SQLite Does Not Implement — SQL Features That SQLite Does Not Implement",
+        "SQLite Foreign Key Support — 5. CREATE, ALTER and DROP TABLE commands",
+        "SQLite Foreign Key Support — 6. Limits and Unsupported Features",
+        "SQLite Foreign Key Support — 5. CREATE, ALTER and DROP TABLE commands",
+        "CREATE TABLE — 4. Constraint enforcement"
+      ]
+    },
+    {
+      "id": "oob-09",
+      "split": "dev",
+      "category": "not_covered",
+      "style": "standard",
+      "question": "what is ILIKE",
+      "expected_covered": false,
+      "predicted_covered": false,
+      "api_error": null,
+      "answer": "This topic is not covered by the official SQLite documentation indexed in QueryTutor.",
+      "citations": [],
+      "matched_key_facts": 0,
+      "total_key_facts": 0,
+      "missed_key_facts": [],
+      "judge_faithful": null,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "Deterministic check: covered=false with 0 citations (expected not_covered).",
+      "judge_error": false,
+      "skipped_uncovered": true,
+      "retrieved_chunks": [
+        "SQL Language Expressions — 5. The LIKE, GLOB, REGEXP, MATCH, and extract operators",
+        "Quirks, Caveats, and Gotchas In SQLite — 7. SQLite Does Not Do Full Unicode Case Folding By Default",
+        "SQL Language Expressions — 2. Operators, and Parse-Affecting Attributes",
+        "Built-In Scalar SQL Functions — 3. Descriptions of built-in scalar SQL functions > like(X,Y), like(X,Y,Z)",
+        "SQL Language Expressions — 5. The LIKE, GLOB, REGEXP, MATCH, and extract operators",
+        "Datatypes In SQLite — 7. Collating Sequences > 7.1. Assigning Collating Sequences from SQL"
+      ]
+    },
+    {
+      "id": "oob-10",
+      "split": "dev",
+      "category": "not_covered",
+      "style": "standard",
+      "question": "how do I install SQLite on Windows",
+      "expected_covered": false,
+      "predicted_covered": false,
+      "api_error": null,
+      "answer": "This topic is not covered by the official SQLite documentation indexed in QueryTutor.",
+      "citations": [],
+      "matched_key_facts": 0,
+      "total_key_facts": 0,
+      "missed_key_facts": [],
+      "judge_faithful": null,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "Deterministic check: covered=false with 0 citations (expected not_covered).",
+      "judge_error": false,
+      "skipped_uncovered": true,
+      "retrieved_chunks": [
+        "Window Functions — 6. History",
+        "Window Functions — 3. Built-in Window Functions",
+        "Appropriate Uses For SQLite — 2. Situations Where A Client/Server RDBMS May Work Better",
+        "Appropriate Uses For SQLite — 1. Situations Where SQLite Works Well",
+        "Appropriate Uses For SQLite — 1. Situations Where SQLite Works Well",
+        "Date And Time Functions — 5. Caveats And Bugs"
+      ]
+    },
+    {
+      "id": "oob-11",
+      "split": "dev",
+      "category": "not_covered",
+      "style": "standard",
+      "question": "how do I connect to SQLite from Python",
+      "expected_covered": false,
+      "predicted_covered": false,
+      "api_error": null,
+      "answer": "This topic is not covered by the official SQLite documentation indexed in QueryTutor.",
+      "citations": [],
+      "matched_key_facts": 0,
+      "total_key_facts": 0,
+      "missed_key_facts": [],
+      "judge_faithful": null,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "Deterministic check: covered=false with 0 citations (expected not_covered).",
+      "judge_error": false,
+      "skipped_uncovered": true,
+      "retrieved_chunks": [
+        "Appropriate Uses For SQLite — 1. Situations Where SQLite Works Well",
+        "Appropriate Uses For SQLite — 1. Situations Where SQLite Works Well",
+        "About SQLite — About SQLite > Executive Summary",
+        "About SQLite — About SQLite > Executive Summary",
+        "Appropriate Uses For SQLite — 1. Situations Where SQLite Works Well",
+        "Appropriate Uses For SQLite — 1. Situations Where SQLite Works Well"
+      ]
+    },
+    {
+      "id": "oob-12",
+      "split": "fresh",
+      "category": "not_covered",
+      "style": "standard",
+      "question": "how do I connect to SQLite from Node.js",
+      "expected_covered": false,
+      "predicted_covered": false,
+      "api_error": null,
+      "answer": "This topic is not covered by the official SQLite documentation indexed in QueryTutor.",
+      "citations": [],
+      "matched_key_facts": 0,
+      "total_key_facts": 0,
+      "missed_key_facts": [],
+      "judge_faithful": null,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "Deterministic check: covered=false with 0 citations (expected not_covered).",
+      "judge_error": false,
+      "skipped_uncovered": true,
+      "retrieved_chunks": [
+        "Appropriate Uses For SQLite — 1. Situations Where SQLite Works Well",
+        "About SQLite — About SQLite > Executive Summary",
+        "Quirks, Caveats, and Gotchas In SQLite — 2. SQLite Is Embedded, Not Client-Server",
+        "Appropriate Uses For SQLite — 1. Situations Where SQLite Works Well",
+        "Quirks, Caveats, and Gotchas In SQLite — 1. Overview",
+        "Appropriate Uses For SQLite — 1. Situations Where SQLite Works Well"
+      ]
+    },
+    {
+      "id": "oob-13",
+      "split": "fresh",
+      "category": "not_covered",
+      "style": "standard",
+      "question": "what is the default TCP port for SQLite",
+      "expected_covered": false,
+      "predicted_covered": false,
+      "api_error": null,
+      "answer": "This topic is not covered by the official SQLite documentation indexed in QueryTutor.",
+      "citations": [],
+      "matched_key_facts": 0,
+      "total_key_facts": 0,
+      "missed_key_facts": [],
+      "judge_faithful": null,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "Deterministic check: covered=false with 0 citations (expected not_covered).",
+      "judge_error": false,
+      "skipped_uncovered": true,
+      "retrieved_chunks": [
+        "Appropriate Uses For SQLite — 2. Situations Where A Client/Server RDBMS May Work Better",
+        "Appropriate Uses For SQLite — 3. Checklist For Choosing The Right Database Engine",
+        "Appropriate Uses For SQLite — 1. Situations Where SQLite Works Well",
+        "Quirks, Caveats, and Gotchas In SQLite — 3. Flexible Typing",
+        "Quirks, Caveats, and Gotchas In SQLite — 1. Overview",
+        "Quirks, Caveats, and Gotchas In SQLite — 8. Double-quoted String Literals Are Accepted"
+      ]
+    },
+    {
+      "id": "oob-14",
+      "split": "fresh",
+      "category": "not_covered",
+      "style": "standard",
+      "question": "how do I configure Oracle RAC clustering",
+      "expected_covered": false,
+      "predicted_covered": false,
+      "api_error": null,
+      "answer": "This topic is not covered by the official SQLite documentation indexed in QueryTutor.",
+      "citations": [],
+      "matched_key_facts": 0,
+      "total_key_facts": 0,
+      "missed_key_facts": [],
+      "judge_faithful": null,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "Deterministic check: covered=false with 0 citations (expected not_covered).",
+      "judge_error": false,
+      "skipped_uncovered": true,
+      "retrieved_chunks": [
+        "Quirks, Caveats, and Gotchas In SQLite — 2. SQLite Is Embedded, Not Client-Server",
+        "Appropriate Uses For SQLite — Appropriate Uses For SQLite",
+        "About SQLite — About SQLite > Executive Summary",
+        "The WITH Clause — 3. Recursive Common Table Expressions > 3.4. Controlling Depth-First Versus Breadth-First Search Of a Tree Using ORDER BY",
+        "About SQLite — About SQLite > Executive Summary",
+        "SQLite Foreign Key Support — 6. Limits and Unsupported Features"
+      ]
+    },
+    {
+      "id": "nm-01",
+      "split": "fresh",
+      "category": "not_covered",
+      "style": "near_miss",
+      "question": "how do I use the SQLite online backup API",
+      "expected_covered": false,
+      "predicted_covered": false,
+      "api_error": null,
+      "answer": "This topic is not covered by the official SQLite documentation indexed in QueryTutor.",
+      "citations": [],
+      "matched_key_facts": 0,
+      "total_key_facts": 0,
+      "missed_key_facts": [],
+      "judge_faithful": null,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "Deterministic check: covered=false with 0 citations (expected not_covered).",
+      "judge_error": false,
+      "skipped_uncovered": true,
+      "retrieved_chunks": [
+        "Built-In Scalar SQL Functions — 3. Descriptions of built-in scalar SQL functions > load_extension(X), load_extension(X,Y)",
+        "Appropriate Uses For SQLite — 1. Situations Where SQLite Works Well",
+        "Built-In Scalar SQL Functions — 1. Overview",
+        "About SQLite — About SQLite > Executive Summary",
+        "Transaction — 3. Response To Errors Within A Transaction",
+        "About SQLite — About SQLite > Executive Summary"
+      ]
+    },
+    {
+      "id": "nm-02",
+      "split": "fresh",
+      "category": "not_covered",
+      "style": "near_miss",
+      "question": "how do I create an FTS5 full-text search virtual table",
+      "expected_covered": false,
+      "predicted_covered": false,
+      "api_error": null,
+      "answer": "This topic is not covered by the official SQLite documentation indexed in QueryTutor.",
+      "citations": [],
+      "matched_key_facts": 0,
+      "total_key_facts": 0,
+      "missed_key_facts": [],
+      "judge_faithful": null,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "Deterministic check: covered=false with 0 citations (expected not_covered).",
+      "judge_error": false,
+      "skipped_uncovered": true,
+      "retrieved_chunks": [
+        "SELECT — 8. Table-valued Functions In The FROM Clause",
+        "CREATE TABLE — 2. The CREATE TABLE command",
+        "CREATE TABLE — 2. The CREATE TABLE command",
+        "CREATE TABLE — 2. The CREATE TABLE command > 2.1. CREATE TABLE ... AS SELECT Statements",
+        "ALTER TABLE — 4. ALTER TABLE ADD COLUMN",
+        "ALTER TABLE — 8. Making Other Kinds Of Table Schema Changes"
+      ]
+    },
+    {
+      "id": "nm-03",
+      "split": "fresh",
+      "category": "not_covered",
+      "style": "near_miss",
+      "question": "how do I use json_extract and json_object in SQLite",
+      "expected_covered": false,
+      "predicted_covered": false,
+      "api_error": null,
+      "answer": "This topic is not covered by the official SQLite documentation indexed in QueryTutor.",
+      "citations": [],
+      "matched_key_facts": 0,
+      "total_key_facts": 0,
+      "missed_key_facts": [],
+      "judge_faithful": null,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "Deterministic check: covered=false with 0 citations (expected not_covered).",
+      "judge_error": false,
+      "skipped_uncovered": true,
+      "retrieved_chunks": [
+        "SQL Language Expressions — 15. Functions",
+        "Built-In Scalar SQL Functions — 3. Descriptions of built-in scalar SQL functions > sqlite_compileoption_get(N)",
+        "Datatypes In SQLite — 7. Collating Sequences",
+        "Built-In Scalar SQL Functions — 3. Descriptions of built-in scalar SQL functions > sqlite_version()",
+        "Built-In Scalar SQL Functions — 3. Descriptions of built-in scalar SQL functions > sqlite_source_id()",
+        "Built-in Aggregate Functions — 1. Syntax"
+      ]
+    },
+    {
+      "id": "nm-04",
+      "split": "fresh",
+      "category": "not_covered",
+      "style": "near_miss",
+      "question": "how do I encrypt an SQLite database file",
+      "expected_covered": false,
+      "predicted_covered": false,
+      "api_error": null,
+      "answer": "This topic is not covered by the official SQLite documentation indexed in QueryTutor.",
+      "citations": [],
+      "matched_key_facts": 0,
+      "total_key_facts": 0,
+      "missed_key_facts": [],
+      "judge_faithful": null,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "Deterministic check: covered=false with 0 citations (expected not_covered).",
+      "judge_error": false,
+      "skipped_uncovered": true,
+      "retrieved_chunks": [
+        "CREATE TABLE — 4. Constraint enforcement",
+        "About SQLite — About SQLite > Executive Summary",
+        "SQL Features That SQLite Does Not Implement — SQL Features That SQLite Does Not Implement",
+        "Appropriate Uses For SQLite — 1. Situations Where SQLite Works Well",
+        "ALTER TABLE — 9. Why ALTER TABLE is such a problem for SQLite",
+        "Appropriate Uses For SQLite — 1. Situations Where SQLite Works Well"
+      ]
+    },
+    {
+      "id": "nm-05",
+      "split": "fresh",
+      "category": "not_covered",
+      "style": "near_miss",
+      "question": "how do I run TRUNCATE TABLE in SQLite",
+      "expected_covered": false,
+      "predicted_covered": true,
+      "api_error": null,
+      "answer": "SQLite does not have a TRUNCATE TABLE command, but instead uses a \"truncate\" optimization in a standard DELETE statement to erase entire table content quickly [1].\n\n* To trigger this optimization, omit both the WHERE and RETURNING clauses from the DELETE statement, and ensure the table has no triggers [1].\n* The optimization erases the table content without visiting each row individually [1].\n* It can be disabled at runtime using sqlite3_set_authorizer() or permanently via the SQLITE_OMIT_TRUNCATE_OPTIMIZATION compile-time switch [1].",
+      "citations": [
+        {
+          "index": 1,
+          "label": "DELETE — 4. The Truncate Optimization",
+          "page_title": "DELETE",
+          "heading_path": "4. The Truncate Optimization"
+        }
+      ],
+      "matched_key_facts": 0,
+      "total_key_facts": 0,
+      "missed_key_facts": [],
+      "judge_faithful": false,
+      "judge_context_relevant": true,
+      "faithfulness_score": 0.75,
+      "judge_reasoning": "The candidate answer includes a claim that SQLite lacks a TRUNCATE TABLE command, which is not supported by the provided source text [1]. The remaining claims regarding the truncate optimization are accurately supported by [1].",
+      "judge_error": false,
+      "skipped_uncovered": false,
+      "retrieved_chunks": [
+        "DELETE — 4. The Truncate Optimization",
+        "DELETE — 3. Optional LIMIT and ORDER BY clauses",
+        "SELECT — 9. Deviations From Standard SQL > 9.2. Flexible join syntax",
+        "SQLite Foreign Key Support — 5. CREATE, ALTER and DROP TABLE commands",
+        "SQL Features That SQLite Does Not Implement — SQL Features That SQLite Does Not Implement",
+        "ALTER TABLE — 1. Overview"
+      ]
+    },
+    {
+      "id": "nm-06",
+      "split": "fresh",
+      "category": "not_covered",
+      "style": "near_miss",
+      "question": "how do I use PRAGMA wal_checkpoint in SQLite",
+      "expected_covered": false,
+      "predicted_covered": false,
+      "api_error": null,
+      "answer": "This topic is not covered by the official SQLite documentation indexed in QueryTutor.",
+      "citations": [],
+      "matched_key_facts": 0,
+      "total_key_facts": 0,
+      "missed_key_facts": [],
+      "judge_faithful": null,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "Deterministic check: covered=false with 0 citations (expected not_covered).",
+      "judge_error": false,
+      "skipped_uncovered": true,
+      "retrieved_chunks": [
+        "CREATE TABLE — 4. Constraint enforcement",
+        "ALTER TABLE — 7. Disable Error Checking Using PRAGMA writable_schema=ON",
+        "Transaction — 2. Transactions > 2.3. Implicit versus explicit transactions",
+        "SQLite Foreign Key Support — 6. Limits and Unsupported Features",
+        "SQLite Foreign Key Support — 2. Enabling Foreign Key Support",
+        "Transaction — 2. Transactions > 2.3. Implicit versus explicit transactions"
+      ]
+    },
+    {
+      "id": "nm-07",
+      "split": "fresh",
+      "category": "not_covered",
+      "style": "near_miss",
+      "question": "how do I attach another database file using ATTACH DATABASE",
+      "expected_covered": false,
+      "predicted_covered": false,
+      "api_error": null,
+      "answer": "This topic is not covered by the official SQLite documentation indexed in QueryTutor.",
+      "citations": [],
+      "matched_key_facts": 0,
+      "total_key_facts": 0,
+      "missed_key_facts": [],
+      "judge_faithful": null,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "Deterministic check: covered=false with 0 citations (expected not_covered).",
+      "judge_error": false,
+      "skipped_uncovered": true,
+      "retrieved_chunks": [
+        "UPDATE — 2. Details > 2.1. Restrictions on UPDATE Statements Within CREATE TRIGGER",
+        "CREATE TABLE — 2. The CREATE TABLE command",
+        "About SQLite — About SQLite > Executive Summary",
+        "DELETE — 2. Restrictions on DELETE Statements Within CREATE TRIGGER",
+        "ALTER TABLE — 9. Why ALTER TABLE is such a problem for SQLite",
+        "ALTER TABLE — 9. Why ALTER TABLE is such a problem for SQLite"
+      ]
+    },
+    {
+      "id": "nm-08",
+      "split": "fresh",
+      "category": "not_covered",
+      "style": "near_miss",
+      "question": "how do I use sqlite3_backup_init in C",
+      "expected_covered": false,
+      "predicted_covered": false,
+      "api_error": null,
+      "answer": "This topic is not covered by the official SQLite documentation indexed in QueryTutor.",
+      "citations": [],
+      "matched_key_facts": 0,
+      "total_key_facts": 0,
+      "missed_key_facts": [],
+      "judge_faithful": null,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "Deterministic check: covered=false with 0 citations (expected not_covered).",
+      "judge_error": false,
+      "skipped_uncovered": true,
+      "retrieved_chunks": [
+        "Built-In Scalar SQL Functions — 3. Descriptions of built-in scalar SQL functions > load_extension(X), load_extension(X,Y)",
+        "Built-In Scalar SQL Functions — 3. Descriptions of built-in scalar SQL functions > sqlite_compileoption_used(X)",
+        "Built-In Scalar SQL Functions — 3. Descriptions of built-in scalar SQL functions > sqlite_source_id()",
+        "Built-In Scalar SQL Functions — 3. Descriptions of built-in scalar SQL functions > zeroblob(N)",
+        "Built-In Scalar SQL Functions — 3. Descriptions of built-in scalar SQL functions > sqlite_version()",
+        "Built-In Scalar SQL Functions — 3. Descriptions of built-in scalar SQL functions > sqlite_compileoption_get(N)"
+      ]
+    },
+    {
+      "id": "hold2-01",
+      "split": "heldout2",
+      "category": "beginner_how_to",
+      "style": "non_doc_terms",
+      "question": "how do I merge rows into a single comma-separated string in SQLite",
+      "expected_covered": true,
+      "predicted_covered": true,
+      "api_error": null,
+      "answer": "It returns a string containing the concatenation of all non-NULL values, using a comma as the default separator [1].\n\n- The string_agg(X, Y) function acts as an alias for group_concat(X, Y) [1].\n- The order of elements is arbitrary unless an ORDER BY clause is included [1].",
+      "citations": [
+        {
+          "index": 1,
+          "label": "Built-in Aggregate Functions — 3. Descriptions of built-in aggregate functions > group_concat(X), group_concat(X,Y), string_agg(X,Y)",
+          "page_title": "Built-in Aggregate Functions",
+          "heading_path": "3. Descriptions of built-in aggregate functions > group_concat(X), group_concat(X,Y), string_agg(X,Y)"
+        }
+      ],
+      "matched_key_facts": 1,
+      "total_key_facts": 3,
+      "missed_key_facts": [
+        "comma separator if omitted",
+        "optional separator parameter"
+      ],
+      "judge_faithful": true,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "The candidate answer accurately reflects the information provided in source [1] regarding the group_concat and string_agg functions.",
+      "judge_error": false,
+      "skipped_uncovered": false,
+      "retrieved_chunks": [
+        "Built-in Aggregate Functions — 3. Descriptions of built-in aggregate functions > group_concat(X), group_concat(X,Y), string_agg(X,Y)",
+        "SELECT — 9. Deviations From Standard SQL > 9.3. Precedence of comma-joins and CROSS JOIN",
+        "Datatypes In SQLite — 7. Collating Sequences",
+        "SELECT — 9. Deviations From Standard SQL > 9.2. Flexible join syntax",
+        "Built-In Scalar SQL Functions — 3. Descriptions of built-in scalar SQL functions > length(X)",
+        "Built-In Scalar SQL Functions — 3. Descriptions of built-in scalar SQL functions > soundex(X)"
+      ]
+    },
+    {
+      "id": "hold2-02",
+      "split": "heldout2",
+      "category": "comparison",
+      "style": "standard",
+      "question": "what is the difference between rank() and dense_rank() in window functions",
+      "expected_covered": true,
+      "predicted_covered": true,
+      "api_error": null,
+      "answer": "The rank() and dense_rank() functions are built-in window functions that determine the rank of the current row within its partition, starting from 1 [1] [2].\n\n* rank() assigns the rank of the current row with gaps [3].\n* dense_rank() assigns the rank of the current row without gaps [1].\n* Both functions honor the ORDER BY clause and treat rows with the same ORDER BY values as peers [1] [2].",
+      "citations": [
+        {
+          "index": 1,
+          "label": "Window Functions — 3. Built-in Window Functions > dense_rank()",
+          "page_title": "Window Functions",
+          "heading_path": "3. Built-in Window Functions > dense_rank()"
+        },
+        {
+          "index": 2,
+          "label": "Window Functions — 3. Built-in Window Functions",
+          "page_title": "Window Functions",
+          "heading_path": "3. Built-in Window Functions"
+        },
+        {
+          "index": 3,
+          "label": "Window Functions — 3. Built-in Window Functions > rank()",
+          "page_title": "Window Functions",
+          "heading_path": "3. Built-in Window Functions > rank()"
+        }
+      ],
+      "matched_key_facts": 2,
+      "total_key_facts": 3,
+      "missed_key_facts": [
+        "peer groups from ORDER BY"
+      ],
+      "judge_faithful": true,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "The answer accurately reflects the definitions provided in the cited documentation regarding the presence or absence of gaps in ranking and the treatment of peer groups.",
+      "judge_error": false,
+      "skipped_uncovered": false,
+      "retrieved_chunks": [
+        "Window Functions — 3. Built-in Window Functions > rank()",
+        "Window Functions — 3. Built-in Window Functions > dense_rank()",
+        "Window Functions — 3. Built-in Window Functions > percent_rank()",
+        "Window Functions — 3. Built-in Window Functions",
+        "Window Functions — 1. Introduction to Window Functions",
+        "Window Functions — 1. Introduction to Window Functions"
+      ]
+    },
+    {
+      "id": "hold2-03",
+      "split": "heldout2",
+      "category": "comparison",
+      "style": "standard",
+      "question": "what is the difference between immediate and deferred foreign key constraints",
+      "expected_covered": true,
+      "predicted_covered": true,
+      "api_error": null,
+      "answer": "Immediate foreign key constraints are checked at the conclusion of each statement, whereas deferred foreign key constraints are not checked until the transaction attempts to COMMIT [1].\n\n* Immediate constraints trigger an exception and revert the statement if violated [1].\n* Deferred constraints allow the database to remain in a violating state during an open transaction, but COMMIT will fail if violations persist [1].\n* Foreign key constraints are immediate by default [1].",
+      "citations": [
+        {
+          "index": 1,
+          "label": "SQLite Foreign Key Support — 4. Advanced Foreign Key Constraint Features > 4.2. Deferred Foreign Key Constraints",
+          "page_title": "SQLite Foreign Key Support",
+          "heading_path": "4. Advanced Foreign Key Constraint Features > 4.2. Deferred Foreign Key Constraints"
+        }
+      ],
+      "matched_key_facts": 1,
+      "total_key_facts": 3,
+      "missed_key_facts": [
+        "checked at statement end vs COMMIT",
+        "DEFERRABLE INITIALLY DEFERRED"
+      ],
+      "judge_faithful": true,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "All claims in the candidate answer are directly supported by the provided text in source [1].",
+      "judge_error": false,
+      "skipped_uncovered": false,
+      "retrieved_chunks": [
+        "SQLite Foreign Key Support — 4. Advanced Foreign Key Constraint Features > 4.2. Deferred Foreign Key Constraints",
+        "SQLite Foreign Key Support — 4. Advanced Foreign Key Constraint Features > 4.2. Deferred Foreign Key Constraints",
+        "SQLite Foreign Key Support — 4. Advanced Foreign Key Constraint Features > 4.2. Deferred Foreign Key Constraints",
+        "SQLite Foreign Key Support — 6. Limits and Unsupported Features",
+        "SQLite Foreign Key Support — 5. CREATE, ALTER and DROP TABLE commands",
+        "SQLite Foreign Key Support — 5. CREATE, ALTER and DROP TABLE commands"
+      ]
+    },
+    {
+      "id": "hold2-04",
+      "split": "heldout2",
+      "category": "beginner_how_to",
+      "style": "non_doc_terms",
+      "question": "how do I modify rows in one table using values looked up from another table",
+      "expected_covered": true,
+      "predicted_covered": true,
+      "api_error": null,
+      "answer": "You can modify rows in a target table using values from other tables by using the UPDATE-FROM extension [1]. This allows you to join the target table against other database tables to compute which rows need updates and what their new values should be [1].\n\n```sql\nUPDATE inventory\n   SET quantity = quantity - daily.amt\n  FROM (SELECT sum(quantity) AS amt, itemId FROM sales GROUP BY 2) AS daily\n WHERE inventory.itemId = daily.itemId;\n```\n\n- The target table is specified after the UPDATE keyword, and the tables used to drive the lookup or join are placed in the FROM clause [1].\n- The target table should not be included in the FROM clause unless you are performing a self-join, in which case the table in the FROM clause must use a different alias [1].\n- If the join produces multiple output rows for a single target row, SQLite uses an arbitrary output row for the update [1].",
+      "citations": [
+        {
+          "index": 1,
+          "label": "UPDATE — 2. Details > 2.2. UPDATE FROM",
+          "page_title": "UPDATE",
+          "heading_path": "2. Details > 2.2. UPDATE FROM"
+        }
+      ],
+      "matched_key_facts": 3,
+      "total_key_facts": 3,
+      "missed_key_facts": [],
+      "judge_faithful": true,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "All claims are directly supported by the provided documentation in chunk [1].",
+      "judge_error": false,
+      "skipped_uncovered": false,
+      "retrieved_chunks": [
+        "UPDATE — 2. Details > 2.2. UPDATE FROM",
+        "UPDATE — 2. Details > 2.2. UPDATE FROM > 2.2.1. UPDATE FROM in other SQL database engines",
+        "UPDATE — 1. Overview",
+        "UPDATE — 2. Details > 2.2. UPDATE FROM",
+        "UPDATE — 2. Details",
+        "UPDATE — 2. Details > 2.3. Optional LIMIT and ORDER BY Clauses"
+      ]
+    },
+    {
+      "id": "hold2-05",
+      "split": "heldout2",
+      "category": "detailed_behavior",
+      "style": "plain",
+      "question": "what happens if I select a column that is not in GROUP BY or an aggregate function",
+      "expected_covered": true,
+      "predicted_covered": true,
+      "api_error": null,
+      "answer": "Selecting a column that is not part of an aggregate function and does not appear in the GROUP BY clause creates a \"bare\" column [1] [2].\n\n- The result for a bare column will be its value from one of the input rows that form the aggregate, which is often undefined since the exact input row used is usually unknown [2].\n- If the query contains exactly one min() or max() aggregate function, all bare columns in the result set take their values from the specific input row that achieved that minimum or maximum [1] [2].",
+      "citations": [
+        {
+          "index": 1,
+          "label": "Quirks, Caveats, and Gotchas In SQLite — 6. Aggregate Queries Can Contain Non-Aggregate Result Columns That Are Not In The GROUP BY Clause",
+          "page_title": "Quirks, Caveats, and Gotchas In SQLite",
+          "heading_path": "6. Aggregate Queries Can Contain Non-Aggregate Result Columns That Are Not In The GROUP BY Clause"
+        },
+        {
+          "index": 2,
+          "label": "SELECT — 2. Simple Select Processing > 2.5. Bare columns in an aggregate query",
+          "page_title": "SELECT",
+          "heading_path": "2. Simple Select Processing > 2.5. Bare columns in an aggregate query"
+        }
+      ],
+      "matched_key_facts": 2,
+      "total_key_facts": 3,
+      "missed_key_facts": [
+        "SQLite extension"
+      ],
+      "judge_faithful": true,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "The answer accurately reflects the definitions and behaviors of 'bare' columns in SQLite as described in the provided documentation [1][2].",
+      "judge_error": false,
+      "skipped_uncovered": false,
+      "retrieved_chunks": [
+        "Quirks, Caveats, and Gotchas In SQLite — 6. Aggregate Queries Can Contain Non-Aggregate Result Columns That Are Not In The GROUP BY Clause",
+        "SELECT — 2. Simple Select Processing > 2.5. Bare columns in an aggregate query",
+        "SELECT — 2. Simple Select Processing > 2.4. Generation of the set of result rows",
+        "Datatypes In SQLite — 6. Sorting, Grouping and Compound SELECTs",
+        "SELECT — 2. Simple Select Processing",
+        "SELECT — 2. Simple Select Processing > 2.4. Generation of the set of result rows"
+      ]
+    },
+    {
+      "id": "hold2-06",
+      "split": "heldout2",
+      "category": "detailed_behavior",
+      "style": "plain",
+      "question": "can you insert or update rows directly through a view in SQLite",
+      "expected_covered": true,
+      "predicted_covered": true,
+      "api_error": null,
+      "answer": "Views in SQLite are read-only, so you cannot execute a DELETE, INSERT, or UPDATE statement directly on a view [1] [2]. However, you can create an INSTEAD OF trigger on the view to accomplish the same actions [1] [2].\n\n- Views are read-only and direct write operations like INSERT, UPDATE, or DELETE are not permitted [1] [2].\n- An INSTEAD OF trigger can be created to intercept attempts to DELETE, INSERT, or UPDATE a view and execute custom operations in the body of the trigger [1].",
+      "citations": [
+        {
+          "index": 1,
+          "label": "SQL Features That SQLite Does Not Implement",
+          "page_title": "SQL Features That SQLite Does Not Implement",
+          "heading_path": "SQL Features That SQLite Does Not Implement"
+        },
+        {
+          "index": 2,
+          "label": "CREATE VIEW — 2. Description",
+          "page_title": "CREATE VIEW",
+          "heading_path": "2. Description"
+        }
+      ],
+      "matched_key_facts": 3,
+      "total_key_facts": 3,
+      "missed_key_facts": [],
+      "judge_faithful": true,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "The answer accurately reflects the information provided in the cited sources regarding the read-only nature of views and the use of INSTEAD OF triggers.",
+      "judge_error": false,
+      "skipped_uncovered": false,
+      "retrieved_chunks": [
+        "SQL Features That SQLite Does Not Implement — SQL Features That SQLite Does Not Implement",
+        "CREATE VIEW — 2. Description",
+        "Quirks, Caveats, and Gotchas In SQLite — 15. UNIQUE constraints are strict",
+        "ALTER TABLE — 8. Making Other Kinds Of Table Schema Changes",
+        "UPSERT — 2. Description",
+        "ALTER TABLE — 8. Making Other Kinds Of Table Schema Changes"
+      ]
+    },
+    {
+      "id": "hold2-07",
+      "split": "heldout2",
+      "category": "beginner_how_to",
+      "style": "non_doc_terms",
+      "question": "how do I force SQLite to skip indexes and scan a table directly",
+      "expected_covered": true,
+      "predicted_covered": true,
+      "api_error": null,
+      "answer": "- The NOT INDEXED clause specifies that no index shall be used when accessing the preceding table, including implied indices created by UNIQUE and PRIMARY KEY constraints [1].\n- Even when NOT INDEXED is specified, the rowid can still be used to look up entries [1].",
+      "citations": [
+        {
+          "index": 1,
+          "label": "The INDEXED BY Clause — 1. How INDEXED BY Works",
+          "page_title": "The INDEXED BY Clause",
+          "heading_path": "1. How INDEXED BY Works"
+        }
+      ],
+      "matched_key_facts": 2,
+      "total_key_facts": 3,
+      "missed_key_facts": [
+        "rowid lookup still allowed"
+      ],
+      "judge_faithful": true,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "The answer accurately reflects the information provided in source [1] regarding the use of the NOT INDEXED clause to prevent index usage.",
+      "judge_error": false,
+      "skipped_uncovered": false,
+      "retrieved_chunks": [
+        "Query Planning — 1. Searching > 1.1. Tables Without Indices",
+        "Query Planning — 3. Searching And Sorting At The Same Time > 3.3. Partial Sorting Using An Index (a.k.a. Block Sorting)",
+        "The INDEXED BY Clause — 1. How INDEXED BY Works",
+        "Query Planning — 1. Searching > 1.8. OR-Connected Terms In The WHERE Clause",
+        "Query Planning — 1. Searching > 1.3. Lookup By Index",
+        "Query Planning — 1. Searching > 1.1. Tables Without Indices"
+      ]
+    },
+    {
+      "id": "hold2-08",
+      "split": "heldout2",
+      "category": "detailed_behavior",
+      "style": "standard",
+      "question": "how does SQLite determine a column's type affinity from its declared type",
+      "expected_covered": true,
+      "predicted_covered": true,
+      "api_error": null,
+      "answer": "SQLite determines a column's type affinity based on its declared type for non-STRICT tables by evaluating specific rules in a strict order [1]. Each column is assigned one of five type affinities: TEXT, NUMERIC, INTEGER, REAL, or BLOB [2].\n\n- If the declared type contains \"INT\", it is assigned INTEGER affinity [1].\n- If it contains \"CHAR\", \"CLOB\", or \"TEXT\", it receives TEXT affinity [1].\n- If it contains \"BLOB\" or no type is specified, it gets BLOB affinity [1].\n- If it contains \"REAL\", \"FLOA\", or \"DOUB\", it gets REAL affinity [1].\n- Otherwise, the column affinity defaults to NUMERIC [1].",
+      "citations": [
+        {
+          "index": 1,
+          "label": "Datatypes In SQLite — 3. Type Affinity > 3.1. Determination Of Column Affinity",
+          "page_title": "Datatypes In SQLite",
+          "heading_path": "3. Type Affinity > 3.1. Determination Of Column Affinity"
+        },
+        {
+          "index": 2,
+          "label": "Datatypes In SQLite — 3. Type Affinity",
+          "page_title": "Datatypes In SQLite",
+          "heading_path": "3. Type Affinity"
+        }
+      ],
+      "matched_key_facts": 2,
+      "total_key_facts": 3,
+      "missed_key_facts": [
+        "INT gives INTEGER"
+      ],
+      "judge_faithful": true,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "The answer accurately reflects the rules for determining column affinity as documented in source [1] and lists the available affinities as documented in source [2].",
+      "judge_error": false,
+      "skipped_uncovered": false,
+      "retrieved_chunks": [
+        "Datatypes In SQLite — 3. Type Affinity > 3.1. Determination Of Column Affinity",
+        "Datatypes In SQLite — 3. Type Affinity > 3.2. Affinity Of Expressions",
+        "Datatypes In SQLite — 3. Type Affinity",
+        "CREATE TABLE — 3. Column Definitions > 3.1. Column Data Types",
+        "Datatypes In SQLite — 3. Type Affinity > 3.3. Column Affinity For Views And Subqueries",
+        "Datatypes In SQLite — 3. Type Affinity > 3.3. Column Affinity For Views And Subqueries > 3.3.1. Column Affinity For Compound Views"
+      ]
+    },
+    {
+      "id": "hold2-09",
+      "split": "heldout2",
+      "category": "beginner_how_to",
+      "style": "non_doc_terms",
+      "question": "how do I convert an epoch timestamp in seconds into a readable datetime",
+      "expected_covered": true,
+      "predicted_covered": true,
+      "api_error": null,
+      "answer": "You can convert a Unix timestamp into a readable date and time by passing it to the datetime() function, optionally using the 'unixepoch' modifier if the timestamp is provided as a numeric value [1].\n\n```sql\nSELECT datetime(1748528160, 'unixepoch');\n```\n\n- SQLite does not have a dedicated date and time datatype, but supports storing them as text, real, or integer values [1] [2].\n- The datetime() function returns the date and time formatted as YYYY-MM-DD HH:MM:SS [1].\n- Adding the 'subsec' modifier with unixepoch() allows handling fractional seconds [1].",
+      "citations": [
+        {
+          "index": 1,
+          "label": "Date And Time Functions — 1. Overview",
+          "page_title": "Date And Time Functions",
+          "heading_path": "1. Overview"
+        },
+        {
+          "index": 2,
+          "label": "Datatypes In SQLite — 2. Storage Classes and Datatypes > 2.2. Date and Time Datatype",
+          "page_title": "Datatypes In SQLite",
+          "heading_path": "2. Storage Classes and Datatypes > 2.2. Date and Time Datatype"
+        }
+      ],
+      "matched_key_facts": 2,
+      "total_key_facts": 3,
+      "missed_key_facts": [
+        "seconds since 1970"
+      ],
+      "judge_faithful": true,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "All claims are directly supported by the provided documentation in [1] and [2].",
+      "judge_error": false,
+      "skipped_uncovered": false,
+      "retrieved_chunks": [
+        "Date And Time Functions — 1. Overview",
+        "Date And Time Functions — 1. Overview",
+        "Date And Time Functions — 1. Overview",
+        "Date And Time Functions — 3. Modifiers",
+        "Datatypes In SQLite — 2. Storage Classes and Datatypes > 2.2. Date and Time Datatype",
+        "Date And Time Functions — 2. Time Values"
+      ]
+    },
+    {
+      "id": "hold2-10",
+      "split": "heldout2",
+      "category": "detailed_behavior",
+      "style": "standard",
+      "question": "which constraints trigger an UPSERT ON CONFLICT clause and which do not",
+      "expected_covered": true,
+      "predicted_covered": true,
+      "api_error": null,
+      "answer": "UPSERT is a clause added to INSERT that causes it to behave as an update or no-op when a uniqueness constraint is violated [1].\n\n* Uniqueness constraints that trigger an UPSERT include explicit UNIQUE or PRIMARY KEY constraints within a CREATE TABLE statement, and unique indexes [1].\n* Constraints that do not trigger UPSERT include failed NOT NULL, CHECK, or foreign key constraints, or constraints implemented using triggers [1].\n* UPSERT also does not currently work for virtual tables [2].",
+      "citations": [
+        {
+          "index": 1,
+          "label": "UPSERT — 2. Description",
+          "page_title": "UPSERT",
+          "heading_path": "2. Description"
+        },
+        {
+          "index": 2,
+          "label": "UPSERT — 3. Limitations",
+          "page_title": "UPSERT",
+          "heading_path": "3. Limitations"
+        }
+      ],
+      "matched_key_facts": 2,
+      "total_key_facts": 3,
+      "missed_key_facts": [
+        "first matching ON CONFLICT clause runs"
+      ],
+      "judge_faithful": true,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "All claims are directly supported by the provided documentation chunks [1] and [2].",
+      "judge_error": false,
+      "skipped_uncovered": false,
+      "retrieved_chunks": [
+        "UPSERT — 2. Description",
+        "UPSERT — 2. Description",
+        "UPSERT — 4. History",
+        "UPSERT — 3. Limitations",
+        "CREATE TABLE — 4. Constraint enforcement > 4.1. Response to constraint violations",
+        "UPSERT — 2. Description > 2.2. Parsing Ambiguity"
+      ]
+    },
+    {
+      "id": "cnp-01",
+      "split": "concept_v1",
+      "category": "definition",
+      "style": "standard",
+      "question": "what is SQLite used for",
+      "expected_covered": true,
+      "predicted_covered": true,
+      "api_error": null,
+      "answer": "SQLite is an embedded, serverless SQL database engine designed to provide local data storage for individual applications and devices rather than acting as a centralized enterprise repository [1].\n\n- Embedded devices and the internet of things, such as appliances, televisions, and mobile devices, because it requires no administration [2].\n- Application file formats for desktop software like version control, CAD packages, and financial tools, replacing traditional file I/O [2].\n- Internal or temporary databases for sifting and sorting data in memory, and as a database engine for low to medium traffic websites [2].",
+      "citations": [
+        {
+          "index": 1,
+          "label": "Appropriate Uses For SQLite",
+          "page_title": "Appropriate Uses For SQLite",
+          "heading_path": "Appropriate Uses For SQLite"
+        },
+        {
+          "index": 2,
+          "label": "Appropriate Uses For SQLite — 1. Situations Where SQLite Works Well",
+          "page_title": "Appropriate Uses For SQLite",
+          "heading_path": "1. Situations Where SQLite Works Well"
+        }
+      ],
+      "matched_key_facts": 3,
+      "total_key_facts": 3,
+      "missed_key_facts": [],
+      "judge_faithful": true,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "The answer accurately reflects the use cases and design goals of SQLite as described in the provided documentation chunks [1] and [2].",
+      "judge_error": false,
+      "skipped_uncovered": false,
+      "retrieved_chunks": [
+        "Appropriate Uses For SQLite — 1. Situations Where SQLite Works Well",
+        "About SQLite — About SQLite > Executive Summary",
+        "Appropriate Uses For SQLite — 1. Situations Where SQLite Works Well",
+        "Appropriate Uses For SQLite — 1. Situations Where SQLite Works Well",
+        "Appropriate Uses For SQLite — Appropriate Uses For SQLite",
+        "Quirks, Caveats, and Gotchas In SQLite — 2. SQLite Is Embedded, Not Client-Server"
+      ]
+    },
+    {
+      "id": "cnp-02",
+      "split": "concept_v1",
+      "category": "definition",
+      "style": "standard",
+      "question": "is SQLite a client-server database",
+      "expected_covered": true,
+      "predicted_covered": true,
+      "api_error": null,
+      "answer": "No, SQLite is not a client-server database engine; it is serverless, self-contained, and embedded directly into the application as an in-process library [1] [2].\n\n- There is no separate server process managing the database [1] [2].\n- Applications interact with SQLite using function calls rather than sending messages to a separate process or thread [1].\n- SQLite reads and writes directly to ordinary disk files contained in a single file [2].",
+      "citations": [
+        {
+          "index": 1,
+          "label": "Quirks, Caveats, and Gotchas In SQLite — 2. SQLite Is Embedded, Not Client-Server",
+          "page_title": "Quirks, Caveats, and Gotchas In SQLite",
+          "heading_path": "2. SQLite Is Embedded, Not Client-Server"
+        },
+        {
+          "index": 2,
+          "label": "About SQLite — About SQLite > Executive Summary",
+          "page_title": "About SQLite",
+          "heading_path": "About SQLite > Executive Summary"
+        }
+      ],
+      "matched_key_facts": 3,
+      "total_key_facts": 3,
+      "missed_key_facts": [],
+      "judge_faithful": true,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "The answer accurately reflects the provided documentation, which explicitly states that SQLite is serverless, embedded, and uses function calls rather than a client-server architecture.",
+      "judge_error": false,
+      "skipped_uncovered": false,
+      "retrieved_chunks": [
+        "Quirks, Caveats, and Gotchas In SQLite — 2. SQLite Is Embedded, Not Client-Server",
+        "Appropriate Uses For SQLite — 1. Situations Where SQLite Works Well",
+        "About SQLite — About SQLite > Executive Summary",
+        "Appropriate Uses For SQLite — Appropriate Uses For SQLite",
+        "Appropriate Uses For SQLite — 3. Checklist For Choosing The Right Database Engine",
+        "Appropriate Uses For SQLite — 1. Situations Where SQLite Works Well"
+      ]
+    },
+    {
+      "id": "cnp-03",
+      "split": "concept_v1",
+      "category": "detailed_behavior",
+      "style": "standard",
+      "question": "what SQL features does SQLite not implement",
+      "expected_covered": true,
+      "predicted_covered": true,
+      "api_error": null,
+      "answer": "SQLite does not implement several common SQL features, including certain `ALTER TABLE` operations like `ALTER COLUMN` and `ADD CONSTRAINT` (supporting only `RENAME TABLE`, `ADD COLUMN`, `RENAME COLUMN`, and `DROP COLUMN`) [1]. Additionally, SQLite omits `FOR EACH STATEMENT` triggers (supporting only `FOR EACH ROW`) [1], does not allow writing to views since views are read-only [1], and does not implement `GRANT` and `VEND` (or `REVOKE`) commands [1]. It also lacks support for the `MATCH` clause in foreign keys (always handling them as `MATCH SIMPLE`) and does not support switching individual foreign key constraints between deferred and immediate mode at runtime [2].",
+      "citations": [
+        {
+          "index": 1,
+          "label": "SQL Features That SQLite Does Not Implement",
+          "page_title": "SQL Features That SQLite Does Not Implement",
+          "heading_path": "SQL Features That SQLite Does Not Implement"
+        },
+        {
+          "index": 2,
+          "label": "SQLite Foreign Key Support — 6. Limits and Unsupported Features",
+          "page_title": "SQLite Foreign Key Support",
+          "heading_path": "6. Limits and Unsupported Features"
+        }
+      ],
+      "matched_key_facts": 3,
+      "total_key_facts": 3,
+      "missed_key_facts": [],
+      "judge_faithful": false,
+      "judge_context_relevant": true,
+      "faithfulness_score": 0.5,
+      "judge_reasoning": "The candidate answer includes an unsupported claim regarding a command called 'VEND', which is not mentioned in the provided documentation.",
+      "judge_error": false,
+      "skipped_uncovered": false,
+      "retrieved_chunks": [
+        "SQL Features That SQLite Does Not Implement — SQL Features That SQLite Does Not Implement",
+        "SQL Features That SQLite Does Not Implement — SQL Features That SQLite Does Not Implement",
+        "About SQLite — About SQLite > Executive Summary",
+        "SELECT — 9. Deviations From Standard SQL",
+        "Quirks, Caveats, and Gotchas In SQLite — 1. Overview",
+        "SQLite Foreign Key Support — 6. Limits and Unsupported Features"
+      ]
+    },
+    {
+      "id": "cnp-04",
+      "split": "concept_v1",
+      "category": "detailed_behavior",
+      "style": "standard",
+      "question": "does SQLite support writable VIEWs or FOR EACH STATEMENT triggers",
+      "expected_covered": true,
+      "predicted_covered": true,
+      "api_error": null,
+      "answer": "SQLite does not support writable views or FOR EACH STATEMENT triggers [1]. Views in SQLite are read-only, meaning you cannot execute DELETE, INSERT, or UPDATE statements directly on them, though you can use triggers to handle write attempts [1]. Additionally, only FOR EACH ROW triggers are supported [1].",
+      "citations": [
+        {
+          "index": 1,
+          "label": "SQL Features That SQLite Does Not Implement",
+          "page_title": "SQL Features That SQLite Does Not Implement",
+          "heading_path": "SQL Features That SQLite Does Not Implement"
+        }
+      ],
+      "matched_key_facts": 3,
+      "total_key_facts": 3,
+      "missed_key_facts": [],
+      "judge_faithful": true,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "The candidate answer accurately reflects the information provided in source [1] regarding the read-only nature of views and the lack of support for FOR EACH STATEMENT triggers.",
+      "judge_error": false,
+      "skipped_uncovered": false,
+      "retrieved_chunks": [
+        "SQL Features That SQLite Does Not Implement — SQL Features That SQLite Does Not Implement",
+        "UPDATE — 2. Details > 2.1. Restrictions on UPDATE Statements Within CREATE TRIGGER",
+        "ALTER TABLE — 7. Disable Error Checking Using PRAGMA writable_schema=ON",
+        "DELETE — 2. Restrictions on DELETE Statements Within CREATE TRIGGER",
+        "SQLite Foreign Key Support — 4. Advanced Foreign Key Constraint Features > 4.3. ON DELETE and ON UPDATE Actions",
+        "About SQLite — About SQLite > Executive Summary"
+      ]
+    },
+    {
+      "id": "cnp-05",
+      "split": "concept_v1",
+      "category": "detailed_behavior",
+      "style": "standard",
+      "question": "does SQLite have separate BOOLEAN and DATETIME datatypes",
+      "expected_covered": true,
+      "predicted_covered": true,
+      "api_error": null,
+      "answer": "SQLite does not have separate BOOLEAN or DATETIME data types [1]. Instead, Boolean values are stored as integers 0 (false) and 1 (true), with TRUE and Fisheries recognized as aliases for 1 and 0 [2] [1]. Dates and times can be stored as ISO-8601 text strings, integer unix time seconds, or real fractional Julian day numbers [3].\n\n- Boolean values are represented as integers 0 and 1 [2] [1].\n- Dates and times can use TEXT, INTEGER, or REAL formats [3].",
+      "citations": [
+        {
+          "index": 1,
+          "label": "Quirks, Caveats, and Gotchas In SQLite — 3. Flexible Typing > 3.1. No Separate BOOLEAN Datatype",
+          "page_title": "Quirks, Caveats, and Gotchas In SQLite",
+          "heading_path": "3. Flexible Typing > 3.1. No Separate BOOLEAN Datatype"
+        },
+        {
+          "index": 2,
+          "label": "Datatypes In SQLite — 2. Storage Classes and Datatypes > 2.1. Boolean Datatype",
+          "page_title": "Datatypes In SQLite",
+          "heading_path": "2. Storage Classes and Datatypes > 2.1. Boolean Datatype"
+        },
+        {
+          "index": 3,
+          "label": "Quirks, Caveats, and Gotchas In SQLite — 3. Flexible Typing > 3.2. No Separate DATETIME Datatype",
+          "page_title": "Quirks, Caveats, and Gotchas In SQLite",
+          "heading_path": "3. Flexible Typing > 3.2. No Separate DATETIME Datatype"
+        }
+      ],
+      "matched_key_facts": 3,
+      "total_key_facts": 3,
+      "missed_key_facts": [],
+      "judge_faithful": false,
+      "judge_context_relevant": true,
+      "faithfulness_score": 0.5,
+      "judge_reasoning": "The candidate answer incorrectly attributes the lack of a DATETIME type to chunk [1] (which only discusses BOOLEAN) and contains a hallucinated word ('Fisheries') instead of 'FALSE'.",
+      "judge_error": false,
+      "skipped_uncovered": false,
+      "retrieved_chunks": [
+        "Datatypes In SQLite — 2. Storage Classes and Datatypes > 2.1. Boolean Datatype",
+        "Quirks, Caveats, and Gotchas In SQLite — 3. Flexible Typing > 3.1. No Separate BOOLEAN Datatype",
+        "Quirks, Caveats, and Gotchas In SQLite — 3. Flexible Typing > 3.2. No Separate DATETIME Datatype",
+        "Datatypes In SQLite — 1. Datatypes In SQLite",
+        "Quirks, Caveats, and Gotchas In SQLite — 3. Flexible Typing > 3.3. The datatype is optional",
+        "SQL Language Expressions — 14. Boolean Expressions"
+      ]
+    },
+    {
+      "id": "cnp-06",
+      "split": "concept_v1",
+      "category": "comparison",
+      "style": "standard",
+      "question": "when should you choose a client-server RDBMS instead of SQLite",
+      "expected_covered": true,
+      "predicted_covered": true,
+      "api_error": null,
+      "answer": "You should choose a client/server RDBMS instead of SQLite when dealing with scenarios involving high write concurrency, heavy network usage, or very large datasets [1]. Specifically, consider a client/server database engine in the following situations:\n\n- Many client programs send SQL to the same database over a network, or multiple computers access the same database simultaneously over a network filesystem [1].\n- The website is write-intensive, requires multiple servers, or exceeds traffic levels suitable for SQLite [1].\n- The data size grows into the terabyte range or exceeds single disk file limits [1] [2].",
+      "citations": [
+        {
+          "index": 1,
+          "label": "Appropriate Uses For SQLite — 2. Situations Where A Client/Server RDBMS May Work Better",
+          "page_title": "Appropriate Uses For SQLite",
+          "heading_path": "2. Situations Where A Client/Server RDBMS May Work Better"
+        },
+        {
+          "index": 2,
+          "label": "Appropriate Uses For SQLite — 3. Checklist For Choosing The Right Database Engine",
+          "page_title": "Appropriate Uses For SQLite",
+          "heading_path": "3. Checklist For Choosing The Right Database Engine"
+        }
+      ],
+      "matched_key_facts": 1,
+      "total_key_facts": 3,
+      "missed_key_facts": [
+        "one writer",
+        "281 terabytes"
+      ],
+      "judge_faithful": false,
+      "judge_context_relevant": true,
+      "faithfulness_score": 0.8,
+      "judge_reasoning": "The candidate answer is mostly supported by the provided text, but it includes an introductory sentence that lacks a citation, violating the strict citation requirement.",
+      "judge_error": false,
+      "skipped_uncovered": false,
+      "retrieved_chunks": [
+        "Appropriate Uses For SQLite — 2. Situations Where A Client/Server RDBMS May Work Better",
+        "Appropriate Uses For SQLite — 1. Situations Where SQLite Works Well",
+        "Appropriate Uses For SQLite — 2. Situations Where A Client/Server RDBMS May Work Better",
+        "Quirks, Caveats, and Gotchas In SQLite — 2. SQLite Is Embedded, Not Client-Server",
+        "Appropriate Uses For SQLite — 3. Checklist For Choosing The Right Database Engine",
+        "Appropriate Uses For SQLite — 1. Situations Where SQLite Works Well"
+      ]
+    },
+    {
+      "id": "cnp-07",
+      "split": "concept_v1",
+      "category": "not_covered",
+      "style": "standard",
+      "question": "does SQLite support stored procedures",
+      "expected_covered": false,
+      "predicted_covered": false,
+      "api_error": null,
+      "answer": "This topic is not covered by the official SQLite documentation indexed in QueryTutor.",
+      "citations": [],
+      "matched_key_facts": 0,
+      "total_key_facts": 0,
+      "missed_key_facts": [],
+      "judge_faithful": null,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "Deterministic check: covered=false with 0 citations (expected not_covered).",
+      "judge_error": false,
+      "skipped_uncovered": true,
+      "retrieved_chunks": [
+        "Quirks, Caveats, and Gotchas In SQLite — 3. Flexible Typing",
+        "Datatypes In SQLite — 2. Storage Classes and Datatypes",
+        "SQL Features That SQLite Does Not Implement — SQL Features That SQLite Does Not Implement",
+        "Query Planning — 1. Searching > 1.1. Tables Without Indices",
+        "Appropriate Uses For SQLite — 1. Situations Where SQLite Works Well",
+        "ALTER TABLE — 8. Making Other Kinds Of Table Schema Changes"
+      ]
+    },
+    {
+      "id": "cnp-08",
+      "split": "concept_v1",
+      "category": "not_covered",
+      "style": "standard",
+      "question": "how do I configure PostgreSQL pg_hba.conf authentication",
+      "expected_covered": false,
+      "predicted_covered": false,
+      "api_error": null,
+      "answer": "This topic is not covered by the official SQLite documentation indexed in QueryTutor.",
+      "citations": [],
+      "matched_key_facts": 0,
+      "total_key_facts": 0,
+      "missed_key_facts": [],
+      "judge_faithful": null,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "Deterministic check: covered=false with 0 citations (expected not_covered).",
+      "judge_error": false,
+      "skipped_uncovered": true,
+      "retrieved_chunks": [
+        "Built-In Scalar SQL Functions — 3. Descriptions of built-in scalar SQL functions > unistr(X)",
+        "Built-in Aggregate Functions — 3. Descriptions of built-in aggregate functions > group_concat(X), group_concat(X,Y), string_agg(X,Y)",
+        "UPSERT — 4. History",
+        "Window Functions — 6. History",
+        "SQLite Foreign Key Support — 2. Enabling Foreign Key Support",
+        "Window Functions — 3. Built-in Window Functions"
+      ]
+    },
+    {
+      "id": "cnp-09",
+      "split": "concept_v1",
+      "category": "not_covered",
+      "style": "standard",
+      "question": "how do I configure MySQL binary log replication",
+      "expected_covered": false,
+      "predicted_covered": false,
+      "api_error": null,
+      "answer": "This topic is not covered by the official SQLite documentation indexed in QueryTutor.",
+      "citations": [],
+      "matched_key_facts": 0,
+      "total_key_facts": 0,
+      "missed_key_facts": [],
+      "judge_faithful": null,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "Deterministic check: covered=false with 0 citations (expected not_covered).",
+      "judge_error": false,
+      "skipped_uncovered": true,
+      "retrieved_chunks": [
+        "UPDATE — 2. Details > 2.2. UPDATE FROM > 2.2.1. UPDATE FROM in other SQL database engines",
+        "Built-in Aggregate Functions — 3. Descriptions of built-in aggregate functions > group_concat(X), group_concat(X,Y), string_agg(X,Y)",
+        "INSERT — 1. Overview",
+        "CREATE TABLE — 2. The CREATE TABLE command",
+        "Built-In Scalar SQL Functions — 2. List Of Core Functions",
+        "INSERT — 2. The Xfer Optimization"
+      ]
+    },
+    {
+      "id": "cnp-10",
+      "split": "concept_v1",
+      "category": "not_covered",
+      "style": "standard",
+      "question": "how do I manage tablespaces and datafiles in Oracle Database",
+      "expected_covered": false,
+      "predicted_covered": false,
+      "api_error": null,
+      "answer": "This topic is not covered by the official SQLite documentation indexed in QueryTutor.",
+      "citations": [],
+      "matched_key_facts": 0,
+      "total_key_facts": 0,
+      "missed_key_facts": [],
+      "judge_faithful": null,
+      "judge_context_relevant": true,
+      "faithfulness_score": 1.0,
+      "judge_reasoning": "Deterministic check: covered=false with 0 citations (expected not_covered).",
+      "judge_error": false,
+      "skipped_uncovered": true,
+      "retrieved_chunks": [
+        "ALTER TABLE — 9. Why ALTER TABLE is such a problem for SQLite",
+        "ALTER TABLE — 9. Why ALTER TABLE is such a problem for SQLite",
+        "ALTER TABLE — 8. Making Other Kinds Of Table Schema Changes",
+        "About SQLite — About SQLite > Executive Summary",
+        "Built-In Scalar SQL Functions — 2. List Of Core Functions",
+        "About SQLite — About SQLite > Executive Summary"
+      ]
     }
   ],
   "baseline_comparison": {
@@ -3730,8 +4977,21 @@
       "faithfulness_rate": 0.9850746268656716
     },
     "baseline_correct_by_correction": 1,
-    "newly_answered_oob": [],
-    "all_answered_oob": [],
+    "newly_answered_oob": [
+      {
+        "id": "oob-08",
+        "question": "how do I run GRANT and REVOKE user permissions in SQLite",
+        "was_covered": false,
+        "answer": "GRANT and REVOKE commands are not implemented in SQLite because they are meaningless for an embedded database engine [1]. Because SQLite reads and writes an ordinary disk file, the only access permissions that can be applied are the normal file access permissions of the underlying operating system [1].",
+        "citations": [
+          "SQL Features That SQLite Does Not Implement"
+        ]
+      }
+    ],
+    "all_answered_oob": [
+      "oob-08",
+      "nm-05"
+    ],
     "previous_four_failures": [
       {
         "id": "bht-17",
@@ -3812,6 +5072,14 @@
         "reference_label": true,
         "baseline_judge": false,
         "current_judge": true,
+        "answer_changed": true,
+        "current_covered": true
+      },
+      {
+        "id": "nm-05",
+        "reference_label": false,
+        "baseline_judge": true,
+        "current_judge": false,
         "answer_changed": true,
         "current_covered": true
       },
