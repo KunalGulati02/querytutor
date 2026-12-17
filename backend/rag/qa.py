@@ -6,6 +6,7 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from backend.llm import LLMService
+from backend.rag.example_validator import QAExample, get_dataset_schemas, validate_sql_example
 from backend.retrieval.retriever import RetrievedChunk
 from backend.sanitizer import strip_emojis_outside_code, strip_latex_math_outside_code
 
@@ -35,12 +36,14 @@ Rules:
    - Lead with the direct answer in 1 or 2 sentences (for definitions, state what it is and what it is used for), add a short syntax or example line only if present in <context>, and list at most 3 short bullets for key details. Omit rare edge cases unless asked.
    - Use exact SQLite terminology from <context>, write any math in plain text (never use LaTeX or $...$ math), use no emojis, and never expose internal chunk IDs.
    - Cite facts inline with separate markers like [1] or [1] [2] (never [1, 2] or repeated [1] [1]).
+7. Optional runnable example: <schemas> lists the three practice SQLite datasets (school, shop, film). When "covered" is true and a concrete query example helps explain the answer, include "example": {"dataset_id": "school" | "shop" | "film", "sql": "..."} as a single read-only SELECT statement using only tables and columns from that chosen dataset. Put that example query ONLY in "example", NEVER inside "answer". Return "example": null if no dataset fits or if "covered" is false.
 
 Return ONLY valid JSON:
 {
   "covered": true or false,
   "answer": "Concise markdown explanation with [1] style citations when covered.",
-  "used_indices": [1, 2]
+  "used_indices": [1, 2],
+  "example": {"dataset_id": "school", "sql": "SELECT ..."} or null
 }"""
 
 JSON_REPAIR_SYSTEM_PROMPT = """You are a strict JSON formatter.
@@ -48,6 +51,7 @@ Return ONLY a single valid JSON object with keys:
 - "covered": boolean
 - "answer": string
 - "used_indices": array of integers
+- "example": null or {"dataset_id": string, "sql": string}
 Do not wrap in prose. Properly escape all newlines (\\n) and quotes (\\") inside JSON strings."""
 
 
@@ -70,6 +74,7 @@ class QAResult:
     covered: bool
     answer: str
     citations: List[Citation]
+    example: Optional[QAExample] = None
     model: str = ""
     input_tokens: int = 0
     output_tokens: int = 0
@@ -474,8 +479,13 @@ def answer_question(
             trace_data["min_vector_floor"] = min_vector_floor
         return QAResult(covered=False, answer=NOT_COVERED_MESSAGE, citations=[], trace=trace_data)
 
+    schemas = get_dataset_schemas()
     context_block = _build_context_block(chunks)
-    user_prompt = f"{context_block}\n\nUser question: {clean_q}"
+    user_prompt = (
+        f"{context_block}\n\n"
+        f"<schemas>\n{schemas.ddl_prompt}\n</schemas>\n\n"
+        f"User question: {clean_q}"
+    )
     resp = llm.generate(
         system_prompt=QA_SYSTEM_PROMPT,
         user_prompt=user_prompt,
@@ -514,6 +524,11 @@ def answer_question(
     raw_answer = str(parsed.get("answer", "")).strip()
     raw_used = parsed.get("used_indices", [])
     used_indices = [int(i) for i in raw_used if isinstance(i, (int, float))]
+    validated_example = (
+        validate_sql_example(parsed.get("example"), schemas=schemas)
+        if covered
+        else None
+    )
 
     if trace_data is not None:
         trace_data["early_exit"] = None
@@ -525,6 +540,7 @@ def answer_question(
             "covered": covered,
             "answer": raw_answer,
             "used_indices": used_indices,
+            "example": parsed.get("example"),
         }
         trace_data["steps"] = {}
 
@@ -535,6 +551,7 @@ def answer_question(
             covered=False,
             answer=NOT_COVERED_MESSAGE,
             citations=[],
+            example=None,
             model=resp.model,
             input_tokens=total_in,
             output_tokens=total_out,
@@ -579,6 +596,7 @@ def answer_question(
             covered=False,
             answer=NOT_COVERED_MESSAGE,
             citations=[],
+            example=None,
             model=resp.model,
             input_tokens=total_in,
             output_tokens=total_out,
@@ -589,6 +607,7 @@ def answer_question(
         covered=True,
         answer=final_answer,
         citations=citations,
+        example=validated_example,
         model=resp.model,
         input_tokens=total_in,
         output_tokens=total_out,

@@ -42,11 +42,17 @@ class CitationOut(BaseModel):
     excerpt: str
 
 
+class ExampleOut(BaseModel):
+    dataset_id: str
+    sql: str
+
+
 class AskResponse(BaseModel):
     covered: bool
     answer: str
     citations: List[CitationOut]
     dialect: str
+    example: Optional[ExampleOut] = None
 
 
 class IngestedPageOut(BaseModel):
@@ -380,6 +386,14 @@ def create_app(
                 for c in result.citations
             ],
             dialect=payload.dialect,
+            example=(
+                ExampleOut(
+                    dataset_id=result.example.dataset_id,
+                    sql=result.example.sql,
+                )
+                if result.example is not None
+                else None
+            ),
         )
 
         if settings.debug_trace:
@@ -414,6 +428,11 @@ def create_app(
                             {"index": c.index, "label": c.label}
                             for c in response_payload.citations
                         ],
+                        "example": (
+                            response_payload.example.model_dump()
+                            if response_payload.example is not None
+                            else None
+                        ),
                     },
                 },
             )
