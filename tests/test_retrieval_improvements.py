@@ -199,3 +199,131 @@ def test_overview_page_type_preference_for_what_is_queries() -> None:
     # On "how do i", overview does NOT receive the reference-only boost.
     how_to_res = retriever.retrieve("how do i embedded storage", dialect="sqlite", mode="bm25", use_query_rewrite=False)
     assert how_to_res[0].final_score == how_to_res[1].final_score
+
+
+def test_read_queries_prefer_select_over_dml_while_dml_queries_keep_dml():
+    """Read questions demote DML chunks (DELETE/UPDATE), whereas delete/update questions keep them."""
+    retriever = HybridRetriever(Settings())
+    select_record = {
+        "chunk_id": "sel_limit",
+        "page_slug": "lang_select",
+        "page_title": "SELECT",
+        "heading_path": "5. The LIMIT clause",
+        "source_url": "https://example.invalid/select",
+        "dialect": "sqlite",
+        "topic_tag": "select",
+        "text": "The LIMIT clause places an upper bound on the number of rows returned by SELECT.",
+        "weight": 1.0,
+        "page_type": "reference",
+    }
+    delete_record = {
+        "chunk_id": "del_limit",
+        "page_slug": "lang_delete",
+        "page_title": "DELETE",
+        "heading_path": "3. Optional LIMIT and ORDER BY clauses",
+        "source_url": "https://example.invalid/delete",
+        "dialect": "sqlite",
+        "topic_tag": "dml",
+        "text": "If SQLite is compiled with support, DELETE may have optional ORDER BY and LIMIT clauses.",
+        "weight": 1.0,
+        "page_type": "reference",
+    }
+    update_record = {
+        "chunk_id": "upd_limit",
+        "page_slug": "lang_update",
+        "page_title": "UPDATE",
+        "heading_path": "2. Details > 2.3. Optional LIMIT and ORDER BY Clauses",
+        "source_url": "https://example.invalid/update",
+        "dialect": "sqlite",
+        "topic_tag": "dml",
+        "text": "If compiled with support, UPDATE may include optional ORDER BY and LIMIT clauses.",
+        "weight": 1.0,
+        "page_type": "reference",
+    }
+    retriever._bm25 = type("_BM25Stub", (), {"get_scores": staticmethod(lambda _t: [3.0, 3.0, 3.0])})()  # type: ignore[assignment]
+    retriever._bm25_records = [select_record, delete_record, update_record]
+
+    read_res = retriever.retrieve(
+        "how do I sort rows in descending order with LIMIT and ORDER BY",
+        dialect="sqlite",
+        mode="bm25",
+        use_query_rewrite=False,
+    )
+    assert read_res[0].page_slug == "lang_select"
+    assert read_res[0].final_score > read_res[1].final_score
+
+    # Delete query must keep DML chunks at full weight (no demotion).
+    retriever._bm25 = type("_BM25Stub", (), {"get_scores": staticmethod(lambda _t: [2.0, 3.0, 2.0])})()  # type: ignore[assignment]
+    del_res = retriever.retrieve(
+        "how do I delete rows with LIMIT",
+        dialect="sqlite",
+        mode="bm25",
+        use_query_rewrite=False,
+    )
+    assert del_res[0].page_slug == "lang_delete"
+    assert del_res[0].final_score > del_res[1].final_score
+
+    # Update query must keep DML chunks at full weight (no demotion).
+    retriever._bm25 = type("_BM25Stub", (), {"get_scores": staticmethod(lambda _t: [2.0, 2.0, 3.0])})()  # type: ignore[assignment]
+    upd_res = retriever.retrieve(
+        "how do I update rows with ORDER BY",
+        dialect="sqlite",
+        mode="bm25",
+        use_query_rewrite=False,
+    )
+    assert upd_res[0].page_slug == "lang_update"
+    assert upd_res[0].final_score > upd_res[1].final_score
+
+
+def test_dml_overview_chunk_not_demoted_for_remove_row_query():
+    """DML overview chunks (without LIMIT/ORDER BY in heading) keep full weight even without explicit DML tokens."""
+    retriever = HybridRetriever(Settings())
+    delete_overview = {
+        "chunk_id": "del_overview",
+        "page_slug": "lang_delete",
+        "page_title": "DELETE",
+        "heading_path": "1. Overview",
+        "source_url": "https://example.invalid/delete",
+        "dialect": "sqlite",
+        "topic_tag": "dml",
+        "text": "The DELETE command removes records from the table identified by qualified-table-name.",
+        "weight": 1.0,
+        "page_type": "reference",
+    }
+    delete_limit = {
+        "chunk_id": "del_limit",
+        "page_slug": "lang_delete",
+        "page_title": "DELETE",
+        "heading_path": "3. Optional LIMIT and ORDER BY clauses",
+        "source_url": "https://example.invalid/delete",
+        "dialect": "sqlite",
+        "topic_tag": "dml",
+        "text": "Optional ORDER BY and LIMIT clauses for DELETE.",
+        "weight": 1.0,
+        "page_type": "reference",
+    }
+    ddl_drop = {
+        "chunk_id": "ddl_drop",
+        "page_slug": "lang_altertable",
+        "page_title": "ALTER TABLE",
+        "heading_path": "5. ALTER TABLE DROP COLUMN",
+        "source_url": "https://example.invalid/alter",
+        "dialect": "sqlite",
+        "topic_tag": "ddl",
+        "text": "ALTER TABLE DROP COLUMN is used to remove a column from an existing table.",
+        "weight": 1.0,
+        "page_type": "reference",
+    }
+    retriever._bm25 = type("_BM25Stub", (), {"get_scores": staticmethod(lambda _t: [3.0, 3.0, 3.0])})()  # type: ignore[assignment]
+    retriever._bm25_records = [delete_overview, delete_limit, ddl_drop]
+
+    res = retriever.retrieve(
+        "how do I remove a row from a table",
+        dialect="sqlite",
+        mode="bm25",
+        use_heading_boost=False,
+        use_query_rewrite=False,
+    )
+    scores_by_id = {c.chunk_id: c.final_score for c in res}
+    assert scores_by_id["del_overview"] == scores_by_id["ddl_drop"]
+    assert scores_by_id["del_limit"] < scores_by_id["del_overview"]

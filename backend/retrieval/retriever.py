@@ -17,6 +17,18 @@ from backend.retrieval.query_rewriter import rewrite_query_for_docs
 TOKEN_RE = re.compile(r"[a-zA-Z0-9_]+")
 RRF_K = 60
 
+# Explicit write/DML intent tokens used to decide whether DML documentation
+# (DELETE, UPDATE, INSERT, UPSERT) should compete at full weight.
+DML_INTENT_TOKENS = frozenset({
+    "delete", "deleting", "deleted",
+    "update", "updating", "updated",
+    "insert", "inserting", "inserted",
+    "upsert", "upserting",
+    "truncate", "truncating",
+    "modify", "modifying",
+    "erase", "erasing",
+})
+
 # Non-SQL English filler/question words excluded from BM25 tokenization so
 # words like "difference" or "how" do not outweigh SQL terms. SQL keywords
 # (e.g. BETWEEN, AND, OR, NOT, IN, IS, AS, BY, ON, FROM, WHERE, HAVING) are kept.
@@ -296,6 +308,8 @@ class HybridRetriever:
             return []
 
         q_terms = set(tokenize_for_bm25(" ".join(variants)))
+        query_orig_terms = set(tokenize_for_bm25(query))
+        has_dml_intent = bool(query_orig_terms & DML_INTENT_TOKENS)
         q_lower = query.lower().strip()
         is_what_is_are = q_lower.startswith(("what is ", "what are "))
         is_reference_intent = q_lower.startswith(
@@ -341,7 +355,17 @@ class HybridRetriever:
                 else:
                     page_type_mult = 1.15 if chunk.page_type == "reference" else 0.90
 
-            chunk.final_score = base_score * chunk.weight * heading_mult * page_type_mult
+            heading_lower = chunk.heading_path.lower()
+            is_dml_limit_or_order_by = (
+                chunk.topic_tag == "dml"
+                and ("limit" in heading_lower or "order by" in heading_lower)
+            )
+            dml_intent_mult = (
+                0.60 if (is_dml_limit_or_order_by and not has_dml_intent) else 1.0
+            )
+            chunk.final_score = (
+                base_score * chunk.weight * heading_mult * page_type_mult * dml_intent_mult
+            )
 
         ranked = sorted(
             candidates.values(),
