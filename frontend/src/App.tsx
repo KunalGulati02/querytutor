@@ -22,7 +22,7 @@ import {
   type StoredLearnerState,
 } from "./practice/progress";
 import type { Exercise } from "./practice/types";
-import { runDatasetExample } from "./practice/runner";
+import { getDatasetSchema, runDatasetExample } from "./practice/runner";
 import type {
   AskResponse,
   ChatMessage,
@@ -284,7 +284,10 @@ export default function App() {
       setMessages((prev) => [...prev, assistantMsg]);
 
       if (example) {
-        void runDatasetExample(example.dataset_id, example.sql).then((runRes) => {
+        void Promise.all([
+          runDatasetExample(example.dataset_id, example.sql),
+          getDatasetSchema(example.dataset_id).catch(() => null),
+        ]).then(([runRes, schemaInfo]) => {
           const validResult =
             runRes.status === "ok" &&
             runRes.result &&
@@ -293,7 +296,13 @@ export default function App() {
               : null;
           setMessages((prev) =>
             prev.map((m) =>
-              m.id === msgId ? { ...m, exampleResult: validResult } : m,
+              m.id === msgId
+                ? {
+                    ...m,
+                    exampleResult: validResult,
+                    exampleSchema: validResult ? schemaInfo : null,
+                  }
+                : m,
             ),
           );
         });

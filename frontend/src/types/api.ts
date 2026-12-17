@@ -1,4 +1,4 @@
-import type { DatasetId, ResultPreview } from "../practice/types";
+import type { DatasetId, DatasetSchemaInfo, ResultPreview } from "../practice/types";
 
 export interface Citation {
   index: number;
@@ -38,6 +38,7 @@ export interface ChatMessage {
   citations?: Citation[];
   example?: AskExample | null;
   exampleResult?: ResultPreview | null;
+  exampleSchema?: DatasetSchemaInfo | null;
   timestamp: string;
   error?: boolean;
 }

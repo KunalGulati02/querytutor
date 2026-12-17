@@ -2,10 +2,16 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
 import initSqlJs, { type SqlJsStatic } from 'sql.js';
-import { ChatView } from './ChatView';
+import { AskExampleBlock, ChatView } from './ChatView';
 import { getDatasetSql } from '../practice/datasets';
-import { previewDatasetSqlSync } from '../practice/grader';
-import { PracticeQueryRunner, runDatasetExample, type WorkerPortLike } from '../practice/runner';
+import { extractDatasetSchemaSync, previewDatasetSqlSync } from '../practice/grader';
+import {
+  extractReadTablesForSql,
+  getDatasetSchema,
+  PracticeQueryRunner,
+  runDatasetExample,
+  type WorkerPortLike,
+} from '../practice/runner';
 import type { GradeWorkerRequest, GradeWorkerResponse } from '../practice/sqlWorker';
 import type { Exercise } from '../practice/types';
 import type { ChatMessage } from '../types/api';
@@ -22,7 +28,6 @@ describe('Ask example SQL runner and UI rendering', () => {
     const res = previewDatasetSqlSync(SQL, schoolSql, 'SELECT full_name, gpa FROM students ORDER BY id');
     expect(res.status).toBe('ok');
     expect(res.result?.columns).toEqual(['full_name', 'gpa']);
-    // school.sql has 14 students; capped at 10 rows for Ask preview
     expect(res.result?.rows.length).toBe(10);
     expect(res.result?.rowCount).toBe(14);
   });
@@ -35,7 +40,17 @@ describe('Ask example SQL runner and UI rendering', () => {
     expect(previewDatasetSqlSync(SQL, schoolSql, 'SELECT nonexistent_col FROM students').status).toBe('sql_error');
   });
 
-  it('runDatasetExample validates before launching worker and isolates concurrent/practice workers', async () => {
+  it('extractReadTablesForSql finds read tables and ignores string literals/comments', () => {
+    const schoolSchema = extractDatasetSchemaSync(SQL, getDatasetSql('school'), 'school');
+    const tables = extractReadTablesForSql(
+      "SELECT s.full_name, e.grade FROM students s JOIN enrollments e ON s.id = e.student_id WHERE s.major != 'courses' -- enrollments",
+      schoolSchema,
+    );
+    expect(tables.map((t) => t.name)).toEqual(['students', 'enrollments']);
+    expect(tables[0].sampleRows.length).toBeLessThanOrEqual(5);
+  });
+
+  it('runDatasetExample and getDatasetSchema use isolated workers and do not interfere with Practice', async () => {
     let spawned = 0;
     const blockedRes = await runDatasetExample('school', 'DROP TABLE students', {
       factory: () => {
@@ -46,7 +61,6 @@ describe('Ask example SQL runner and UI rendering', () => {
     expect(blockedRes.status).toBe('blocked');
     expect(spawned).toBe(0);
 
-    // Practice worker + two concurrent Ask example calls resolving out of order
     const practicePosted: GradeWorkerRequest[] = [];
     let practiceTerminated = false;
     const practiceWorker: WorkerPortLike = {
@@ -85,6 +99,15 @@ describe('Ask example SQL runner and UI rendering', () => {
         postMessage(msg) {
           state.posted.push(msg);
           setTimeout(() => {
+            if (msg.action === 'schema') {
+              w.onmessage?.({
+                data: {
+                  requestId: msg.requestId,
+                  schemaResult: { datasetId: msg.datasetId ?? 'school', tables: [] },
+                } as GradeWorkerResponse,
+              });
+              return;
+            }
             w.onmessage?.({
               data: {
                 requestId: msg.requestId,
@@ -105,21 +128,23 @@ describe('Ask example SQL runner and UI rendering', () => {
       return w;
     };
 
-    const [pRes, aRes1, aRes2] = await Promise.all([
+    const [pRes, aRes1, aRes2, schemaRes] = await Promise.all([
       practiceRunner.preview(dummyExercise, 'SELECT id FROM students'),
       runDatasetExample('school', 'SELECT full_name FROM students', { factory: makeAskFactory(40, 'full_name') }),
       runDatasetExample('film', 'SELECT title FROM films', { factory: makeAskFactory(10, 'title') }),
+      getDatasetSchema('school', { factory: makeAskFactory(15, 'ignored') }),
     ]);
 
     expect(pRes.result?.columns).toEqual(['id']);
     expect(practiceTerminated).toBe(false);
     expect(aRes1.result?.columns).toEqual(['full_name']);
     expect(aRes2.result?.columns).toEqual(['title']);
-    expect(askWorkers).toHaveLength(2);
+    expect(schemaRes.datasetId).toBe('school');
+    expect(askWorkers).toHaveLength(3);
     expect(askWorkers[0].posted[0].action).toBe('example');
-    expect(askWorkers[0].posted[0].exercise).toBeUndefined();
-    expect(askWorkers[0].terminated).toBe(true);
-    expect(askWorkers[1].terminated).toBe(true);
+    expect(askWorkers[2].posted[0].action).toBe('schema');
+    expect(askWorkers[2].posted[0].datasetId).toBe('school');
+    expect(askWorkers.every((w) => w.terminated)).toBe(true);
   });
 
   it('runDatasetExample handles timeout cleanly', async () => {
@@ -142,7 +167,8 @@ describe('Ask example SQL runner and UI rendering', () => {
     expect(terminated).toBe(true);
   });
 
-  it('ChatView shows example SQL and max 10 rows when ready, and hides section on empty/not-covered', () => {
+  it('ChatView renders Example, Dataset, collapsed Tables used, Result, and tolerates missing schema', () => {
+    const schoolSchema = extractDatasetSchemaSync(SQL, getDatasetSql('school'), 'school');
     const twelveRows = Array.from({ length: 12 }, (_, idx) => [`Student ${idx + 1}`, 3.5]);
     const validMsg: ChatMessage = {
       id: 'm1',
@@ -168,10 +194,11 @@ describe('Ask example SQL runner and UI rendering', () => {
         rows: twelveRows,
         rowCount: 12,
       },
+      exampleSchema: schoolSchema,
       timestamp: '16:25',
     };
 
-    const htmlValid = renderToStaticMarkup(
+    const htmlCollapsed = renderToStaticMarkup(
       createElement(ChatView, {
         messages: [validMsg],
         draft: '',
@@ -183,11 +210,55 @@ describe('Ask example SQL runner and UI rendering', () => {
         activeCitation: null,
       }),
     );
-    expect(htmlValid).toContain('Example on the practice dataset, not from the documentation');
-    expect(htmlValid).toContain('Dataset: school');
-    expect(htmlValid).toContain('SELECT full_name, gpa FROM students ORDER BY gpa DESC');
-    expect(htmlValid).toContain('Student 10');
-    expect(htmlValid).not.toContain('Student 11');
+    expect(htmlCollapsed).toContain('>Example<');
+    expect(htmlCollapsed).toContain('Dataset: school');
+    expect(htmlCollapsed).toContain('Tables used');
+    expect(htmlCollapsed).toContain('aria-expanded="false"');
+    expect(htmlCollapsed).toContain('>Result<');
+    expect(htmlCollapsed).toContain('SELECT full_name, gpa FROM students ORDER BY gpa DESC');
+    expect(htmlCollapsed).toContain('Student 10');
+    expect(htmlCollapsed).not.toContain('Student 11');
+    // Collapsed: sample rows should not be rendered yet; Tables used appears before Result
+    expect(htmlCollapsed.indexOf('Tables used')).toBeLessThan(htmlCollapsed.indexOf('>Result<'));
+    expect(htmlCollapsed).not.toContain('maya.lin@school.edu');
+
+    // Expanded Tables used shows columns and up to 5 sample rows
+    const htmlExpanded = renderToStaticMarkup(
+      createElement(AskExampleBlock, {
+        example: validMsg.example!,
+        result: validMsg.exampleResult!,
+        schema: schoolSchema,
+        defaultTablesExpanded: true,
+      }),
+    );
+    expect(htmlExpanded).toContain('aria-expanded="true"');
+    expect(htmlExpanded).toContain('grad_year');
+    expect(htmlExpanded).toContain('maya.lin@school.edu');
+    expect(htmlExpanded).toContain('Nadia Hassan');
+    expect(htmlExpanded).not.toContain('Owen Brooks'); // 6th row must not appear in 5-row sample
+
+    // Schema unavailable -> still show SQL and Result without Tables used
+    const noSchemaMsg: ChatMessage = {
+      ...validMsg,
+      id: 'm_no_schema',
+      exampleSchema: null,
+    };
+    const htmlNoSchema = renderToStaticMarkup(
+      createElement(ChatView, {
+        messages: [noSchemaMsg],
+        draft: '',
+        onDraftChange: () => {},
+        loading: false,
+        onSubmit: () => {},
+        onRetry: () => {},
+        onOpenCitation: () => {},
+        activeCitation: null,
+      }),
+    );
+    expect(htmlNoSchema).toContain('>Example<');
+    expect(htmlNoSchema).toContain('Dataset: school');
+    expect(htmlNoSchema).toContain('>Result<');
+    expect(htmlNoSchema).not.toContain('Tables used');
 
     // Empty rows -> hidden
     const emptyRowsMsg: ChatMessage = {
@@ -207,7 +278,8 @@ describe('Ask example SQL runner and UI rendering', () => {
         activeCitation: null,
       }),
     );
-    expect(htmlEmpty).not.toContain('Example on the practice dataset, not from the documentation');
+    expect(htmlEmpty).not.toContain('Dataset: school');
+    expect(htmlEmpty).not.toContain('>Result<');
 
     // Not covered -> hidden even if example fields are set
     const notCoveredMsg: ChatMessage = {
@@ -228,6 +300,7 @@ describe('Ask example SQL runner and UI rendering', () => {
         activeCitation: null,
       }),
     );
-    expect(htmlNotCovered).not.toContain('Example on the practice dataset, not from the documentation');
+    expect(htmlNotCovered).not.toContain('Dataset: school');
+    expect(htmlNotCovered).not.toContain('>Result<');
   });
 });

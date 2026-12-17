@@ -1,13 +1,17 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   AlertCircle,
   BookOpen,
+  ChevronDown,
+  ChevronRight,
   Database,
   RotateCcw,
 } from "lucide-react";
-import type { ChatMessage, Citation } from "../types/api";
+import type { AskExample, ChatMessage, Citation } from "../types/api";
+import type { DatasetSchemaInfo, ResultPreview } from "../practice/types";
+import { extractReadTablesForSql } from "../practice/runner";
 import { MarkdownWithCitations } from "./MarkdownWithCitations";
-import { ResultPreviewTable } from "./PracticeResultPanel";
+import { formatCellValue, ResultPreviewTable } from "./PracticeResultPanel";
 import PromptBar from "./PromptBar";
 import LatticeLoader from "./LatticeLoader";
 import { ScannerBackground } from "./ScannerBackground";
@@ -31,6 +35,144 @@ const QUICK_PROMPTS = [
     subtitle: "ON CONFLICT syntax",
   },
 ];
+
+export function AskExampleBlock({
+  example,
+  result,
+  schema,
+  defaultTablesExpanded = false,
+}: {
+  example: AskExample;
+  result: ResultPreview;
+  schema?: DatasetSchemaInfo | null;
+  defaultTablesExpanded?: boolean;
+}) {
+  const [tablesExpanded, setTablesExpanded] = useState(defaultTablesExpanded);
+  const panelId = useId();
+  const usedTables = schema ? extractReadTablesForSql(example.sql, schema) : [];
+
+  return (
+    <div className="border-t border-border pt-3 flex flex-col gap-3 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-label-md text-ink-muted">Example</span>
+        <span className="font-mono text-label-sm text-ink-subtle">
+          Dataset: {example.dataset_id}
+        </span>
+      </div>
+      <div className="rounded-md border border-border bg-surface-low min-w-0">
+        <ScrollableRegion ariaLabel="SQL example query" fadeSurface="low">
+          <pre className="p-3 font-mono text-code-md text-ink whitespace-pre">
+            <code>{example.sql}</code>
+          </pre>
+        </ScrollableRegion>
+      </div>
+      {usedTables.length > 0 && (
+        <div className="rounded-md border border-border bg-surface-low min-w-0">
+          <button
+            type="button"
+            aria-expanded={tablesExpanded}
+            aria-controls={panelId}
+            onClick={() => setTablesExpanded((v) => !v)}
+            className="flex min-h-10 w-full items-center justify-between gap-2 px-3 py-2 text-left text-label-md text-ink transition-colors hover:bg-surface-high rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <span className="flex items-center gap-2 min-w-0">
+              {tablesExpanded ? (
+                <ChevronDown className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
+              ) : (
+                <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
+              )}
+              <span>Tables used</span>
+            </span>
+            <span className="font-mono text-label-sm text-ink-subtle shrink-0">
+              {usedTables.map((t) => t.name).join(", ")}
+            </span>
+          </button>
+          {tablesExpanded && (
+            <div id={panelId} className="border-t border-border p-3 flex flex-col gap-3 min-w-0">
+              {usedTables.map((tbl) => (
+                <div
+                  key={tbl.name}
+                  className="rounded-md border border-border bg-surface-card p-3 flex flex-col gap-2 min-w-0"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-label-md font-semibold text-ink">
+                      {tbl.name}
+                    </span>
+                    <span className="font-mono text-label-sm text-ink-subtle">
+                      {tbl.rowCount} rows
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {tbl.columns.map((col) => (
+                      <span
+                        key={col.name}
+                        className="inline-flex items-center gap-1 rounded-sm border border-border bg-surface px-2 py-1 font-mono text-label-sm text-ink"
+                      >
+                        <span>{col.name}</span>
+                        <span className="text-ink-subtle">{col.type}</span>
+                        {col.pk && <span className="text-accent font-semibold">PK</span>}
+                      </span>
+                    ))}
+                  </div>
+                  {tbl.sampleRows.length > 0 && (
+                    <ScrollableRegion
+                      ariaLabel={`${tbl.name} sample rows, scrollable table`}
+                      fadeSurface="card"
+                      maxHeightClassName="max-h-64"
+                      className="rounded-sm border border-border bg-surface-card"
+                    >
+                      <table className="w-max min-w-full border-collapse text-left font-mono text-label-sm">
+                        <caption className="sr-only">
+                          First 5 sample rows of {tbl.name}
+                        </caption>
+                        <thead className="bg-surface-low border-b border-border">
+                          <tr>
+                            {tbl.columns.map((c) => (
+                              <th
+                                key={c.name}
+                                scope="col"
+                                className="px-2 py-1 text-ink whitespace-nowrap border-r last:border-r-0 border-border"
+                              >
+                                {c.name}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {tbl.sampleRows.slice(0, 5).map((row, rIdx) => (
+                            <tr key={rIdx} className="border-b last:border-b-0 border-border">
+                              {row.map((val, cIdx) => (
+                                <td
+                                  key={cIdx}
+                                  className={`px-2 py-1 whitespace-nowrap border-r last:border-r-0 border-border ${
+                                    val === null ? "italic text-ink-subtle" : "text-ink"
+                                  }`}
+                                >
+                                  {formatCellValue(val)}
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </ScrollableRegion>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      <ResultPreviewTable
+        preview={{
+          ...result,
+          rows: result.rows.slice(0, 10),
+        }}
+        caption="Result"
+      />
+    </div>
+  );
+}
 
 interface ChatViewProps {
   messages: ChatMessage[];
@@ -243,30 +385,11 @@ export function ChatView({
                   msg.example &&
                   msg.exampleResult &&
                   msg.exampleResult.rows.length > 0 && (
-                    <div className="border-t border-border pt-3 flex flex-col gap-3 min-w-0">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-label-md text-ink-muted">
-                          Example on the practice dataset, not from the documentation
-                        </span>
-                        <span className="font-mono text-label-sm text-ink-subtle">
-                          Dataset: {msg.example.dataset_id}
-                        </span>
-                      </div>
-                      <div className="rounded-md border border-border bg-surface-low min-w-0">
-                        <ScrollableRegion ariaLabel="SQL example query" fadeSurface="low">
-                          <pre className="p-3 font-mono text-code-md text-ink whitespace-pre">
-                            <code>{msg.example.sql}</code>
-                          </pre>
-                        </ScrollableRegion>
-                      </div>
-                      <ResultPreviewTable
-                        preview={{
-                          ...msg.exampleResult,
-                          rows: msg.exampleResult.rows.slice(0, 10),
-                        }}
-                        caption={`Example result on the ${msg.example.dataset_id} dataset`}
-                      />
-                    </div>
+                    <AskExampleBlock
+                      example={msg.example}
+                      result={msg.exampleResult}
+                      schema={msg.exampleSchema}
+                    />
                   )}
               </Card>
             );

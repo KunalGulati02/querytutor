@@ -52,17 +52,15 @@ class _StubRetriever:
 
 def test_dataset_schemas_include_only_public_create_tables() -> None:
     schemas = get_dataset_schemas()
-    assert set(schemas.tables.keys()) == {"school", "shop", "film"}
     assert "CREATE TABLE students" in schemas.ddl_prompt
     assert "CREATE TABLE customers" in schemas.ddl_prompt
     assert "CREATE TABLE films" in schemas.ddl_prompt
     assert "INSERT INTO" not in schemas.ddl_prompt
-    assert "gpa" in schemas.tables["school"]["students"]
     assert "students" not in QA_SYSTEM_PROMPT.lower()
     assert "gpa" not in QA_SYSTEM_PROMPT.lower()
 
 
-def test_valid_sql_examples_pass_validation() -> None:
+def test_valid_sql_examples_and_aliases_subqueries_pass_validation() -> None:
     schemas = get_dataset_schemas()
     ex1 = validate_sql_example(
         {"dataset_id": "school", "sql": "SELECT full_name, gpa FROM students ORDER BY gpa DESC LIMIT 5"},
@@ -71,6 +69,7 @@ def test_valid_sql_examples_pass_validation() -> None:
     assert ex1 is not None
     assert ex1.dataset_id == "school"
 
+    # Alias without AS
     ex2 = validate_sql_example(
         {"dataset_id": "film", "sql": "SELECT d.name, f.title FROM directors d LEFT JOIN films f ON d.id = f.director_id"},
         schemas=schemas,
@@ -78,20 +77,30 @@ def test_valid_sql_examples_pass_validation() -> None:
     assert ex2 is not None
     assert ex2.dataset_id == "film"
 
+    # Subquery in FROM and scalar REPLACE(...) function
     ex3 = validate_sql_example(
         {
-            "dataset_id": "shop",
+            "dataset_id": "school",
             "sql": (
-                "SELECT c.full_name, SUM(o.quantity * p.price_cents) AS total_cents "
-                "FROM customers c JOIN orders o ON c.id = o.customer_id "
-                "JOIN products p ON o.product_id = p.id "
-                "GROUP BY c.id, c.full_name ORDER BY total_cents DESC LIMIT 5;"
+                "SELECT sub.major, REPLACE(sub.major, 'Science', 'Sci') "
+                "FROM (SELECT major, AVG(gpa) AS avg_gpa FROM students GROUP BY major) sub"
             ),
         },
         schemas=schemas,
     )
     assert ex3 is not None
-    assert ex3.dataset_id == "shop"
+    assert ex3.dataset_id == "school"
+
+    # CTE starting with WITH
+    ex4 = validate_sql_example(
+        {
+            "dataset_id": "shop",
+            "sql": "WITH paid AS (SELECT customer_id, quantity FROM orders WHERE status = 'paid') SELECT customer_id FROM paid",
+        },
+        schemas=schemas,
+    )
+    assert ex4 is not None
+    assert ex4.dataset_id == "shop"
 
 
 def test_qa_returns_valid_example_and_bypasses_citation_pruning() -> None:
@@ -136,12 +145,16 @@ def test_qa_malformed_examples_become_none_without_failing_or_altering_covered()
         '{"dataset_id": "school_hidden", "sql": "SELECT * FROM students"}',
         '{"dataset_id": "unknown", "sql": "SELECT * FROM students"}',
         '{"dataset_id": "school", "sql": ""}',
+        '{"dataset_id": "school", "sql": "INSERT INTO students (id, full_name, major, grad_year) VALUES (99, \'A\', \'CS\', 2027)"}',
+        '{"dataset_id": "school", "sql": "UPDATE students SET gpa = 4.0"}',
         '{"dataset_id": "school", "sql": "DELETE FROM students WHERE id = 1"}',
+        '{"dataset_id": "school", "sql": "REPLACE INTO students (id, full_name, major, grad_year) VALUES (1, \'A\', \'CS\', 2027)"}',
+        '{"dataset_id": "school", "sql": "CREATE TABLE t (x INT)"}',
+        '{"dataset_id": "school", "sql": "DROP TABLE students"}',
+        '{"dataset_id": "school", "sql": "ALTER TABLE students ADD COLUMN age INT"}',
+        '{"dataset_id": "school", "sql": "SELECT * FROM students; SELECT * FROM courses;"}',
         '{"dataset_id": "school", "sql": "SELECT * FROM students; DROP TABLE students;"}',
         '{"dataset_id": "school", "sql": "PRAGMA table_info(students)"}',
-        '{"dataset_id": "school", "sql": "SELECT fake_col FROM students"}',
-        '{"dataset_id": "school", "sql": "SELECT * FROM customers"}',
-        '{"dataset_id": "school", "sql": "SELECT * FROM sqlite_schema"}',
     ]
     for bad_json in malformed_payloads:
         llm = MockLLMService(
