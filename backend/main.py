@@ -1,7 +1,11 @@
 """FastAPI application entrypoint for QueryTutor."""
 
 from contextlib import asynccontextmanager
-from typing import List, Optional
+from datetime import datetime
+import json
+from pathlib import Path
+import threading
+from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -81,6 +85,20 @@ class LessonResponse(BaseModel):
     citations: List[CitationOut]
     cached: bool
     model: str
+
+
+_TRACE_LOCK = threading.Lock()
+
+
+def _write_ask_trace(settings: Settings, record: Dict[str, Any]) -> None:
+    """Append one diagnostic JSON line for /ask when DEBUG_TRACE is enabled."""
+    traces_dir: Path = settings.resolve_path(settings.traces_dir)
+    traces_dir.mkdir(parents=True, exist_ok=True)
+    trace_file = traces_dir / f"{datetime.now().strftime('%Y-%m-%d')}.jsonl"
+    line = json.dumps(record, ensure_ascii=False)
+    with _TRACE_LOCK:
+        with trace_file.open("a", encoding="utf-8") as fh:
+            fh.write(line + "\n")
 
 
 def _http_exception_for_llm_error(exc: LLMProviderError) -> HTTPException:
@@ -255,6 +273,9 @@ def create_app(
                 status_code=503, detail="LLM service is not initialized."
             )
 
+        rewrite_variants: List[str] = []
+        chunks = []
+        result = None
         try:
             rewrite_variants = (
                 rewrite_query_for_docs(
@@ -282,18 +303,69 @@ def create_app(
                 question=payload.question,
                 chunks=chunks,
                 llm=llm,
+                capture_trace=settings.debug_trace,
             )
         except QAGenerationError as exc:
+            if settings.debug_trace:
+                _write_ask_trace(
+                    settings,
+                    {
+                        "timestamp": datetime.now().isoformat(timespec="seconds"),
+                        "question": payload.question,
+                        "rewrite_queries": rewrite_variants,
+                        "retrieved_chunks": [
+                            {
+                                "rank": idx,
+                                "page_slug": c.page_slug,
+                                "page_title": c.page_title,
+                                "heading_path": c.heading_path,
+                                "vector_score": round(c.vector_score, 6),
+                                "bm25_score": round(c.bm25_score, 6),
+                                "final_score": round(c.final_score, 6),
+                            }
+                            for idx, c in enumerate(chunks, start=1)
+                        ],
+                        "raw_model_output": None,
+                        "steps": {},
+                        "final_response": None,
+                        "error": str(exc),
+                    },
+                )
             raise HTTPException(
                 status_code=502,
                 detail=str(exc),
             ) from exc
         except LLMProviderError as exc:
+            if settings.debug_trace:
+                _write_ask_trace(
+                    settings,
+                    {
+                        "timestamp": datetime.now().isoformat(timespec="seconds"),
+                        "question": payload.question,
+                        "rewrite_queries": rewrite_variants,
+                        "retrieved_chunks": [
+                            {
+                                "rank": idx,
+                                "page_slug": c.page_slug,
+                                "page_title": c.page_title,
+                                "heading_path": c.heading_path,
+                                "vector_score": round(c.vector_score, 6),
+                                "bm25_score": round(c.bm25_score, 6),
+                                "final_score": round(c.final_score, 6),
+                            }
+                            for idx, c in enumerate(chunks, start=1)
+                        ],
+                        "raw_model_output": None,
+                        "steps": {},
+                        "final_response": None,
+                        "error": exc.user_message or str(exc),
+                    },
+                )
             raise _http_exception_for_llm_error(exc) from exc
         except RuntimeError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
 
-        return AskResponse(
+        response_payload = AskResponse(
             covered=result.covered,
             answer=result.answer,
             citations=[
@@ -309,6 +381,44 @@ def create_app(
             ],
             dialect=payload.dialect,
         )
+
+        if settings.debug_trace:
+            qa_trace = result.trace or {}
+            _write_ask_trace(
+                settings,
+                {
+                    "timestamp": datetime.now().isoformat(timespec="seconds"),
+                    "question": payload.question,
+                    "rewrite_queries": rewrite_variants,
+                    "retrieved_chunks": [
+                        {
+                            "rank": idx,
+                            "page_slug": c.page_slug,
+                            "page_title": c.page_title,
+                            "heading_path": c.heading_path,
+                            "vector_score": round(c.vector_score, 6),
+                            "bm25_score": round(c.bm25_score, 6),
+                            "final_score": round(c.final_score, 6),
+                        }
+                        for idx, c in enumerate(chunks, start=1)
+                    ],
+                    "early_exit": qa_trace.get("early_exit"),
+                    "repair_triggered": qa_trace.get("repair_triggered", False),
+                    "raw_model_output": qa_trace.get("raw_model_output"),
+                    "parsed": qa_trace.get("parsed"),
+                    "steps": qa_trace.get("steps", {}),
+                    "final_response": {
+                        "covered": response_payload.covered,
+                        "answer": response_payload.answer,
+                        "citations": [
+                            {"index": c.index, "label": c.label}
+                            for c in response_payload.citations
+                        ],
+                    },
+                },
+            )
+
+        return response_payload
 
     return app
 

@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 import json
 import re
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from backend.llm import LLMService
 from backend.retrieval.retriever import RetrievedChunk
@@ -80,6 +80,7 @@ class QAResult:
     model: str = ""
     input_tokens: int = 0
     output_tokens: int = 0
+    trace: Optional[Dict[str, Any]] = None
 
 
 def _build_context_block(chunks: List[RetrievedChunk]) -> str:
@@ -460,16 +461,25 @@ def answer_question(
     chunks: List[RetrievedChunk],
     llm: LLMService,
     min_vector_floor: float = 0.28,
+    capture_trace: bool = False,
 ) -> QAResult:
     """Answer a SQLite question strictly from retrieved chunks, or decline if not covered."""
+    trace_data: Optional[Dict[str, Any]] = {} if capture_trace else None
     clean_q = question.strip()
     if not clean_q or not chunks:
-        return QAResult(covered=False, answer=NOT_COVERED_MESSAGE, citations=[])
+        if trace_data is not None:
+            trace_data["early_exit"] = "empty_question_or_chunks"
+        return QAResult(covered=False, answer=NOT_COVERED_MESSAGE, citations=[], trace=trace_data)
 
     max_vec = max(c.vector_score for c in chunks)
     max_bm25 = max(c.bm25_score for c in chunks)
     if max_vec < min_vector_floor and max_bm25 <= 0.0:
-        return QAResult(covered=False, answer=NOT_COVERED_MESSAGE, citations=[])
+        if trace_data is not None:
+            trace_data["early_exit"] = "below_min_vector_floor"
+            trace_data["max_vector_score"] = max_vec
+            trace_data["max_bm25_score"] = max_bm25
+            trace_data["min_vector_floor"] = min_vector_floor
+        return QAResult(covered=False, answer=NOT_COVERED_MESSAGE, citations=[], trace=trace_data)
 
     context_block = _build_context_block(chunks)
     user_prompt = f"{context_block}\n\nUser question: {clean_q}"
@@ -480,10 +490,13 @@ def answer_question(
     )
     total_in = resp.input_tokens
     total_out = resp.output_tokens
+    initial_raw_output = resp.text
+    repair_triggered = False
 
     try:
         parsed = _parse_qa_json(resp.text)
     except (json.JSONDecodeError, ValueError):
+        repair_triggered = True
         # One retry with strict JSON repair/re-ask before failing cleanly.
         repair_prompt = (
             f"Your previous response was not valid JSON.\n\n"
@@ -509,7 +522,22 @@ def answer_question(
     raw_used = parsed.get("used_indices", [])
     used_indices = [int(i) for i in raw_used if isinstance(i, (int, float))]
 
+    if trace_data is not None:
+        trace_data["early_exit"] = None
+        trace_data["repair_triggered"] = repair_triggered
+        trace_data["raw_model_output"] = resp.text
+        if repair_triggered:
+            trace_data["initial_raw_output"] = initial_raw_output
+        trace_data["parsed"] = {
+            "covered": covered,
+            "answer": raw_answer,
+            "used_indices": used_indices,
+        }
+        trace_data["steps"] = {}
+
     if not covered or not raw_answer:
+        if trace_data is not None:
+            trace_data["early_exit"] = "model_returned_not_covered"
         return QAResult(
             covered=False,
             answer=NOT_COVERED_MESSAGE,
@@ -517,17 +545,43 @@ def answer_question(
             model=resp.model,
             input_tokens=total_in,
             output_tokens=total_out,
+            trace=trace_data,
         )
 
-    sanitized_answer = strip_emojis_outside_code(raw_answer)
-    sanitized_answer = strip_latex_math_outside_code(sanitized_answer)
-    sanitized_answer = _strip_markdown_headings_outside_code(sanitized_answer)
-    final_answer, citations = _filter_and_renumber_citations(
-        sanitized_answer, used_indices, chunks
+    after_emojis = strip_emojis_outside_code(raw_answer)
+    after_latex = strip_latex_math_outside_code(after_emojis)
+    after_headings = _strip_markdown_headings_outside_code(after_latex)
+    after_filter_answer, after_filter_cits = _filter_and_renumber_citations(
+        after_headings, used_indices, chunks
     )
-    final_answer, citations = verify_and_prune_citation_support(final_answer, citations)
+    final_answer, citations = verify_and_prune_citation_support(
+        after_filter_answer, after_filter_cits
+    )
+
+    if trace_data is not None:
+        trace_data["steps"] = {
+            "after_strip_emojis": after_emojis,
+            "after_strip_latex": after_latex,
+            "after_strip_headings": after_headings,
+            "after_filter_and_renumber": {
+                "answer": after_filter_answer,
+                "citations": [
+                    {"index": c.index, "label": c.label, "page_title": c.page_title, "heading_path": c.heading_path}
+                    for c in after_filter_cits
+                ],
+            },
+            "after_citation_pruning": {
+                "answer": final_answer,
+                "citations": [
+                    {"index": c.index, "label": c.label, "page_title": c.page_title, "heading_path": c.heading_path}
+                    for c in citations
+                ],
+            },
+        }
 
     if not citations or not final_answer:
+        if trace_data is not None:
+            trace_data["early_exit"] = "empty_after_citation_pruning"
         return QAResult(
             covered=False,
             answer=NOT_COVERED_MESSAGE,
@@ -535,6 +589,7 @@ def answer_question(
             model=resp.model,
             input_tokens=total_in,
             output_tokens=total_out,
+            trace=trace_data,
         )
 
     return QAResult(
@@ -544,4 +599,5 @@ def answer_question(
         model=resp.model,
         input_tokens=total_in,
         output_tokens=total_out,
+        trace=trace_data,
     )

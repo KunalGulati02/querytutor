@@ -55,6 +55,8 @@ class Settings(BaseSettings):
         default="data/lessons_cache.json", alias="LESSONS_CACHE_PATH"
     )
     raw_docs_dir: str = Field(default="data/raw_docs", alias="RAW_DOCS_DIR")
+    debug_trace: bool = Field(default=False, alias="DEBUG_TRACE")
+    traces_dir: str = Field(default="data/traces", alias="TRACES_DIR")
 
     langfuse_enabled: bool = Field(default=False, alias="LANGFUSE_ENABLED")
     langfuse_public_key: str = Field(default="", alias="LANGFUSE_PUBLIC_KEY")
