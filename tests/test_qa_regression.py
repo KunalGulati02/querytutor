@@ -63,6 +63,14 @@ def test_qa_prompt_instructs_multi_chunk_synthesis_and_plain_math() -> None:
     assert "do not use markdown headings" in prompt_lower
 
 
+def test_qa_prompt_treats_user_names_as_examples_without_test_specific_rules() -> None:
+    prompt_lower = QA_SYSTEM_PROMPT.lower()
+    assert "user's own examples" in prompt_lower
+    assert "sql operations needed" in prompt_lower
+    for forbidden in ("students", "gpa", "graph-traversal", "ctrs", "compound select"):
+        assert forbidden not in prompt_lower
+
+
 def test_answer_strips_markdown_headings_without_api_key() -> None:
     chunks = [
         RetrievedChunk(
