@@ -3,6 +3,7 @@ import initSqlJs, { type SqlJsStatic } from 'sql.js';
 import exercisesJson from './exercises.json';
 import { DATASETS, HIDDEN_DATASETS, getDatasetSql, getHiddenDatasetSql } from './datasets';
 import { gradeExerciseSync, previewSqlSync } from './grader';
+import { validateLearnerSql } from './sqlValidation';
 import { DEFAULT_TIMEOUT_MS, PracticeQueryRunner, type WorkerPortLike } from './runner';
 import type { GradeWorkerRequest, GradeWorkerResponse } from './sqlWorker';
 import type { Exercise } from './types';
@@ -481,6 +482,48 @@ describe('grading engine Part A & edge-case checks', () => {
     expect(errRes.status).toBe('sql_error');
     expect(errRes.message).toContain('no such column');
     expect(errRes.errorPosition).toBeDefined();
+  });
+
+  it('allows CASE ... END in read-only SELECT while blocking statements starting with END', () => {
+    const schoolSql = getDatasetSql('school');
+    const readOnlyEx = byId('ex-01');
+    const caseQuery =
+      "SELECT full_name, CASE WHEN gpa >= 3.5 THEN 'High' ELSE 'Standard' END AS tier FROM students;";
+    expect(validateLearnerSql(caseQuery, false)).toEqual({ ok: true });
+    const casePreview = previewSqlSync(SQL, schoolSql, readOnlyEx, caseQuery);
+    expect(casePreview.status).toBe('ok');
+
+    const nestedCaseQuery =
+      "SELECT CASE WHEN gpa IS NULL THEN 'Unknown' ELSE CASE WHEN gpa >= 3.5 THEN 'High' ELSE 'Other' END END FROM students;";
+    expect(validateLearnerSql(nestedCaseQuery, false)).toEqual({ ok: true });
+
+    expect(validateLearnerSql('END;', false).ok).toBe(false);
+    expect(validateLearnerSql('END TRANSACTION;', false).ok).toBe(false);
+    expect(validateLearnerSql('SELECT 1; END;', false).ok).toBe(false);
+  });
+
+  it('allows replace() in read-only SELECT while blocking REPLACE INTO and DML after WITH', () => {
+    const schoolSql = getDatasetSql('school');
+    const readOnlyEx = byId('ex-01');
+    const replaceFnQuery = "SELECT replace(full_name, 'a', 'A') AS updated_name FROM students;";
+    expect(validateLearnerSql(replaceFnQuery, false)).toEqual({ ok: true });
+    const replacePreview = previewSqlSync(SQL, schoolSql, readOnlyEx, replaceFnQuery);
+    expect(replacePreview.status).toBe('ok');
+
+    const replaceWithSpaceAndCte =
+      "WITH base AS (SELECT full_name FROM students) SELECT replace (full_name, ' ', '_') FROM base;";
+    expect(validateLearnerSql(replaceWithSpaceAndCte, false)).toEqual({ ok: true });
+
+    for (const blockedSql of [
+      "REPLACE INTO students (id, full_name, major, grad_year) VALUES (99, 'X', 'CS', 2028);",
+      "WITH cte AS (SELECT 1) INSERT INTO students (id, full_name, major, grad_year) VALUES (99, 'X', 'CS', 2028);",
+      'WITH cte AS (SELECT 1) UPDATE students SET gpa = 4.0;',
+      'WITH cte AS (SELECT 1) DELETE FROM students;',
+      "WITH cte AS (SELECT 1) REPLACE INTO students (id, full_name, major, grad_year) VALUES (99, 'X', 'CS', 2028);",
+      'SELECT full_name FROM students; SELECT major FROM students;',
+    ]) {
+      expect(validateLearnerSql(blockedSql, false).ok).toBe(false);
+    }
   });
 
   it('terminates a runaway infinite recursive query via 3-second worker timeout and recovers', async () => {

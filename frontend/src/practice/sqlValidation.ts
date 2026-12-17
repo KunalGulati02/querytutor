@@ -12,6 +12,7 @@ interface Token {
   value: string;
   depth: number;
   kind: 'word' | 'symbol';
+  followedByParen?: boolean;
 }
 
 const READ_ONLY_FORBIDDEN_KEYWORDS = new Set([
@@ -29,7 +30,6 @@ const READ_ONLY_FORBIDDEN_KEYWORDS = new Set([
   'REINDEX',
   'BEGIN',
   'COMMIT',
-  'END',
   'ROLLBACK',
   'SAVEPOINT',
   'RELEASE',
@@ -120,6 +120,9 @@ function splitStatements(sql: string): Token[][] {
     }
 
     if (ch === '(') {
+      if (current.length > 0 && current[current.length - 1].kind === 'word') {
+        current[current.length - 1].followedByParen = true;
+      }
       depth += 1;
       i += 1;
       continue;
@@ -227,8 +230,32 @@ export function validateLearnerSql(
       };
     }
 
+    let caseDepth = 0;
     for (const tok of tokens) {
-      if (tok.kind === 'word' && tok.depth === 0 && READ_ONLY_FORBIDDEN_KEYWORDS.has(tok.value)) {
+      if (tok.kind !== 'word') {
+        continue;
+      }
+      if (tok.value === 'CASE') {
+        caseDepth += 1;
+        continue;
+      }
+      if (tok.value === 'END') {
+        if (caseDepth > 0) {
+          caseDepth -= 1;
+          continue;
+        }
+        if (tok.depth === 0) {
+          return {
+            ok: false,
+            message: 'Statement keyword "END" is not allowed in a read-only exercise.',
+          };
+        }
+        continue;
+      }
+      if (tok.depth === 0 && READ_ONLY_FORBIDDEN_KEYWORDS.has(tok.value)) {
+        if (tok.value === 'REPLACE' && tok.followedByParen) {
+          continue;
+        }
         return {
           ok: false,
           message: `Statement keyword "${tok.value}" is not allowed in a read-only exercise.`,
