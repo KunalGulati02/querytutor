@@ -118,3 +118,37 @@ def test_debug_trace_writes_full_jsonl_without_secrets(tmp_path: Path) -> None:
     assert "Unrelated unsupported claim" not in rec["steps"]["after_citation_pruning"]["answer"]
     assert rec["final_response"]["covered"] is True
     assert rec["final_response"]["answer"] == "Use ORDER BY col DESC [1]."
+    assert rec["rewrite_cache_hit"] is False
+    assert rec["history_char_count"] == 0
+    for field in (
+        "rewrite_ms",
+        "rewrite_input_tokens",
+        "rewrite_output_tokens",
+        "retrieval_ms",
+        "qa_ms",
+        "qa_input_tokens",
+        "qa_output_tokens",
+        "total_ms",
+    ):
+        assert isinstance(rec[field], (int, float))
+        assert rec[field] >= 0
+    assert isinstance(rec["provider_retry_observed"], bool)
+
+    # Repeat same request with history -> verify rewrite_cache_hit and history_char_count
+    with TestClient(app) as client:
+        resp2 = client.post("/ask", json={"question": "how do I sort?", "dialect": "sqlite"})
+        assert resp2.status_code == 200
+        resp3 = client.post(
+            "/ask",
+            json={
+                "question": "explain that",
+                "dialect": "sqlite",
+                "history": [{"role": "user", "content": "hi"}, {"role": "assistant", "content": "hello"}],
+            },
+        )
+        assert resp3.status_code == 200
+
+    lines_after = [json.loads(l) for l in trace_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    assert len(lines_after) == 3
+    assert lines_after[1]["rewrite_cache_hit"] is True
+    assert lines_after[2]["history_char_count"] == len("hi") + len("hello")

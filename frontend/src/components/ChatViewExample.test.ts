@@ -2,7 +2,8 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
 import initSqlJs, { type SqlJsStatic } from 'sql.js';
-import { AskExampleBlock, ChatView } from './ChatView';
+import { AskExampleBlock, ChatView, copySqlToClipboard } from './ChatView';
+import { shouldStartDragScroll } from './ui/ScrollableRegion';
 import { getDatasetSql } from '../practice/datasets';
 import { extractDatasetSchemaSync, previewDatasetSqlSync } from '../practice/grader';
 import {
@@ -302,5 +303,88 @@ describe('Ask example SQL runner and UI rendering', () => {
     );
     expect(htmlNotCovered).not.toContain('Dataset: school');
     expect(htmlNotCovered).not.toContain('>Result<');
+  });
+
+  it('AskExampleBlock Copy button copies exact SQL, renders Copied and clipboard error states, and allows text selection', async () => {
+    const sql = 'SELECT students.full_name, courses.title FROM students JOIN enrollments ON students.id = enrollments.student_id;';
+    const msg: ChatMessage = {
+      id: 'm_copy',
+      role: 'assistant',
+      content: 'Joins combine matching rows [1].',
+      covered: true,
+      citations: [
+        {
+          index: 1,
+          label: 'SELECT — 2. Simple Select Processing',
+          page_title: 'SELECT',
+          heading_path: '2. Simple Select Processing',
+          source_url: 'https://www.sqlite.org/lang_select.html',
+          excerpt: 'Joins combine rows.',
+        },
+      ],
+      example: { dataset_id: 'school', sql },
+      exampleResult: { columns: ['full_name', 'title'], rows: [['Maya Lin', 'Intro to Databases']], rowCount: 1 },
+      timestamp: '21:05',
+    };
+
+    const htmlIdle = renderToStaticMarkup(
+      createElement(AskExampleBlock, {
+        example: msg.example!,
+        result: msg.exampleResult!,
+        initialCopyStatus: 'idle',
+      }),
+    );
+    expect(htmlIdle).toContain('aria-label="Copy SQL query"');
+    expect(htmlIdle).toContain('>Copy<');
+    expect(htmlIdle).toContain('min-h-10');
+    expect(htmlIdle).toContain('focus-visible:ring-2');
+    expect(htmlIdle).toContain('select-text');
+    expect(htmlIdle).not.toContain('cursor-grab');
+
+    // Clipboard write copies the exact SQL string and returns 'copied'
+    let captured = '';
+    const okStatus = await copySqlToClipboard(sql, async (text) => {
+      captured = text;
+    });
+    expect(okStatus).toBe('copied');
+    expect(captured).toBe(sql);
+
+    const htmlCopied = renderToStaticMarkup(
+      createElement(AskExampleBlock, {
+        example: msg.example!,
+        result: msg.exampleResult!,
+        initialCopyStatus: 'copied',
+      }),
+    );
+    expect(htmlCopied).toContain('>Copied<');
+
+    // Clipboard rejection returns 'error' and AskExampleBlock displays a visible fallback error
+    const errStatus = await copySqlToClipboard(sql, async () => {
+      throw new Error('Clipboard permission denied');
+    });
+    expect(errStatus).toBe('error');
+    const missingClipboardStatus = await copySqlToClipboard(sql);
+    expect(missingClipboardStatus).toBe('error');
+
+    const htmlErr = renderToStaticMarkup(
+      createElement(AskExampleBlock, {
+        example: msg.example!,
+        result: msg.exampleResult!,
+        initialCopyStatus: 'error',
+      }),
+    );
+    expect(htmlErr).toContain('role="alert"');
+    expect(htmlErr).toContain('Unable to access clipboard. Select and copy the SQL manually.');
+
+    // ScrollableRegion does not hijack mouse selection inside code/pre blocks or when drag-scroll is disabled
+    const codeTarget = {
+      closest: (sel: string) => (sel.includes('code') || sel.includes('pre') ? {} : null),
+    };
+    const cellTarget = {
+      closest: () => null,
+    };
+    expect(shouldStartDragScroll(codeTarget, true)).toBe(false);
+    expect(shouldStartDragScroll(cellTarget, false)).toBe(false);
+    expect(shouldStartDragScroll(cellTarget, true)).toBe(true);
   });
 });

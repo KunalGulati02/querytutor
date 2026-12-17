@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AppShell, type AppMode } from "./components/AppShell";
 import { ChatView } from "./components/ChatView";
 import { LandingView } from "./components/LandingView";
@@ -8,6 +8,7 @@ import { ProgressView } from "./components/ProgressView";
 import { SourceDrawer } from "./components/SourceDrawer";
 import { Toast, type ToastItem } from "./components/ui";
 import { extractApiErrorMessage, formatRequestError } from "./apiErrors";
+import { AskRequestCoordinator, buildAskHistory } from "./askConversation";
 import exercisesJson from "./practice/exercises.json";
 import {
   appendAttemptLog,
@@ -105,6 +106,10 @@ export default function App() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(false);
+  const askCoordinatorRef = useRef<AskRequestCoordinator | null>(null);
+  if (!askCoordinatorRef.current) {
+    askCoordinatorRef.current = new AskRequestCoordinator();
+  }
   const [ingestedPageCount, setIngestedPageCount] = useState<number | null>(null);
 
   const [topics, setTopics] = useState<CurriculumTopic[]>([]);
@@ -244,6 +249,9 @@ export default function App() {
   const submitQuestion = async (question: string) => {
     if (!question.trim() || loading) return;
     const cleanQ = question.trim();
+    const coordinator = askCoordinatorRef.current!;
+    const history = buildAskHistory(messages, 4);
+    const reqToken = coordinator.beginRequest();
 
     const userMsg: ChatMessage = {
       id: `user-${Date.now()}`,
@@ -261,8 +269,13 @@ export default function App() {
       const resp = await fetch(`${API_BASE}/ask`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: cleanQ, dialect: "sqlite" }),
+        body: JSON.stringify({ question: cleanQ, dialect: "sqlite", history }),
+        signal: reqToken.signal,
       });
+
+      if (!coordinator.isCurrent(reqToken)) {
+        return;
+      }
 
       if (!resp.ok) {
         const errBody = await resp.json().catch(() => null);
@@ -270,12 +283,18 @@ export default function App() {
       }
 
       const data = (await resp.json()) as AskResponse;
+      if (!coordinator.isCurrent(reqToken)) {
+        return;
+      }
+
       const msgId = `assistant-${Date.now()}`;
-      const example = data.covered ? (data.example ?? null) : null;
+      const msgKind = data.kind ?? "answer";
+      const example = msgKind === "answer" && data.covered ? (data.example ?? null) : null;
       const assistantMsg: ChatMessage = {
         id: msgId,
         role: "assistant",
         content: data.answer,
+        kind: msgKind,
         covered: data.covered,
         citations: data.citations,
         example,
@@ -288,6 +307,9 @@ export default function App() {
           runDatasetExample(example.dataset_id, example.sql),
           getDatasetSchema(example.dataset_id).catch(() => null),
         ]).then(([runRes, schemaInfo]) => {
+          if (!coordinator.isSessionCurrent(reqToken)) {
+            return;
+          }
           const validResult =
             runRes.status === "ok" &&
             runRes.result &&
@@ -308,6 +330,12 @@ export default function App() {
         });
       }
     } catch (err) {
+      if (
+        !coordinator.isCurrent(reqToken) ||
+        (err instanceof DOMException && err.name === "AbortError")
+      ) {
+        return;
+      }
       const errMsg = formatRequestError(err, "Unable to reach the QueryTutor backend.");
       setMessages((prev) => [
         ...prev,
@@ -320,11 +348,16 @@ export default function App() {
         },
       ]);
     } finally {
-      setLoading(false);
+      if (coordinator.isCurrent(reqToken)) {
+        setLoading(false);
+        coordinator.finishRequest(reqToken);
+      }
     }
   };
 
   const handleNewSession = () => {
+    askCoordinatorRef.current?.resetSession();
+    setLoading(false);
     setActiveMode("ask");
     setMessages([]);
     setDraft("");

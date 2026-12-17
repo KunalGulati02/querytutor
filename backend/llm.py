@@ -1,8 +1,9 @@
 """Provider-agnostic LLM service interface."""
 
-import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+import logging
+import re
 from typing import Callable, Optional
 
 from backend.config import Settings
@@ -16,6 +17,29 @@ class LLMResponse:
     input_tokens: int = 0
     output_tokens: int = 0
     model: str = ""
+    provider_retries: int = 0
+    rate_limited: bool = False
+
+
+class _ProviderRetryObserver(logging.Handler):
+    """Lightweight log observer that counts HTTP retries/429s without recording URLs or secrets."""
+
+    def __init__(self) -> None:
+        super().__init__(level=logging.INFO)
+        self.http_requests = 0
+        self.rate_limited = False
+
+    def emit(self, record: logging.LogRecord) -> None:
+        msg = record.getMessage()
+        if "HTTP Request:" in msg or record.name.startswith("google_genai"):
+            if "HTTP/" in msg:
+                self.http_requests += 1
+            if "429" in msg:
+                self.rate_limited = True
+        elif "retrying" in msg.lower():
+            self.http_requests += 1
+            if "429" in msg:
+                self.rate_limited = True
 
 
 class LLMProviderError(RuntimeError):
@@ -28,11 +52,15 @@ class LLMProviderError(RuntimeError):
         status_code: int = 502,
         user_message: Optional[str] = None,
         retry_after_seconds: Optional[int] = None,
+        provider_retries: int = 0,
+        rate_limited: bool = False,
     ) -> None:
         super().__init__(message)
         self.status_code = status_code
         self.user_message = user_message or message
         self.retry_after_seconds = retry_after_seconds
+        self.provider_retries = provider_retries
+        self.rate_limited = rate_limited
 
 
 def _format_retry_duration(seconds: int) -> str:
@@ -200,6 +228,14 @@ class GeminiLLMService(LLMService):
     ) -> LLMResponse:
         from google.genai import types
 
+        observer = _ProviderRetryObserver()
+        httpx_logger = logging.getLogger("httpx")
+        genai_logger = logging.getLogger("google_genai")
+        httpx_prev_level = httpx_logger.level
+        httpx_logger.addHandler(observer)
+        genai_logger.addHandler(observer)
+        if httpx_logger.level == logging.NOTSET or httpx_logger.level > logging.INFO:
+            httpx_logger.setLevel(logging.INFO)
         try:
             cfg_kwargs = {
                 "system_instruction": system_prompt,
@@ -220,9 +256,18 @@ class GeminiLLMService(LLMService):
                 input_tokens=getattr(usage, "prompt_token_count", 0) or 0,
                 output_tokens=getattr(usage, "candidates_token_count", 0) or 0,
                 model=self._model,
+                provider_retries=max(0, observer.http_requests - 1),
+                rate_limited=observer.rate_limited,
             )
         except Exception as exc:  # noqa: BLE001
-            raise _build_provider_error("Gemini", self._model, exc) from exc
+            err = _build_provider_error("Gemini", self._model, exc)
+            err.provider_retries = max(err.provider_retries, max(0, observer.http_requests - 1))
+            err.rate_limited = err.rate_limited or observer.rate_limited or err.status_code == 429
+            raise err from exc
+        finally:
+            httpx_logger.removeHandler(observer)
+            genai_logger.removeHandler(observer)
+            httpx_logger.setLevel(httpx_prev_level)
 
 
 class AnthropicLLMService(LLMService):

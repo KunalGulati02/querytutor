@@ -26,8 +26,9 @@ from backend.config import Settings, get_settings
 from backend.ingestion.chunker import load_and_chunk_all
 from backend.ingestion.indexer import build_indexes
 from backend.llm import GeminiLLMService, LLMProviderError, LLMService, create_llm_service
-from backend.rag.qa import QA_SYSTEM_PROMPT, QAGenerationError, answer_question
-from backend.retrieval.query_rewriter import QUERY_REWRITE_SYSTEM_PROMPT, rewrite_query_for_docs
+from backend.rag.pipeline import run_ask_pipeline
+from backend.rag.qa import Citation, QA_SYSTEM_PROMPT, QAGenerationError, QAResult
+from backend.retrieval.query_rewriter import QUERY_REWRITE_SYSTEM_PROMPT, QueryRewriteResult, rewrite_query_for_docs
 from backend.retrieval.retriever import HybridRetriever, RetrievedChunk
 
 SPLITS_ORDER = ("dev", "fresh", "heldout", "heldout2", "concept_v1")
@@ -1138,52 +1139,98 @@ def run_llm_stage(
     for idx, it in enumerate(benchmark, start=1):
         qid = it["id"]
         q_vars = query_variants_by_id.get(qid) if (use_query_rewrite and query_variants_by_id) else None
-        chunks = retriever.retrieve(
-            query=it["question"],
-            dialect="sqlite",
-            top_k=settings.retrieval_top_k,
-            mode="hybrid",
-            use_query_rewrite=use_query_rewrite,
-            use_diversity=use_diversity,
-            query_variants=q_vars,
-        )
-        context_text = "\n\n---\n\n".join(
-            f"[{i}] {c.page_title} — {c.heading_path}\n{c.text}"
-            for i, c in enumerate(chunks, start=1)
+        precomputed_rw = (
+            QueryRewriteResult(
+                queries=list(q_vars),
+                latency_seconds=0.0,
+                llm_calls=0,
+                intent="sql_question",
+                standalone_question=it["question"],
+            )
+            if (use_query_rewrite and q_vars)
+            else None
         )
 
         qa_rec = cache.get("qa_answer", qa_fp, qid)
+        cached_qa: Optional[QAResult] = None
+        if qa_rec is not None and qa_rec.get("api_error"):
+            cached_qa = QAResult(covered=False, answer="", citations=[])
+        elif qa_rec is not None:
+            cached_qa = QAResult(
+                covered=bool(qa_rec.get("covered")),
+                answer=str(qa_rec.get("answer") or ""),
+                citations=[
+                    Citation(
+                        index=int(c["index"]),
+                        label=str(c["label"]),
+                        page_title=str(c["page_title"]),
+                        heading_path=str(c["heading_path"]),
+                        source_url="",
+                        excerpt="",
+                    )
+                    for c in qa_rec.get("citations", [])
+                ],
+            )
+
         if qa_rec is None:
             print(f"[{idx}/{len(benchmark)}] QA calling {qid}...")
-            t0 = time.perf_counter()
-            try:
-                res = pacer.call_with_backoff(
-                    lambda q=it["question"], ch=chunks: answer_question(q, ch, qa_llm)
-                )
+        t0 = time.perf_counter()
+        try:
+            pipe_res = run_ask_pipeline(
+                question=it["question"],
+                dialect="sqlite",
+                retriever=retriever,
+                llm=qa_llm,
+                settings=settings,
+                use_query_rewrite=use_query_rewrite,
+                use_diversity=use_diversity,
+                precomputed_rewrite=precomputed_rw,
+                cached_qa_result=cached_qa,
+                qa_call_wrapper=None if cached_qa is not None else pacer.call_with_backoff,
+            )
+            chunks = pipe_res.chunks
+            context_text = "\n\n---\n\n".join(
+                f"[{i}] {c.page_title} — {c.heading_path}\n{c.text}"
+                for i, c in enumerate(chunks, start=1)
+            )
+            if qa_rec is None:
                 qa_rec = {
-                    "covered": res.covered,
-                    "answer": res.answer,
+                    "covered": pipe_res.covered,
+                    "answer": pipe_res.answer,
                     "citations": [
                         {"index": c.index, "label": c.label, "page_title": c.page_title, "heading_path": c.heading_path}
-                        for c in res.citations
+                        for c in pipe_res.citations
                     ],
                     "latency_ms": round((time.perf_counter() - t0) * 1000, 1),
                     "api_error": None,
                 }
                 cache.put("qa_answer", qa_fp, qid, qa_rec)
-            except QuotaExhaustedError as exc:
-                print(f"[STOP] {exc}")
-                interrupted = True
-                break
-            except (LLMProviderError, QAGenerationError) as exc:
-                qa_rec = {
-                    "covered": None,
-                    "answer": "",
-                    "citations": [],
-                    "latency_ms": round((time.perf_counter() - t0) * 1000, 1),
-                    "api_error": str(exc),
-                }
-                cache.put("qa_answer", qa_fp, qid, qa_rec)
+        except QuotaExhaustedError as exc:
+            print(f"[STOP] {exc}")
+            interrupted = True
+            break
+        except (LLMProviderError, QAGenerationError) as exc:
+            chunks = retriever.retrieve(
+                query=it["question"],
+                dialect="sqlite",
+                top_k=settings.retrieval_top_k,
+                mode="hybrid",
+                use_query_rewrite=use_query_rewrite,
+                use_diversity=use_diversity,
+                query_variants=q_vars,
+            )
+            context_text = "\n\n---\n\n".join(
+                f"[{i}] {c.page_title} — {c.heading_path}\n{c.text}"
+                for i, c in enumerate(chunks, start=1)
+            )
+            qa_rec = {
+                "covered": None,
+                "answer": "",
+                "citations": [],
+                "latency_ms": round((time.perf_counter() - t0) * 1000, 1),
+                "api_error": str(exc),
+            }
+            cache.put("qa_answer", qa_fp, qid, qa_rec)
 
         j_rec: Dict[str, Any]
         if qa_rec.get("api_error"):

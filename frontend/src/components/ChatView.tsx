@@ -2,8 +2,10 @@ import { useEffect, useId, useRef, useState } from "react";
 import {
   AlertCircle,
   BookOpen,
+  Check,
   ChevronDown,
   ChevronRight,
+  Copy,
   Database,
   RotateCcw,
 } from "lucide-react";
@@ -36,20 +38,71 @@ const QUICK_PROMPTS = [
   },
 ];
 
+export type CopyStatus = "idle" | "copied" | "error";
+
+export async function copySqlToClipboard(
+  sql: string,
+  writeText?: (text: string) => Promise<void>,
+): Promise<CopyStatus> {
+  const writer =
+    writeText ??
+    (typeof navigator !== "undefined" && navigator.clipboard?.writeText
+      ? (text: string) => navigator.clipboard.writeText(text)
+      : null);
+  if (!writer) {
+    return "error";
+  }
+  try {
+    await writer(sql);
+    return "copied";
+  } catch {
+    return "error";
+  }
+}
+
 export function AskExampleBlock({
   example,
   result,
   schema,
   defaultTablesExpanded = false,
+  initialCopyStatus = "idle",
+  onCopyWrite,
 }: {
   example: AskExample;
   result: ResultPreview;
   schema?: DatasetSchemaInfo | null;
   defaultTablesExpanded?: boolean;
+  initialCopyStatus?: CopyStatus;
+  onCopyWrite?: (text: string) => Promise<void>;
 }) {
   const [tablesExpanded, setTablesExpanded] = useState(defaultTablesExpanded);
+  const [copyStatus, setCopyStatus] = useState<CopyStatus>(initialCopyStatus);
+  const copyTimerRef = useRef<number | null>(null);
   const panelId = useId();
   const usedTables = schema ? extractReadTablesForSql(example.sql, schema) : [];
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopy = async () => {
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+    const status = await copySqlToClipboard(example.sql, onCopyWrite);
+    setCopyStatus(status);
+    if (status === "copied") {
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopyStatus("idle");
+        copyTimerRef.current = null;
+      }, 1500);
+    }
+  };
 
   return (
     <div className="border-t border-border pt-3 flex flex-col gap-3 min-w-0">
@@ -60,8 +113,43 @@ export function AskExampleBlock({
         </span>
       </div>
       <div className="rounded-md border border-border bg-surface-low min-w-0">
-        <ScrollableRegion ariaLabel="SQL example query" fadeSurface="low">
-          <pre className="p-3 font-mono text-code-md text-ink whitespace-pre">
+        <div className="flex items-center justify-between gap-2 border-b border-border bg-surface px-3 py-2 rounded-t-md">
+          <span className="font-mono text-label-sm uppercase text-ink-muted">
+            sql
+          </span>
+          <button
+            type="button"
+            onClick={handleCopy}
+            aria-label="Copy SQL query"
+            className="inline-flex min-h-10 sm:min-h-0 items-center gap-1 rounded-sm px-2 py-1 font-mono text-label-sm text-ink-muted transition-colors hover:bg-surface-high hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            {copyStatus === "copied" ? (
+              <>
+                <Check className="h-3 w-3 text-success" aria-hidden="true" />
+                <span>Copied</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-3 w-3" aria-hidden="true" />
+                <span>Copy</span>
+              </>
+            )}
+          </button>
+        </div>
+        {copyStatus === "error" && (
+          <div
+            role="alert"
+            className="border-b border-error bg-error-tint px-3 py-2 text-body-sm text-error-tint-text"
+          >
+            Unable to access clipboard. Select and copy the SQL manually.
+          </div>
+        )}
+        <ScrollableRegion
+          ariaLabel="SQL example query"
+          fadeSurface="low"
+          enableDragScroll={false}
+        >
+          <pre className="m-0 w-max min-w-full p-3 font-mono text-code-md text-ink whitespace-pre select-text">
             <code>{example.sql}</code>
           </pre>
         </ScrollableRegion>
@@ -340,6 +428,7 @@ export function ChatView({
             }
 
             const citations = msg.citations ?? [];
+            const msgKind = msg.kind ?? "answer";
 
             return (
               <Card key={msg.id} className="flex flex-col gap-4 min-w-0">
@@ -348,9 +437,11 @@ export function ChatView({
                     <BookOpen className="h-4 w-4 text-accent" aria-hidden="true" />
                     <span className="text-headline-sm text-ink">QueryTutor</span>
                   </div>
-                  <Chip tone={msg.covered === false ? "neutral" : "success"}>
-                    {msg.covered === false ? "Not covered" : "Cited SQLite Docs"}
-                  </Chip>
+                  {msgKind === "answer" && (
+                    <Chip tone={msg.covered === false ? "neutral" : "success"}>
+                      {msg.covered === false ? "Not covered" : "Cited SQLite Docs"}
+                    </Chip>
+                  )}
                 </div>
 
                 <MarkdownWithCitations

@@ -78,6 +78,8 @@ class QAResult:
     model: str = ""
     input_tokens: int = 0
     output_tokens: int = 0
+    provider_retries: int = 0
+    rate_limited: bool = False
     trace: Optional[Dict[str, Any]] = None
 
 
@@ -493,6 +495,8 @@ def answer_question(
     )
     total_in = resp.input_tokens
     total_out = resp.output_tokens
+    total_retries = resp.provider_retries
+    any_rate_limited = resp.rate_limited
     initial_raw_output = resp.text
     repair_triggered = False
 
@@ -514,6 +518,8 @@ def answer_question(
         )
         total_in += retry_resp.input_tokens
         total_out += retry_resp.output_tokens
+        total_retries += retry_resp.provider_retries
+        any_rate_limited = any_rate_limited or retry_resp.rate_limited
         resp = retry_resp
         try:
             parsed = _parse_qa_json(retry_resp.text)
@@ -555,6 +561,8 @@ def answer_question(
             model=resp.model,
             input_tokens=total_in,
             output_tokens=total_out,
+            provider_retries=total_retries,
+            rate_limited=any_rate_limited,
             trace=trace_data,
         )
 
@@ -600,6 +608,8 @@ def answer_question(
             model=resp.model,
             input_tokens=total_in,
             output_tokens=total_out,
+            provider_retries=total_retries,
+            rate_limited=any_rate_limited,
             trace=trace_data,
         )
 

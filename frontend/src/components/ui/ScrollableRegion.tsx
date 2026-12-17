@@ -13,11 +13,23 @@ interface ScrollableRegionProps {
   ariaLabel: string;
   fadeSurface?: "card" | "low";
   maxHeightClassName?: string;
+  enableDragScroll?: boolean;
   className?: string;
   children: ReactNode;
 }
 
 const KEY_SCROLL_STEP_PX = 48;
+
+export function shouldStartDragScroll(
+  target: { closest?: (selector: string) => unknown } | null,
+  enableDragScroll: boolean = true,
+): boolean {
+  if (!enableDragScroll) return false;
+  if (target?.closest?.("button, a, input, textarea, select, pre, code")) {
+    return false;
+  }
+  return true;
+}
 
 export interface ScrollableElementLike {
   scrollLeft: number;
@@ -79,6 +91,7 @@ export function ScrollableRegion({
   ariaLabel,
   fadeSurface = "card",
   maxHeightClassName = "max-h-64",
+  enableDragScroll = true,
   className = "",
   children,
 }: ScrollableRegionProps) {
@@ -167,7 +180,7 @@ export function ScrollableRegion({
     if (!el || el.scrollWidth <= el.clientWidth) return;
 
     const target = event.target as HTMLElement | null;
-    if (target?.closest("button, a, input, textarea, select")) return;
+    if (!shouldStartDragScroll(target, enableDragScroll)) return;
 
     // Leave native scrollbar thumb/track clicks to the browser.
     const rect = el.getBoundingClientRect();
@@ -197,7 +210,11 @@ export function ScrollableRegion({
         onKeyDown={handleKeyDown}
         onMouseDown={handleMouseDown}
         className={`qt-scroll-region touch-pan-x touch-pan-y w-full max-w-full overflow-x-auto overflow-y-auto ${maxHeightClassName} ${
-          overflowsX ? (isDragging ? "cursor-grabbing select-none" : "cursor-grab") : ""
+          enableDragScroll && overflowsX
+            ? isDragging
+              ? "cursor-grabbing select-none"
+              : "cursor-grab"
+            : ""
         } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset`}
       >
         {children}

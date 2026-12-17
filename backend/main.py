@@ -5,7 +5,8 @@ from datetime import datetime
 import json
 from pathlib import Path
 import threading
-from typing import Any, Dict, List, Optional
+import time
+from typing import Any, Dict, List, Literal, Optional
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -23,14 +24,20 @@ from backend.curriculum.lesson_service import (
 )
 from backend.curriculum.loader import get_topic_by_id, load_curriculum, load_section_excerpt
 from backend.llm import LLMProviderError, LLMService, create_llm_service
-from backend.rag.qa import QAGenerationError, answer_question
-from backend.retrieval.query_rewriter import rewrite_query_for_docs
+from backend.rag.pipeline import ResponseKind, run_ask_pipeline
+from backend.rag.qa import QAGenerationError
 from backend.retrieval.retriever import HybridRetriever
+
+
+class ConversationTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(..., min_length=1, max_length=4000)
 
 
 class AskRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=2000)
     dialect: str = Field(default="sqlite")
+    history: List[ConversationTurn] = Field(default_factory=list)
 
 
 class CitationOut(BaseModel):
@@ -48,6 +55,7 @@ class ExampleOut(BaseModel):
 
 
 class AskResponse(BaseModel):
+    kind: ResponseKind = "answer"
     covered: bool
     answer: str
     citations: List[CitationOut]
@@ -279,46 +287,49 @@ def create_app(
                 status_code=503, detail="LLM service is not initialized."
             )
 
-        rewrite_variants: List[str] = []
-        chunks = []
-        result = None
+        trace_ctx: Dict[str, Any] = {}
+        t_req_start = time.perf_counter()
         try:
-            rewrite_variants = (
-                rewrite_query_for_docs(
-                    payload.question,
-                    llm=llm,
-                    cache_path=settings.get_query_rewrite_cache_path(),
-                    model_name=settings.llm_model,
-                ).queries
-                if settings.query_rewrite_enabled
-                else []
-            )
-            retrieve_kwargs = (
-                {"query_variants": rewrite_variants}
-                if len(rewrite_variants) > 1
-                else {}
-            )
-            chunks = retriever.retrieve(
-                query=payload.question,
-                dialect=payload.dialect,
-                top_k=settings.retrieval_top_k,
-                mode="hybrid",
-                **retrieve_kwargs,
-            )
-            result = answer_question(
+            pipeline_res = run_ask_pipeline(
                 question=payload.question,
-                chunks=chunks,
+                dialect=payload.dialect,
+                history=[t.model_dump() for t in payload.history[-8:]],
+                retriever=retriever,
                 llm=llm,
+                settings=settings,
                 capture_trace=settings.debug_trace,
+                trace_context_out=trace_ctx,
             )
         except QAGenerationError as exc:
+            chunks = trace_ctx.get("chunks", [])
             if settings.debug_trace:
+                total_ms = round((time.perf_counter() - t_req_start) * 1000, 1)
                 _write_ask_trace(
                     settings,
                     {
                         "timestamp": datetime.now().isoformat(timespec="seconds"),
                         "question": payload.question,
-                        "rewrite_queries": rewrite_variants,
+                        "history": trace_ctx.get("history", []),
+                        "history_char_count": trace_ctx.get("history_char_count", 0),
+                        "intent": trace_ctx.get("intent"),
+                        "standalone_question": trace_ctx.get("standalone_question"),
+                        "rewrite_queries": trace_ctx.get("rewrite_queries", []),
+                        "rewrite_raw_output": trace_ctx.get("rewrite_raw_output"),
+                        "rewrite_ms": trace_ctx.get("rewrite_ms", 0.0),
+                        "rewrite_cache_hit": trace_ctx.get("rewrite_cache_hit", False),
+                        "rewrite_input_tokens": trace_ctx.get("rewrite_input_tokens", 0),
+                        "rewrite_output_tokens": trace_ctx.get("rewrite_output_tokens", 0),
+                        "retrieval_ms": trace_ctx.get("retrieval_ms", 0.0),
+                        "qa_ms": trace_ctx.get("qa_ms", 0.0),
+                        "qa_input_tokens": trace_ctx.get("qa_input_tokens", 0),
+                        "qa_output_tokens": trace_ctx.get("qa_output_tokens", 0),
+                        "total_ms": total_ms,
+                        "provider_retry_observed": bool(
+                            trace_ctx.get("provider_retry_count", 0)
+                            or trace_ctx.get("provider_rate_limited")
+                        ),
+                        "provider_retry_count": trace_ctx.get("provider_retry_count", 0),
+                        "provider_rate_limited": bool(trace_ctx.get("provider_rate_limited")),
                         "retrieved_chunks": [
                             {
                                 "rank": idx,
@@ -342,13 +353,45 @@ def create_app(
                 detail=str(exc),
             ) from exc
         except LLMProviderError as exc:
+            chunks = trace_ctx.get("chunks", [])
             if settings.debug_trace:
+                total_ms = round((time.perf_counter() - t_req_start) * 1000, 1)
                 _write_ask_trace(
                     settings,
                     {
                         "timestamp": datetime.now().isoformat(timespec="seconds"),
                         "question": payload.question,
-                        "rewrite_queries": rewrite_variants,
+                        "history": trace_ctx.get("history", []),
+                        "history_char_count": trace_ctx.get("history_char_count", 0),
+                        "intent": trace_ctx.get("intent"),
+                        "standalone_question": trace_ctx.get("standalone_question"),
+                        "rewrite_queries": trace_ctx.get("rewrite_queries", []),
+                        "rewrite_raw_output": trace_ctx.get("rewrite_raw_output"),
+                        "rewrite_ms": trace_ctx.get("rewrite_ms", 0.0),
+                        "rewrite_cache_hit": trace_ctx.get("rewrite_cache_hit", False),
+                        "rewrite_input_tokens": trace_ctx.get("rewrite_input_tokens", 0),
+                        "rewrite_output_tokens": trace_ctx.get("rewrite_output_tokens", 0),
+                        "retrieval_ms": trace_ctx.get("retrieval_ms", 0.0),
+                        "qa_ms": trace_ctx.get("qa_ms", 0.0),
+                        "qa_input_tokens": trace_ctx.get("qa_input_tokens", 0),
+                        "qa_output_tokens": trace_ctx.get("qa_output_tokens", 0),
+                        "total_ms": total_ms,
+                        "provider_retry_observed": bool(
+                            exc.status_code == 429
+                            or exc.provider_retries > 0
+                            or exc.rate_limited
+                            or trace_ctx.get("provider_retry_count", 0)
+                            or trace_ctx.get("provider_rate_limited")
+                        ),
+                        "provider_retry_count": max(
+                            trace_ctx.get("provider_retry_count", 0),
+                            exc.provider_retries,
+                        ),
+                        "provider_rate_limited": bool(
+                            exc.status_code == 429
+                            or exc.rate_limited
+                            or trace_ctx.get("provider_rate_limited")
+                        ),
                         "retrieved_chunks": [
                             {
                                 "rank": idx,
@@ -372,8 +415,9 @@ def create_app(
             raise HTTPException(status_code=503, detail=str(exc)) from exc
 
         response_payload = AskResponse(
-            covered=result.covered,
-            answer=result.answer,
+            kind=pipeline_res.kind,
+            covered=pipeline_res.covered,
+            answer=pipeline_res.answer,
             citations=[
                 CitationOut(
                     index=c.index,
@@ -383,27 +427,50 @@ def create_app(
                     source_url=c.source_url,
                     excerpt=c.excerpt,
                 )
-                for c in result.citations
+                for c in pipeline_res.citations
             ],
             dialect=payload.dialect,
             example=(
                 ExampleOut(
-                    dataset_id=result.example.dataset_id,
-                    sql=result.example.sql,
+                    dataset_id=pipeline_res.example.dataset_id,
+                    sql=pipeline_res.example.sql,
                 )
-                if result.example is not None
+                if pipeline_res.example is not None
                 else None
             ),
         )
 
         if settings.debug_trace:
-            qa_trace = result.trace or {}
+            qa_trace = pipeline_res.qa_trace or {}
+            repair_triggered = bool(qa_trace.get("repair_triggered", False))
+            total_ms = round((time.perf_counter() - t_req_start) * 1000, 1)
             _write_ask_trace(
                 settings,
                 {
                     "timestamp": datetime.now().isoformat(timespec="seconds"),
                     "question": payload.question,
-                    "rewrite_queries": rewrite_variants,
+                    "history": pipeline_res.history,
+                    "history_char_count": pipeline_res.history_char_count,
+                    "intent": pipeline_res.intent,
+                    "standalone_question": pipeline_res.standalone_question,
+                    "rewrite_queries": pipeline_res.rewrite_queries,
+                    "rewrite_raw_output": pipeline_res.rewrite_raw_output,
+                    "rewrite_ms": pipeline_res.rewrite_ms,
+                    "rewrite_cache_hit": pipeline_res.rewrite_cache_hit,
+                    "rewrite_input_tokens": pipeline_res.rewrite_input_tokens,
+                    "rewrite_output_tokens": pipeline_res.rewrite_output_tokens,
+                    "retrieval_ms": pipeline_res.retrieval_ms,
+                    "qa_ms": pipeline_res.qa_latency_ms,
+                    "qa_input_tokens": pipeline_res.qa_input_tokens,
+                    "qa_output_tokens": pipeline_res.qa_output_tokens,
+                    "total_ms": total_ms,
+                    "provider_retry_observed": bool(
+                        pipeline_res.provider_retry_count > 0
+                        or pipeline_res.provider_rate_limited
+                        or repair_triggered
+                    ),
+                    "provider_retry_count": pipeline_res.provider_retry_count,
+                    "provider_rate_limited": pipeline_res.provider_rate_limited,
                     "retrieved_chunks": [
                         {
                             "rank": idx,
@@ -414,14 +481,15 @@ def create_app(
                             "bm25_score": round(c.bm25_score, 6),
                             "final_score": round(c.final_score, 6),
                         }
-                        for idx, c in enumerate(chunks, start=1)
+                        for idx, c in enumerate(pipeline_res.chunks, start=1)
                     ],
                     "early_exit": qa_trace.get("early_exit"),
-                    "repair_triggered": qa_trace.get("repair_triggered", False),
+                    "repair_triggered": repair_triggered,
                     "raw_model_output": qa_trace.get("raw_model_output"),
                     "parsed": qa_trace.get("parsed"),
                     "steps": qa_trace.get("steps", {}),
                     "final_response": {
+                        "kind": response_payload.kind,
                         "covered": response_payload.covered,
                         "answer": response_payload.answer,
                         "citations": [

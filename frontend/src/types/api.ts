@@ -9,12 +9,20 @@ export interface Citation {
   excerpt: string;
 }
 
+export type AskResponseKind = "answer" | "small_talk" | "unclear";
+
+export interface ConversationTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
 export interface AskExample {
   dataset_id: DatasetId;
   sql: string;
 }
 
 export interface AskResponse {
+  kind?: AskResponseKind;
   covered: boolean;
   answer: string;
   citations: Citation[];
@@ -34,6 +42,7 @@ export interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
+  kind?: AskResponseKind;
   covered?: boolean;
   citations?: Citation[];
   example?: AskExample | null;
