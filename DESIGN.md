@@ -39,9 +39,9 @@ All colors are defined as CSS variables on `:root` (Light) and `.dark` (Dark). C
 | `--color-accent-text` | `#ffffff` | Text on primary accent |
 | `--color-accent-tint` | `#ffdbcf` | Soft terracotta chip / citation pill bg |
 | `--color-accent-tint-text` | `#390c00` | Text inside soft terracotta tint |
-| `--color-success` | `#2a6a48` | Sage green valid/active indicator |
-| `--color-success-tint` | `#aceec4` | Soft sage pill background |
-| `--color-success-tint-text` | `#0a5132` | Text inside sage pill |
+| `--color-success` | `#9f3c16` | Terracotta orange valid/active indicator |
+| `--color-success-tint` | `#ffdbcf` | Soft orange pill background |
+| `--color-success-tint-text` | `#390c00` | Text inside soft orange pill |
 | `--color-error` | `#ba1a1a` | Error / syntax diagnostic ink |
 | `--color-error-tint` | `#ffdad6` | Error banner background |
 | `--color-error-tint-text` | `#93000a` | Text inside error banner |
@@ -66,9 +66,9 @@ All colors are defined as CSS variables on `:root` (Light) and `.dark` (Dark). C
 | `--color-accent-text` | `#1a0800` | High-contrast ink on terracotta accent |
 | `--color-accent-tint` | `#753313` | Soft terracotta chip / active indicator bg |
 | `--color-accent-tint-text` | `#ffdbcd` | Text inside soft terracotta tint |
-| `--color-success` | `#93d5ac` | Muted sage valid/active indicator |
-| `--color-success-tint` | `#1b3828` | Dark sage pill background |
-| `--color-success-tint-text` | `#aff1c6` | Text inside dark sage pill |
+| `--color-success` | `#e56e3e` | Warm orange valid/active indicator |
+| `--color-success-tint` | `#753313` | Dark orange pill background |
+| `--color-success-tint-text` | `#ffdbcd` | Text inside dark orange pill |
 | `--color-error` | `#ffb4ab` | Soft coral diagnostic ink |
 | `--color-error-tint` | `#93000a` | Dark error banner background |
 | `--color-error-tint-text` | `#ffdad6` | Text inside dark error banner |

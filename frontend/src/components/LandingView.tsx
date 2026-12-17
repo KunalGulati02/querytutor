@@ -89,7 +89,7 @@ export function LandingView({
           />
 
           <p className="text-body-md sm:text-body-lg text-ink-muted mb-8 max-w-md">
-            Your documentation-grounded AI tutor for relational thinking
+            Your AI tutor for relational thinking
           </p>
 
           <section

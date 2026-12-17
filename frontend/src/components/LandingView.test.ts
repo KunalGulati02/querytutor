@@ -18,7 +18,7 @@ describe("LandingView", () => {
     );
 
     expect(html).toContain("Master SQL with clarity");
-    expect(html).toContain("Your documentation-grounded AI tutor for relational thinking");
+    expect(html).toContain("Your AI tutor for relational thinking");
     expect(html).toContain("Continue with Google");
     expect(html).toContain("Enter your email");
     expect(html).toContain("Continue with email");
