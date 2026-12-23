@@ -198,4 +198,65 @@ describe("LandingView", () => {
     expect(shouldDismissProfileMenuOnKeyDown("Escape")).toBe(true);
     expect(shouldDismissProfileMenuOnKeyDown("Enter")).toBe(false);
   });
+
+  it("renders collapsed desktop icon rail for guest and signed-in modes with accessible labels and popover", () => {
+    const guestRailHtml = renderToStaticMarkup(
+      createElement(AppShell, {
+        theme: "dark",
+        onToggleTheme: () => {},
+        activeMode: "practice",
+        onChangeMode: () => {},
+        onNewSession: () => {},
+        topics: [],
+        selectedTopicId: null,
+        completedTopicIds: [],
+        onSelectSidebarTopic: () => {},
+        authEnabled: true,
+        onSignInWithGoogle: () => {},
+        defaultSidebarOpen: false,
+        children: createElement("div", null, "Body"),
+      })
+    );
+    expect(guestRailHtml).toContain("w-16");
+    expect(guestRailHtml).toContain('aria-label="Expand sidebar"');
+    expect(guestRailHtml).toContain('aria-label="New Session"');
+    expect(guestRailHtml).toContain('aria-label="Ask Docs"');
+    expect(guestRailHtml).toContain('aria-label="Learn"');
+    expect(guestRailHtml).toContain('aria-label="Practice Arena"');
+    expect(guestRailHtml).toContain('aria-label="Progress"');
+    expect(guestRailHtml).toContain('aria-label="Switch to light mode"');
+    expect(guestRailHtml).toContain('aria-label="Sign in with Google"');
+    expect(guestRailHtml).not.toContain("Sign out");
+
+    const signedInRailHtml = renderToStaticMarkup(
+      createElement(AppShell, {
+        theme: "light",
+        onToggleTheme: () => {},
+        activeMode: "ask",
+        onChangeMode: () => {},
+        onNewSession: () => {},
+        topics: [],
+        selectedTopicId: null,
+        completedTopicIds: [],
+        onSelectSidebarTopic: () => {},
+        authEnabled: true,
+        authUser: {
+          id: "u1",
+          email: "ada@example.com",
+          name: "Ada Lovelace",
+          avatar_url: "https://lh3.googleusercontent.com/a/avatar",
+        },
+        defaultSidebarOpen: false,
+        defaultProfileMenuOpen: true,
+        onSignOut: () => {},
+        children: createElement("div", null, "Body"),
+      })
+    );
+    expect(signedInRailHtml).toContain('aria-label="Ada Lovelace"');
+    expect(signedInRailHtml).toContain('aria-label="Switch to dark mode"');
+    expect(signedInRailHtml).toContain('role="menu"');
+    expect(signedInRailHtml).toContain("left-full");
+    expect(signedInRailHtml).toContain("ada@example.com");
+    expect(signedInRailHtml).toContain("Sign out");
+  });
 });

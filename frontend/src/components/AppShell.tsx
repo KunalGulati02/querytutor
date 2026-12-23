@@ -4,10 +4,13 @@ import {
   Check,
   Code2,
   Compass,
+  LogIn,
   LogOut,
   Menu,
   MessageSquare,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   Sun,
   X,
@@ -58,6 +61,7 @@ interface AppShellProps {
   onSignInWithGoogle?: () => void;
   onSignOut?: () => void;
   defaultProfileMenuOpen?: boolean;
+  defaultSidebarOpen?: boolean;
   children: ReactNode;
 }
 
@@ -100,9 +104,10 @@ export function AppShell({
   onSignInWithGoogle,
   onSignOut,
   defaultProfileMenuOpen = false,
+  defaultSidebarOpen = true,
   children,
 }: AppShellProps) {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(defaultSidebarOpen);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(defaultProfileMenuOpen);
@@ -117,6 +122,11 @@ export function AppShell({
     restoreFocusOnCloseRef.current = true;
     setMobileDrawerOpen(false);
     setProfileMenuOpen(false);
+  }, []);
+
+  const toggleDesktopSidebar = useCallback(() => {
+    setProfileMenuOpen(false);
+    setSidebarOpen((v) => !v);
   }, []);
 
   useEffect(() => {
@@ -205,7 +215,17 @@ export function AppShell({
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
-          ) : null}
+          ) : (
+            <button
+              type="button"
+              onClick={toggleDesktopSidebar}
+              aria-label="Collapse sidebar"
+              title="Collapse sidebar"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-ink-muted hover:bg-surface-high hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
         </div>
 
         <Button
@@ -460,13 +480,195 @@ export function AppShell({
     </div>
   );
 
+  const renderCollapsedRail = () => (
+    <div className="flex h-full w-16 flex-col items-center border-r border-border bg-surface-low px-2 py-3">
+      <div className="flex w-full flex-col items-center gap-2">
+        <button
+          type="button"
+          onClick={toggleDesktopSidebar}
+          aria-label="Expand sidebar"
+          title="Expand sidebar"
+          className="flex h-10 w-10 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-high hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          onClick={onNewSession}
+          aria-label="New Session"
+          title="New Session"
+          className="flex h-10 w-10 items-center justify-center rounded-md bg-accent text-accent-text transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+        </button>
+
+        <div className="my-1 w-8 border-t border-border" />
+
+        <button
+          type="button"
+          onClick={() => onChangeMode("ask")}
+          aria-label="Ask Docs"
+          title="Ask Docs"
+          className={`flex h-10 w-10 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+            activeMode === "ask"
+              ? "bg-surface text-accent"
+              : "text-ink-muted hover:bg-surface-high hover:text-ink"
+          }`}
+        >
+          <MessageSquare className="h-4 w-4" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onChangeMode("learn")}
+          aria-label="Learn"
+          title="Learn"
+          className={`flex h-10 w-10 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+            activeMode === "learn"
+              ? "bg-surface text-accent"
+              : "text-ink-muted hover:bg-surface-high hover:text-ink"
+          }`}
+        >
+          <BookOpen className="h-4 w-4" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onChangeMode("practice")}
+          aria-label="Practice Arena"
+          title="Practice Arena"
+          className={`flex h-10 w-10 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+            activeMode === "practice"
+              ? "bg-surface text-accent"
+              : "text-ink-muted hover:bg-surface-high hover:text-ink"
+          }`}
+        >
+          <Code2 className="h-4 w-4" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onChangeMode("progress")}
+          aria-label="Progress"
+          title="Progress"
+          className={`flex h-10 w-10 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+            activeMode === "progress"
+              ? "bg-surface text-accent"
+              : "text-ink-muted hover:bg-surface-high hover:text-ink"
+          }`}
+        >
+          <Compass className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className="mt-auto flex w-full flex-col items-center gap-2 pt-3 border-t border-border">
+        <button
+          type="button"
+          onClick={() => onToggleTheme()}
+          aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          className="flex h-10 w-10 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-high hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          {theme === "dark" ? (
+            <Sun className="h-4 w-4 text-accent" aria-hidden="true" />
+          ) : (
+            <Moon className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+          )}
+        </button>
+
+        {authUser ? (
+          <div ref={desktopProfileRef} className="relative flex w-full justify-center">
+            {profileMenuOpen && (
+              <div
+                role="menu"
+                aria-label="Account menu"
+                className="absolute bottom-0 left-full z-50 ml-2 w-56 overflow-hidden rounded-lg border border-border bg-surface-card dark:bg-surface-high shadow-lg"
+              >
+                <div className="flex flex-col gap-0.5 px-3 py-2.5">
+                  <span
+                    className="text-body-sm font-medium text-ink truncate"
+                    title={authUser.name || authUser.email}
+                  >
+                    {authUser.name || authUser.email}
+                  </span>
+                  <span
+                    className="font-mono text-label-sm text-ink-subtle truncate"
+                    title={authUser.email}
+                  >
+                    {authUser.email}
+                  </span>
+                </div>
+                <div className="border-t border-border p-1">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      if (onSignOut) {
+                        onSignOut();
+                      } else {
+                        onOpenLanding?.();
+                      }
+                    }}
+                    aria-label="Sign out"
+                    className="flex min-h-9 w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-body-sm font-medium text-ink transition-colors hover:bg-surface-high dark:hover:bg-surface-highest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>Sign out</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={profileMenuOpen}
+              aria-label={authUser.name || authUser.email}
+              title={authUser.name || authUser.email}
+              onClick={() => setProfileMenuOpen((v) => !v)}
+              className="flex h-10 w-10 items-center justify-center rounded-md transition-colors hover:bg-surface-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              {authUser.avatar_url && !avatarFailed ? (
+                <img
+                  src={authUser.avatar_url}
+                  alt={authUser.name || authUser.email}
+                  referrerPolicy="no-referrer"
+                  onError={() => setAvatarFailed(true)}
+                  className="h-8 w-8 rounded-full border border-border object-cover"
+                />
+              ) : (
+                <span className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-accent-soft text-label-sm font-medium text-accent">
+                  {getInitials(authUser)}
+                </span>
+              )}
+            </button>
+          </div>
+        ) : authEnabled && onSignInWithGoogle ? (
+          <button
+            type="button"
+            onClick={onSignInWithGoogle}
+            aria-label="Sign in with Google"
+            title="Sign in with Google"
+            className="flex h-10 w-10 items-center justify-center rounded-md border border-border bg-surface-card text-ink transition-colors hover:bg-surface-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <LogIn className="h-4 w-4" aria-hidden="true" />
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+
   return (
     <div className="flex h-screen w-full overflow-hidden bg-bg text-ink">
-      {sidebarOpen && (
-        <aside className="hidden lg:block w-72 shrink-0 h-full">
-          {renderSidebarContent(false)}
-        </aside>
-      )}
+      <aside
+        className={`hidden lg:block shrink-0 h-full transition-[width] duration-200 ${
+          sidebarOpen ? "w-72" : "w-16"
+        }`}
+      >
+        {sidebarOpen ? renderSidebarContent(false) : renderCollapsedRail()}
+      </aside>
 
       {mobileDrawerOpen && (
         <div
@@ -487,21 +689,13 @@ export function AppShell({
 
       <div className="flex min-w-0 flex-1 flex-col h-full">
         <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-bg px-2 sm:px-6">
-          <div className="flex items-center shrink-0">
+          <div className="flex items-center shrink-0 lg:hidden">
             <button
               ref={menuButtonRef}
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
               aria-label="Open navigation menu"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-ink-muted hover:bg-surface-high hover:text-ink lg:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <Menu className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setSidebarOpen((v) => !v)}
-              aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
-              className="hidden lg:flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-ink-muted hover:bg-surface-high hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-ink-muted hover:bg-surface-high hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <Menu className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -558,7 +752,7 @@ export function AppShell({
             />
           </div>
 
-          <div className="hidden sm:block w-10 shrink-0" aria-hidden="true" />
+          <div className="hidden sm:block lg:hidden w-10 shrink-0" aria-hidden="true" />
         </header>
 
         <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
