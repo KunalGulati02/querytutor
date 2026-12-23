@@ -67,6 +67,9 @@ def run_ask_pipeline(
     qa_call_wrapper: Optional[Callable[[Callable[[], QAResult]], QAResult]] = None,
     capture_trace: bool = False,
     trace_context_out: Optional[Dict[str, Any]] = None,
+    attachment_context: Optional[str] = None,
+    attachment_terms_text: Optional[str] = None,
+    attachment_snippet: Optional[str] = None,
 ) -> AskPipelineResult:
     """Execute query classification/rewriting, retrieval, and grounded QA."""
     t_total = time.perf_counter()
@@ -115,6 +118,7 @@ def run_ask_pipeline(
                 cache_path=settings.get_query_rewrite_cache_path(),
                 model_name=settings.llm_model,
                 history=norm_history,
+                attachment_snippet=attachment_snippet,
             )
         rewrite_ms = round((time.perf_counter() - t_rw) * 1000, 1)
         intent = rw.intent or "sql_question"
@@ -266,6 +270,8 @@ def run_ask_pipeline(
             chunks=chunks,
             llm=llm,
             capture_trace=capture_trace,
+            attachment_context=attachment_context,
+            attachment_terms_text=attachment_terms_text,
         )
         qa_res = qa_call_wrapper(qa_call) if qa_call_wrapper is not None else qa_call()
         qa_latency_ms = round((time.perf_counter() - t0) * 1000, 1)

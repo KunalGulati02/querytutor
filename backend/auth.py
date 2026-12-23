@@ -595,6 +595,7 @@ def create_auth_and_progress_router(
         if result is None:
             raise HTTPException(status_code=404, detail="Conversation not found.")
         conv, msgs = result
+        attachments = active_store.list_conversation_attachments(user.id, conversation_id)
         return JSONResponse(
             content={
                 "conversation": _conversation_to_dict(conv),
@@ -608,6 +609,18 @@ def create_auth_and_progress_router(
                         "created_at": m.created_at,
                     }
                     for m in msgs
+                ],
+                "attachments": [
+                    {
+                        "id": a.id,
+                        "filename": a.filename,
+                        "page_count": a.page_count,
+                        "char_count": a.char_count,
+                        "truncated": a.truncated,
+                        "pages": a.pages,
+                        "created_at": a.created_at,
+                    }
+                    for a in attachments
                 ],
             },
             headers={"Cache-Control": "no-store"},
@@ -643,6 +656,28 @@ def create_auth_and_progress_router(
             raise HTTPException(status_code=404, detail="Conversation not found.")
         return JSONResponse(
             content={"deleted": True, "id": conversation_id},
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @router.delete("/conversations/{conversation_id}/attachments/{attachment_id}")
+    async def delete_conversation_attachment(
+        conversation_id: str = FastAPIPath(..., min_length=1, max_length=64),
+        attachment_id: str = FastAPIPath(..., min_length=1, max_length=64),
+        _: None = Depends(_require_csrf),
+        user: UserRecord = Depends(_require_session_user),
+    ) -> JSONResponse:
+        active_store = _require_auth_ready()
+        deleted = active_store.delete_conversation_attachment(
+            user.id, conversation_id, attachment_id
+        )
+        if not deleted:
+            raise HTTPException(status_code=404, detail="Attachment not found.")
+        return JSONResponse(
+            content={
+                "deleted": True,
+                "id": attachment_id,
+                "conversation_id": conversation_id,
+            },
             headers={"Cache-Control": "no-store"},
         )
 

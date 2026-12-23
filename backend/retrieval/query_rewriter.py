@@ -82,11 +82,13 @@ def _cache_key(
     model_name: str,
     num_alternatives: int,
     history: Optional[Sequence[Dict[str, str]]] = None,
+    attachment_snippet: Optional[str] = None,
 ) -> str:
     norm_q = re.sub(r"[?!.]+$", "", " ".join(question.split()).lower()).strip()
     norm_history = normalize_history(history)
     history_payload = json.dumps(norm_history, ensure_ascii=False, separators=(",", ":"))
-    raw = f"{model_name}|{num_alternatives}|{QUERY_REWRITE_SYSTEM_PROMPT}|{history_payload}|{norm_q}"
+    att_part = f"|{attachment_snippet.strip()}" if attachment_snippet and attachment_snippet.strip() else ""
+    raw = f"{model_name}|{num_alternatives}|{QUERY_REWRITE_SYSTEM_PROMPT}|{history_payload}|{norm_q}{att_part}"
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
@@ -208,15 +210,24 @@ def _parse_rewrite_json(raw_text: str) -> Tuple[Optional[Dict[str, Any]], bool]:
     }, True
 
 
-def _build_rewrite_user_prompt(clean_q: str, history: List[Dict[str, str]]) -> str:
+def _build_rewrite_user_prompt(
+    clean_q: str,
+    history: List[Dict[str, str]],
+    attachment_snippet: Optional[str] = None,
+) -> str:
+    att_block = (
+        f"\n\n<attached_context_snippet>\n{attachment_snippet.strip()}\n</attached_context_snippet>"
+        if attachment_snippet and attachment_snippet.strip()
+        else ""
+    )
     if not history:
-        return f"<user_question>\nUser question: {clean_q}\n</user_question>"
+        return f"<user_question>\nUser question: {clean_q}\n</user_question>{att_block}"
     lines = ["<conversation_history>", "Conversation history:"]
     for turn in history:
         label = "User" if turn["role"] == "user" else "Assistant"
         lines.append(f"{label}: {turn['content']}")
     lines.append("</conversation_history>")
-    lines.append(f"\n<latest_user_message>\nLatest user message: {clean_q}\n</latest_user_message>")
+    lines.append(f"\n<latest_user_message>\nLatest user message: {clean_q}\n</latest_user_message>{att_block}")
     return "\n".join(lines)
 
 
@@ -227,6 +238,7 @@ def rewrite_query_for_docs(
     cache_path: Optional[Path] = None,
     model_name: str = "",
     history: Optional[Sequence[Dict[str, str]]] = None,
+    attachment_snippet: Optional[str] = None,
 ) -> QueryRewriteResult:
     """Classify intent, resolve follow-ups via history, and return search query variants."""
     clean_q = query.strip()
@@ -247,6 +259,7 @@ def rewrite_query_for_docs(
         model_name=model_name,
         num_alternatives=num_alternatives,
         history=norm_history,
+        attachment_snippet=attachment_snippet,
     )
     if cache_path is not None:
         t_cache = time.perf_counter()
@@ -266,7 +279,9 @@ def rewrite_query_for_docs(
     t0 = time.perf_counter()
     resp = llm.generate(
         system_prompt=QUERY_REWRITE_SYSTEM_PROMPT,
-        user_prompt=_build_rewrite_user_prompt(clean_q, norm_history),
+        user_prompt=_build_rewrite_user_prompt(
+            clean_q, norm_history, attachment_snippet=attachment_snippet
+        ),
         temperature=0.0,
         json_mode=True,
     )

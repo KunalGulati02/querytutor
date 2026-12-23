@@ -241,7 +241,12 @@ def _extract_distinctive_terms(text: str) -> List[str]:
     return terms
 
 
-def _chunk_supports_claim(claim: str, chunk_text: str, require_all: bool = False) -> bool:
+def _chunk_supports_claim(
+    claim: str,
+    chunk_text: str,
+    require_all: bool = False,
+    extra_context_terms: Optional[set[str]] = None,
+) -> bool:
     clean = re.sub(r"\[\d+\]", "", claim)
     clean = re.sub(r"^\s*[-*]\s+", "", clean)
     terms = _extract_distinctive_terms(clean)
@@ -252,8 +257,17 @@ def _chunk_supports_claim(claim: str, chunk_text: str, require_all: bool = False
     matched = [t for t in terms if t in chunk_terms or t in chunk_raw]
     if require_all:
         return len(terms) >= 2 and len(matched) == len(terms)
-    min_req = 1 if len(terms) <= 2 else 2
-    return len(matched) >= min_req and (len(matched) / len(terms)) >= 0.45
+    if extra_context_terms:
+        matched_set = set(matched)
+        effective_terms = [
+            t for t in terms if t in matched_set or t not in extra_context_terms
+        ]
+    else:
+        effective_terms = terms
+    if not effective_terms:
+        return len(matched) >= 1
+    min_req = 1 if len(effective_terms) <= 2 else 2
+    return len(matched) >= min_req and (len(matched) / len(effective_terms)) >= 0.45
 
 
 def _split_line_claims(line: str) -> List[str]:
@@ -282,7 +296,9 @@ def _split_line_claims(line: str) -> List[str]:
 
 
 def _check_segment_citations(
-    seg: str, cit_by_idx: Dict[int, Citation]
+    seg: str,
+    cit_by_idx: Dict[int, Citation],
+    extra_context_terms: Optional[set[str]] = None,
 ) -> Tuple[str, set[int]]:
     """Verify each citation run in seg against its cited chunk(s) and strip failing markers."""
     runs = list(re.finditer(r"\[\d+\](?:\s*\[\d+\])*", seg))
@@ -307,8 +323,16 @@ def _check_segment_citations(
         valid_nums: List[int] = []
         for n in nums:
             cit = cit_by_idx.get(n)
-            if cit is not None and _chunk_supports_claim(claim_text, cit.excerpt):
-                if len(nums) > 2 and not _chunk_supports_claim(seg, cit.excerpt):
+            if cit is not None and _chunk_supports_claim(
+                claim_text,
+                cit.excerpt,
+                extra_context_terms=extra_context_terms,
+            ):
+                if len(nums) > 2 and not _chunk_supports_claim(
+                    seg,
+                    cit.excerpt,
+                    extra_context_terms=extra_context_terms,
+                ):
                     continue
                 if n not in valid_nums:
                     valid_nums.append(n)
@@ -331,11 +355,20 @@ def _check_segment_citations(
 
 
 def verify_and_prune_citation_support(
-    answer: str, citations: List[Citation]
+    answer: str,
+    citations: List[Citation],
+    *,
+    attachment_terms_text: Optional[str] = None,
 ) -> Tuple[str, List[Citation]]:
     """Drop unsupported sentences/citations and renumber surviving citations."""
     if not answer.strip() or not citations:
         return "", []
+
+    extra_context_terms: Optional[set[str]] = None
+    if attachment_terms_text and attachment_terms_text.strip():
+        extra_context_terms = set(_extract_distinctive_terms(attachment_terms_text)) | set(
+            re.findall(r"[a-z0-9_]+", attachment_terms_text.lower())
+        )
 
     cit_by_idx = {c.index: c for c in citations}
     union_text = "\n".join(c.excerpt for c in citations)
@@ -362,7 +395,9 @@ def verify_and_prune_citation_support(
             kept_segs: List[str] = []
             for seg in segs:
                 if CITATION_MARKER_RE.search(seg):
-                    updated_seg, seg_used = _check_segment_citations(seg, cit_by_idx)
+                    updated_seg, seg_used = _check_segment_citations(
+                        seg, cit_by_idx, extra_context_terms=extra_context_terms
+                    )
                     if updated_seg:
                         kept_segs.append(updated_seg)
                         used_indices.update(seg_used)
@@ -464,6 +499,8 @@ def answer_question(
     llm: LLMService,
     min_vector_floor: float = 0.28,
     capture_trace: bool = False,
+    attachment_context: Optional[str] = None,
+    attachment_terms_text: Optional[str] = None,
 ) -> QAResult:
     """Answer a SQLite question strictly from retrieved chunks, or decline if not covered."""
     trace_data: Optional[Dict[str, Any]] = {} if capture_trace else None
@@ -485,9 +522,11 @@ def answer_question(
 
     schemas = get_dataset_schemas()
     context_block = _build_context_block(chunks)
+    attachment_block = f"{attachment_context}\n\n" if attachment_context else ""
     user_prompt = (
         f"{context_block}\n\n"
         f"<schemas>\n{schemas.ddl_prompt}\n</schemas>\n\n"
+        f"{attachment_block}"
         f"<user_question>\nUser question: {clean_q}\n</user_question>"
     )
     resp = llm.generate(
@@ -580,7 +619,9 @@ def answer_question(
         after_headings, used_indices, chunks
     )
     final_answer, citations = verify_and_prune_citation_support(
-        after_filter_answer, after_filter_cits
+        after_filter_answer,
+        after_filter_cits,
+        attachment_terms_text=attachment_terms_text,
     )
 
     if trace_data is not None:

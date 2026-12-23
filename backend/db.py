@@ -54,6 +54,22 @@ class ConversationMessageRecord:
     created_at: str
 
 
+@dataclass(frozen=True)
+class ConversationAttachmentRecord:
+    """Page-tagged PDF attachment metadata and extracted page text per conversation."""
+
+    id: str
+    conversation_id: str
+    user_id: str
+    filename: str
+    sha256: str
+    page_count: int
+    char_count: int
+    truncated: bool
+    pages: List[Dict[str, Any]]
+    created_at: str
+
+
 def generate_conversation_title(question: str) -> str:
     """Create a concise conversation title from the first question without LLM calls."""
     cleaned = " ".join(question.split()).strip()
@@ -128,7 +144,33 @@ class ProgressStore(Protocol):
         user_content: str,
         assistant_content: str,
         assistant_payload: Dict[str, Any],
+        user_payload: Optional[Dict[str, Any]] = None,
     ) -> Optional[ConversationRecord]: ...
+
+    def save_conversation_attachment(
+        self,
+        user_id: str,
+        conversation_id: str,
+        filename: str,
+        sha256: str,
+        page_count: int,
+        char_count: int,
+        truncated: bool,
+        pages: List[Dict[str, Any]],
+        attachment_id: Optional[str] = None,
+    ) -> Optional[ConversationAttachmentRecord]: ...
+
+    def get_latest_conversation_attachment(
+        self, user_id: str, conversation_id: str
+    ) -> Optional[ConversationAttachmentRecord]: ...
+
+    def list_conversation_attachments(
+        self, user_id: str, conversation_id: str
+    ) -> List[ConversationAttachmentRecord]: ...
+
+    def delete_conversation_attachment(
+        self, user_id: str, conversation_id: str, attachment_id: str
+    ) -> bool: ...
 
     def rename_conversation(
         self, user_id: str, conversation_id: str, title: str
@@ -189,6 +231,20 @@ class PostgresStore:
     );
     CREATE INDEX IF NOT EXISTS idx_conversation_messages_conv_seq
         ON conversation_messages (conversation_id, seq ASC);
+    CREATE TABLE IF NOT EXISTS conversation_attachments (
+        id TEXT PRIMARY KEY,
+        conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        filename TEXT NOT NULL,
+        sha256 TEXT NOT NULL,
+        page_count INTEGER NOT NULL,
+        char_count INTEGER NOT NULL,
+        truncated BOOLEAN NOT NULL DEFAULT FALSE,
+        pages_json JSONB NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS idx_conversation_attachments_conv_created
+        ON conversation_attachments (conversation_id, created_at DESC);
     """
 
     def __init__(self, database_url: str) -> None:
@@ -472,6 +528,7 @@ class PostgresStore:
         user_content: str,
         assistant_content: str,
         assistant_payload: Dict[str, Any],
+        user_payload: Optional[Dict[str, Any]] = None,
     ) -> Optional[ConversationRecord]:
         pool = self._ensure_ready()
         with pool.connection() as conn:
@@ -514,9 +571,15 @@ class PostgresStore:
                     """
                     INSERT INTO conversation_messages
                         (id, conversation_id, seq, role, content, payload_json)
-                    VALUES (%s, %s, %s, 'user', %s, NULL)
+                    VALUES (%s, %s, %s, 'user', %s, %s::jsonb)
                     """,
-                    (str(uuid.uuid4()), conv_id, seq_base + 1, user_content),
+                    (
+                        str(uuid.uuid4()),
+                        conv_id,
+                        seq_base + 1,
+                        user_content,
+                        json.dumps(user_payload) if user_payload is not None else None,
+                    ),
                 )
                 cur.execute(
                     """
@@ -590,6 +653,173 @@ class PostgresStore:
             conn.commit()
         return deleted
 
+    def save_conversation_attachment(
+        self,
+        user_id: str,
+        conversation_id: str,
+        filename: str,
+        sha256: str,
+        page_count: int,
+        char_count: int,
+        truncated: bool,
+        pages: List[Dict[str, Any]],
+        attachment_id: Optional[str] = None,
+    ) -> Optional[ConversationAttachmentRecord]:
+        pool = self._ensure_ready()
+        with pool.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT id FROM conversations WHERE id = %s AND user_id = %s",
+                    (conversation_id, user_id),
+                )
+                if cur.fetchone() is None:
+                    return None
+                cur.execute(
+                    """
+                    SELECT id, conversation_id, user_id, filename, sha256,
+                           page_count, char_count, truncated, pages_json, created_at
+                    FROM conversation_attachments
+                    WHERE conversation_id = %s AND user_id = %s AND sha256 = %s
+                    ORDER BY created_at DESC
+                    LIMIT 1
+                    """,
+                    (conversation_id, user_id, sha256),
+                )
+                existing = cur.fetchone()
+                if existing is not None:
+                    return ConversationAttachmentRecord(
+                        id=existing[0],
+                        conversation_id=existing[1],
+                        user_id=existing[2],
+                        filename=existing[3],
+                        sha256=existing[4],
+                        page_count=int(existing[5]),
+                        char_count=int(existing[6]),
+                        truncated=bool(existing[7]),
+                        pages=list(existing[8] or []),
+                        created_at=_to_iso_utc(existing[9]),
+                    )
+                att_id = attachment_id or str(uuid.uuid4())
+                cur.execute(
+                    """
+                    INSERT INTO conversation_attachments (
+                        id, conversation_id, user_id, filename, sha256,
+                        page_count, char_count, truncated, pages_json
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
+                    RETURNING id, conversation_id, user_id, filename, sha256,
+                              page_count, char_count, truncated, pages_json, created_at
+                    """,
+                    (
+                        att_id,
+                        conversation_id,
+                        user_id,
+                        filename,
+                        sha256,
+                        page_count,
+                        char_count,
+                        truncated,
+                        json.dumps(pages),
+                    ),
+                )
+                row = cur.fetchone()
+            conn.commit()
+        return ConversationAttachmentRecord(
+            id=row[0],
+            conversation_id=row[1],
+            user_id=row[2],
+            filename=row[3],
+            sha256=row[4],
+            page_count=int(row[5]),
+            char_count=int(row[6]),
+            truncated=bool(row[7]),
+            pages=list(row[8] or []),
+            created_at=_to_iso_utc(row[9]),
+        )
+
+    def get_latest_conversation_attachment(
+        self, user_id: str, conversation_id: str
+    ) -> Optional[ConversationAttachmentRecord]:
+        pool = self._ensure_ready()
+        with pool.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT id, conversation_id, user_id, filename, sha256,
+                           page_count, char_count, truncated, pages_json, created_at
+                    FROM conversation_attachments
+                    WHERE conversation_id = %s AND user_id = %s
+                    ORDER BY created_at DESC
+                    LIMIT 1
+                    """,
+                    (conversation_id, user_id),
+                )
+                row = cur.fetchone()
+        if row is None:
+            return None
+        return ConversationAttachmentRecord(
+            id=row[0],
+            conversation_id=row[1],
+            user_id=row[2],
+            filename=row[3],
+            sha256=row[4],
+            page_count=int(row[5]),
+            char_count=int(row[6]),
+            truncated=bool(row[7]),
+            pages=list(row[8] or []),
+            created_at=_to_iso_utc(row[9]),
+        )
+
+    def list_conversation_attachments(
+        self, user_id: str, conversation_id: str
+    ) -> List[ConversationAttachmentRecord]:
+        pool = self._ensure_ready()
+        with pool.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT id, conversation_id, user_id, filename, sha256,
+                           page_count, char_count, truncated, pages_json, created_at
+                    FROM conversation_attachments
+                    WHERE conversation_id = %s AND user_id = %s
+                    ORDER BY created_at ASC
+                    """,
+                    (conversation_id, user_id),
+                )
+                rows = cur.fetchall()
+        return [
+            ConversationAttachmentRecord(
+                id=r[0],
+                conversation_id=r[1],
+                user_id=r[2],
+                filename=r[3],
+                sha256=r[4],
+                page_count=int(r[5]),
+                char_count=int(r[6]),
+                truncated=bool(r[7]),
+                pages=list(r[8] or []),
+                created_at=_to_iso_utc(r[9]),
+            )
+            for r in rows
+        ]
+
+    def delete_conversation_attachment(
+        self, user_id: str, conversation_id: str, attachment_id: str
+    ) -> bool:
+        pool = self._ensure_ready()
+        with pool.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    DELETE FROM conversation_attachments
+                    WHERE id = %s AND conversation_id = %s AND user_id = %s
+                    """,
+                    (attachment_id, conversation_id, user_id),
+                )
+                deleted = cur.rowcount > 0
+            conn.commit()
+        return deleted
+
     def close(self) -> None:
         with self._lock:
             if self._pool is not None:
@@ -609,6 +839,7 @@ class InMemoryStore:
         self._progress: Dict[str, Dict[str, Any]] = {}
         self._conversations: Dict[str, ConversationRecord] = {}
         self._messages: Dict[str, List[ConversationMessageRecord]] = {}
+        self._attachments: Dict[str, List[ConversationAttachmentRecord]] = {}
 
     def upsert_user(
         self, google_sub: str, email: str, name: str, avatar_url: str
@@ -723,6 +954,7 @@ class InMemoryStore:
         user_content: str,
         assistant_content: str,
         assistant_payload: Dict[str, Any],
+        user_payload: Optional[Dict[str, Any]] = None,
     ) -> Optional[ConversationRecord]:
         now_iso = _to_iso_utc(datetime.now(timezone.utc))
         with self._lock:
@@ -762,7 +994,9 @@ class InMemoryStore:
                     seq=seq_base + 1,
                     role="user",
                     content=user_content,
-                    payload=None,
+                    payload=json.loads(json.dumps(user_payload))
+                    if user_payload is not None
+                    else None,
                     created_at=now_iso,
                 )
             )
@@ -803,7 +1037,78 @@ class InMemoryStore:
                 return False
             self._conversations.pop(conversation_id, None)
             self._messages.pop(conversation_id, None)
+            self._attachments.pop(conversation_id, None)
             return True
+
+    def save_conversation_attachment(
+        self,
+        user_id: str,
+        conversation_id: str,
+        filename: str,
+        sha256: str,
+        page_count: int,
+        char_count: int,
+        truncated: bool,
+        pages: List[Dict[str, Any]],
+        attachment_id: Optional[str] = None,
+    ) -> Optional[ConversationAttachmentRecord]:
+        now_iso = _to_iso_utc(datetime.now(timezone.utc))
+        with self._lock:
+            conv = self._conversations.get(conversation_id)
+            if conv is None or conv.user_id != user_id:
+                return None
+            items = self._attachments.setdefault(conversation_id, [])
+            for att in items:
+                if att.user_id == user_id and att.sha256 == sha256:
+                    return att
+            rec = ConversationAttachmentRecord(
+                id=attachment_id or str(uuid.uuid4()),
+                conversation_id=conversation_id,
+                user_id=user_id,
+                filename=filename,
+                sha256=sha256,
+                page_count=page_count,
+                char_count=char_count,
+                truncated=truncated,
+                pages=json.loads(json.dumps(pages)),
+                created_at=now_iso,
+            )
+            items.append(rec)
+            return rec
+
+    def get_latest_conversation_attachment(
+        self, user_id: str, conversation_id: str
+    ) -> Optional[ConversationAttachmentRecord]:
+        with self._lock:
+            items = [
+                a
+                for a in self._attachments.get(conversation_id, [])
+                if a.user_id == user_id
+            ]
+        return items[-1] if items else None
+
+    def list_conversation_attachments(
+        self, user_id: str, conversation_id: str
+    ) -> List[ConversationAttachmentRecord]:
+        with self._lock:
+            return [
+                a
+                for a in self._attachments.get(conversation_id, [])
+                if a.user_id == user_id
+            ]
+
+    def delete_conversation_attachment(
+        self, user_id: str, conversation_id: str, attachment_id: str
+    ) -> bool:
+        with self._lock:
+            items = self._attachments.get(conversation_id)
+            if not items:
+                return False
+            for idx, att in enumerate(items):
+                if att.id == attachment_id and att.user_id == user_id:
+                    items.pop(idx)
+                    return True
+            return False
 
     def close(self) -> None:
         return None
