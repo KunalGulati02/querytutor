@@ -12,8 +12,17 @@ from backend.config import Settings
 from backend.db import InMemoryStore
 from backend.llm import LLMResponse, LLMService
 from backend.main import create_app
-from backend.rag.qa import QA_SYSTEM_PROMPT
-from backend.retrieval.query_rewriter import QUERY_REWRITE_SYSTEM_PROMPT
+from backend.rag.qa import (
+    NOT_COVERED_MESSAGE,
+    QA_ATTACHMENT_SYSTEM_PROMPT,
+    QA_SYSTEM_PROMPT,
+    answer_question,
+    verify_and_prune_citation_support,
+)
+from backend.retrieval.query_rewriter import (
+    QUERY_REWRITE_ATTACHMENT_SYSTEM_PROMPT,
+    QUERY_REWRITE_SYSTEM_PROMPT,
+)
 from backend.retrieval.retriever import RetrievedChunk
 
 
@@ -52,7 +61,10 @@ class _RecordingLLM(LLMService):
                 "user_prompt": user_prompt,
             }
         )
-        if system_prompt == QUERY_REWRITE_SYSTEM_PROMPT:
+        if system_prompt in (
+            QUERY_REWRITE_SYSTEM_PROMPT,
+            QUERY_REWRITE_ATTACHMENT_SYSTEM_PROMPT,
+        ):
             return LLMResponse(
                 text=json.dumps(
                     {
@@ -276,12 +288,12 @@ def test_attachment_bypasses_ask_cache_and_isolates_prompt():
         assert len(body_att["citations"]) == 1
         assert len(llm.calls) > calls_after_norm1
 
-        # Inspect prompts: system prompts untouched, [Page N] wrapped in <user_attachment>, separate from <context>
+        # Inspect prompts: attachment prompts used when attachment is active, normal prompts untouched
         rewrite_call = llm.calls[-2]
         qa_call = llm.calls[-1]
-        assert rewrite_call["system_prompt"] == QUERY_REWRITE_SYSTEM_PROMPT
+        assert rewrite_call["system_prompt"] == QUERY_REWRITE_ATTACHMENT_SYSTEM_PROMPT
         assert "<attached_context_snippet>" in rewrite_call["user_prompt"]
-        assert qa_call["system_prompt"] == QA_SYSTEM_PROMPT
+        assert qa_call["system_prompt"] == QA_ATTACHMENT_SYSTEM_PROMPT
         assert "<user_attachment filename=\"lab3.pdf\"" in qa_call["user_prompt"]
         assert "[Page 2]" in qa_call["user_prompt"]
         assert qa_call["user_prompt"].index("</context>") < qa_call["user_prompt"].index("<user_attachment")
@@ -461,3 +473,123 @@ def test_save_attachment_dedupe_ephemeral_detach_and_cascade():
             == 200
         )
         assert store.list_conversation_attachments(u1.id, conv_id) == []
+
+
+class _CapturingRetriever:
+    def __init__(self) -> None:
+        self.queries: List[str] = []
+
+    def retrieve(self, query: str, **kwargs: object) -> List[RetrievedChunk]:
+        self.queries.append(query)
+        return _StubRetriever().retrieve(query, **kwargs)
+
+
+def test_turn1_attachment_uses_3500_snippet_standalone_question_and_dialect_answer():
+    store = InMemoryStore()
+    llm = _RecordingLLM()
+    llm.answer_text = (
+        "In p. 1, AUTO_INCREMENT and VARCHAR(100) are MySQL syntax; use INTEGER PRIMARY KEY and TEXT in SQLite [1].\n"
+        "For Q1 on p. 2, filter enrollments by student_id with WHERE [1]."
+    )
+    retriever = _CapturingRetriever()
+    app = create_app(
+        settings_override=_make_settings(ask_cache=False, query_rewrite=True),
+        llm_override=llm,
+        retriever_override=retriever,  # type: ignore[arg-type]
+        skip_startup_validation=True,
+        store_override=store,
+    )
+    page1_pad = "CREATE TABLE students (id INT AUTO_INCREMENT, name VARCHAR(100)); " + ("-- schema note\n" * 45)
+    assert len(page1_pad) > 600
+
+    with TestClient(app) as client:
+        resp = client.post(
+            "/ask",
+            json={
+                "question": "Solve Q1 using SQLite and flag any dialect issues in the schema.",
+                "dialect": "sqlite",
+                "history": [],
+                "attachment": {
+                    "filename": "worksheet.pdf",
+                    "page_count": 2,
+                    "pages": [
+                        {"page": 1, "text": page1_pad},
+                        {"page": 2, "text": "Q1: Select all enrollments for student_id = 42."},
+                    ],
+                },
+            },
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["covered"] is True
+        assert "AUTO_INCREMENT" in body["answer"]
+        assert "Q1" in body["answer"]
+        assert len(body["citations"]) == 1
+
+        # Rewriter saw p. 2 beyond 600 chars and turn-1 used parsed standalone_question for retrieval.
+        rewrite_call = llm.calls[0]
+        assert rewrite_call["system_prompt"] == QUERY_REWRITE_ATTACHMENT_SYSTEM_PROMPT
+        assert "Q1: Select all enrollments for student_id = 42." in rewrite_call["user_prompt"]
+        assert retriever.queries == ["How do I filter rows with WHERE?"]
+
+
+def test_min_vector_floor_bypass_and_citation_pruning_with_attachment():
+    llm = _RecordingLLM()
+    llm.answer_text = "In p. 1, replace SERIAL with INTEGER PRIMARY KEY and TINYINT with INTEGER."
+    low_chunk = RetrievedChunk(
+        chunk_id="c-low",
+        text="SQLite uses dynamic typing.",
+        page_slug="datatype3",
+        page_title="Datatypes In SQLite",
+        heading_path="1. Storage Classes",
+        topic_tag="select",
+        dialect="sqlite",
+        source_url="https://sqlite.org/datatype3.html",
+        weight=1.0,
+        vector_score=0.10,
+        bm25_score=0.0,
+        final_score=0.10,
+    )
+
+    # Without attachment: below_min_vector_floor early-refuses with 0 LLM calls.
+    res_no_att = answer_question(
+        question="What is SERIAL?",
+        chunks=[low_chunk],
+        llm=llm,
+    )
+    assert res_no_att.covered is False
+    assert res_no_att.answer == NOT_COVERED_MESSAGE
+    assert len(llm.calls) == 0
+
+    # With attachment: does NOT early-refuse on low vector floor or empty surviving citations.
+    res_with_att = answer_question(
+        question="Flag dialect issues in p. 1",
+        chunks=[low_chunk],
+        llm=llm,
+        attachment_context="<user_attachment filename=\"w.pdf\">\n[Page 1]\nSERIAL TINYINT\n</user_attachment>",
+        attachment_terms_text="w.pdf\nSERIAL TINYINT",
+    )
+    assert len(llm.calls) == 1
+    assert res_with_att.covered is True
+    assert "SERIAL" in res_with_att.answer
+    assert res_with_att.citations == []
+
+    # verify_and_prune_citation_support preserves uncited dialect notes + valid [1] citation.
+    from backend.rag.qa import Citation
+
+    cit = Citation(
+        index=1,
+        label="SELECT — 3. WHERE",
+        page_title="SELECT",
+        heading_path="3. WHERE",
+        source_url="https://sqlite.org/lang_select.html",
+        excerpt="The WHERE clause filters rows returned by SELECT.",
+    )
+    pruned_ans, pruned_cits = verify_and_prune_citation_support(
+        "In p. 1, replace AUTO_INCREMENT with INTEGER PRIMARY KEY. Use WHERE to filter enrollments [1].",
+        [cit],
+        attachment_terms_text="lab.pdf\nAUTO_INCREMENT INTEGER PRIMARY KEY enrollments",
+    )
+    assert "AUTO_INCREMENT" in pruned_ans
+    assert "WHERE" in pruned_ans
+    assert len(pruned_cits) == 1

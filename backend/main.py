@@ -651,12 +651,13 @@ def create_app(
             if has_effective_attachment
             else None
         )
-        attachment_snippet = (
-            f"{effective_filename}: "
-            + " ".join(str(p.get("text", "")) for p in effective_pages)[:600]
-            if has_effective_attachment
-            else None
-        )
+        attachment_snippet = None
+        if has_effective_attachment:
+            sorted_att_pages = sorted(effective_pages, key=lambda p: int(p["page"]))
+            snippet_parts = [f"Filename: {effective_filename}"]
+            for p in sorted_att_pages:
+                snippet_parts.append(f"[Page {int(p['page'])}]\n{p['text']}")
+            attachment_snippet = "\n\n".join(snippet_parts)[:3500]
 
         t_req_start = time.perf_counter()
         ask_cache_key: Optional[str] = None

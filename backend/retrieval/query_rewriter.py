@@ -38,6 +38,19 @@ Rules:
 5. Return ONLY valid JSON with this exact schema:
 {"intent": "sql_question", "standalone_question": "...", "alternatives": ["query 1", "query 2"], "reply": null}"""
 
+QUERY_REWRITE_ATTACHMENT_SYSTEM_PROMPT = """You classify intent, resolve worksheet references using the attached SQL document, and rewrite SQLite documentation search queries.
+
+Rules:
+1. Classify "intent" as "sql_question" whenever the user's request relates to SQL, SQLite, or the attached <attached_context_snippet> (such as "Solve Q1", "explain Q2", or "flag dialect issues in the schema"). Only use "small_talk" or "unclear" if the message is purely a greeting or completely ambiguous even with <attached_context_snippet> and <conversation_history>.
+2. Set "standalone_question":
+   - Read <attached_context_snippet> and <conversation_history> together with the user's question.
+   - Rewrite worksheet references (like "Solve Q1", "this schema", or "flag dialect issues") into a concrete standalone SQLite documentation question describing the SQLite operations and schema features involved.
+3. Set "alternatives":
+   - Provide two short alternative search queries using standard SQL and SQLite documentation terminology (for example CREATE TABLE, INTEGER PRIMARY KEY AUTOINCREMENT, affinity, JOIN, GROUP BY, HAVING, INSERT ON CONFLICT, CREATE INDEX, etc.).
+4. Set "reply": null for "sql_question", or a brief reply/clarifying question for "small_talk"/"unclear".
+5. Return ONLY valid JSON with this exact schema:
+{"intent": "sql_question", "standalone_question": "...", "alternatives": ["query 1", "query 2"], "reply": null}"""
+
 
 @dataclass
 class QueryRewriteResult:
@@ -87,8 +100,10 @@ def _cache_key(
     norm_q = re.sub(r"[?!.]+$", "", " ".join(question.split()).lower()).strip()
     norm_history = normalize_history(history)
     history_payload = json.dumps(norm_history, ensure_ascii=False, separators=(",", ":"))
-    att_part = f"|{attachment_snippet.strip()}" if attachment_snippet and attachment_snippet.strip() else ""
-    raw = f"{model_name}|{num_alternatives}|{QUERY_REWRITE_SYSTEM_PROMPT}|{history_payload}|{norm_q}{att_part}"
+    att_clean = attachment_snippet.strip() if attachment_snippet else ""
+    prompt_tag = QUERY_REWRITE_ATTACHMENT_SYSTEM_PROMPT if att_clean else QUERY_REWRITE_SYSTEM_PROMPT
+    att_part = f"|{att_clean}" if att_clean else ""
+    raw = f"{model_name}|{num_alternatives}|{prompt_tag}|{history_payload}|{norm_q}{att_part}"
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
@@ -276,9 +291,15 @@ def rewrite_query_for_docs(
                 cache_hit=True,
             )
 
+    has_attachment = bool(attachment_snippet and attachment_snippet.strip())
+    active_rewrite_prompt = (
+        QUERY_REWRITE_ATTACHMENT_SYSTEM_PROMPT
+        if has_attachment
+        else QUERY_REWRITE_SYSTEM_PROMPT
+    )
     t0 = time.perf_counter()
     resp = llm.generate(
-        system_prompt=QUERY_REWRITE_SYSTEM_PROMPT,
+        system_prompt=active_rewrite_prompt,
         user_prompt=_build_rewrite_user_prompt(
             clean_q, norm_history, attachment_snippet=attachment_snippet
         ),
@@ -353,8 +374,9 @@ def rewrite_query_for_docs(
             rate_limited=resp.rate_limited,
         )
 
-    # sql_question: self-contained single-turn questions stay unchanged without history.
-    standalone_q = parsed["standalone_question"] if norm_history else clean_q
+    # sql_question: keep resolved standalone_question when history or attachment is present.
+    has_context = bool(norm_history or (attachment_snippet and attachment_snippet.strip()))
+    standalone_q = parsed["standalone_question"] if has_context else clean_q
     if not standalone_q:
         standalone_q = clean_q
 
