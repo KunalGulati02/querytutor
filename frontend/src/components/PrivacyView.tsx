@@ -67,14 +67,13 @@ export function PrivacyView({ theme, onToggleTheme, onBack }: PrivacyViewProps) 
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>Back to QueryTutor</span>
           </Button>
-          <Chip>Last updated: December 2026</Chip>
+          <Chip>Updated December 2026</Chip>
         </div>
 
         <div className="flex flex-col gap-2">
-          <h1 className="text-headline-lg sm:text-headline-xl text-ink">Privacy Notice</h1>
+          <h1 className="text-headline-lg sm:text-headline-xl text-ink">Privacy Policy</h1>
           <p className="text-body-md text-ink-muted max-w-2xl">
-            A clear summary of what QueryTutor stores when you sign in or learn as a guest, and
-            how you stay in control of your data.
+            A straightforward overview of what QueryTutor stores and how you can control it.
           </p>
         </div>
 
@@ -84,15 +83,16 @@ export function PrivacyView({ theme, onToggleTheme, onBack }: PrivacyViewProps) 
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent">
                 <Database className="h-4 w-4" aria-hidden="true" />
               </span>
-              <h2 className="text-headline-md text-ink">Signed-in Mode (Google)</h2>
+              <h2 className="text-headline-md text-ink">Signed-in accounts</h2>
             </div>
             <p className="text-body-md text-ink-muted">
-              Stores your Google account ID, email address, display name, avatar URL, and your
-              SQLite lesson and practice progress in Postgres so your work syncs across devices.
+              When you sign in with Google, we store your name, email address, profile picture,
+              and Google account ID to identify your account. We also save your completed lessons,
+              exercise progress, and submitted queries so you can pick up where you left off on
+              any device.
             </p>
             <p className="text-body-sm text-ink-subtle">
-              Authentication uses an HttpOnly session cookie in your browser, with only a SHA-256
-              hash stored server-side.
+              We use a single browser cookie to keep you signed in.
             </p>
           </Card>
 
@@ -101,14 +101,15 @@ export function PrivacyView({ theme, onToggleTheme, onBack }: PrivacyViewProps) 
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-surface-high text-ink-muted">
                 <HardDrive className="h-4 w-4" aria-hidden="true" />
               </span>
-              <h2 className="text-headline-md text-ink">Guest Mode</h2>
+              <h2 className="text-headline-md text-ink">Guest mode</h2>
             </div>
             <p className="text-body-md text-ink-muted">
-              Stores your lesson completion, exercise attempts, and saved SQL strictly in your
-              browser&apos;s localStorage.
+              You can use QueryTutor without creating an account. In guest mode, your lesson and
+              exercise progress stays saved in your browser on your current device and is never
+              linked to an account.
             </p>
             <p className="text-body-sm text-ink-subtle">
-              Nothing is saved to a user account on the server while you stay in guest mode.
+              If you choose to sign in later, your browser progress is merged into your account.
             </p>
           </Card>
         </div>
@@ -118,13 +119,14 @@ export function PrivacyView({ theme, onToggleTheme, onBack }: PrivacyViewProps) 
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent">
               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             </span>
-            <h2 className="text-headline-md text-ink">What We Never Collect &amp; Data Sharing</h2>
+            <h2 className="text-headline-md text-ink">How we use your data</h2>
           </div>
           <ul className="flex flex-col gap-2 text-body-md text-ink-muted list-disc pl-5">
-            <li>We never sell your personal data or share it with third-party ad trackers.</li>
+            <li>Your data is used only to run QueryTutor and keep your progress synced.</li>
+            <li>We do not sell your personal information, show ads, or use third-party tracking.</li>
             <li>
-              Google sign-in requests only basic openid, email, and profile scopes — never Gmail,
-              Drive, or other Google services.
+              Google sign-in only shares your basic profile and email. QueryTutor cannot access
+              your Gmail, Drive, or other Google services.
             </li>
           </ul>
         </Card>
@@ -134,20 +136,20 @@ export function PrivacyView({ theme, onToggleTheme, onBack }: PrivacyViewProps) 
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-surface-high text-ink-muted">
               <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
             </span>
-            <h2 className="text-headline-md text-ink">Your Controls</h2>
+            <h2 className="text-headline-md text-ink">Managing your data</h2>
           </div>
           <ul className="flex flex-col gap-2 text-body-md text-ink-muted list-disc pl-5">
             <li>
-              <span className="font-medium text-ink">Reset progress:</span> clear your attempt
-              history or reset all progress anytime from the Progress screen.
+              <span className="font-medium text-ink">Reset progress:</span> Clear your attempt
+              history or reset all progress anytime from the Progress tab.
             </li>
             <li>
-              <span className="font-medium text-ink">Sign out:</span> ends your session cookie and
-              clears local progress from shared devices.
+              <span className="font-medium text-ink">Sign out:</span> End your session and clear
+              saved progress from the current browser.
             </li>
             <li>
-              <span className="font-medium text-ink">Revoke access:</span> remove QueryTutor
-              anytime from your Google Account third-party app permissions.
+              <span className="font-medium text-ink">Disconnect Google:</span> Remove QueryTutor
+              anytime from your Google Account permissions.
             </li>
           </ul>
         </Card>

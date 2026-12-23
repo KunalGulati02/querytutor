@@ -66,15 +66,14 @@ describe("LandingView", () => {
         onBack: () => {},
       })
     );
-    expect(html).toContain("Privacy Notice");
-    expect(html).toContain("Last updated: December 2026");
+    expect(html).toContain("Privacy Policy");
+    expect(html).toContain("Updated December 2026");
     expect(html).toContain("Back to QueryTutor");
-    expect(html).toContain("Signed-in Mode (Google)");
-    expect(html).toContain("Guest Mode");
-    expect(html).toContain("What We Never Collect");
-    expect(html).toContain("Your Controls");
-    expect(html).toContain("Postgres");
-    expect(html).toContain("localStorage");
+    expect(html).toContain("Signed-in accounts");
+    expect(html).toContain("Guest mode");
+    expect(html).toContain("How we use your data");
+    expect(html).toContain("Managing your data");
+    expect(html).toContain("Disconnect Google");
   });
 
   it("renders cleanly in dark mode with SquishSwitch checked", () => {
