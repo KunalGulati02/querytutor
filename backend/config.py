@@ -1,6 +1,7 @@
 """Application configuration loaded from environment variables."""
 
 from functools import lru_cache
+import os
 from pathlib import Path
 from typing import List, Optional
 
@@ -51,6 +52,9 @@ class Settings(BaseSettings):
     embedding_model: str = Field(
         default="BAAI/bge-small-en-v1.5", alias="EMBEDDING_MODEL"
     )
+    fastembed_cache_path: str = Field(default="", alias="FASTEMBED_CACHE_PATH")
+    fastembed_offline: bool = Field(default=False, alias="FASTEMBED_OFFLINE")
+    embedding_threads: int = Field(default=1, alias="EMBEDDING_THREADS")
     chunk_target_tokens: int = Field(default=450, alias="CHUNK_TARGET_TOKENS")
     chunk_overlap_sentences: int = Field(default=2, alias="CHUNK_OVERLAP_SENTENCES")
     retrieval_top_k: int = Field(default=6, alias="RETRIEVAL_TOP_K")
@@ -107,6 +111,14 @@ class Settings(BaseSettings):
                 seen.add(cleaned)
                 origins.append(cleaned)
         return origins
+
+    def is_embedding_offline(self) -> bool:
+        if self.fastembed_offline:
+            return True
+        for key in ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE"):
+            if os.environ.get(key, "").strip().lower() in ("1", "true", "yes"):
+                return True
+        return False
 
     def resolve_path(self, rel_or_abs: str) -> Path:
         p = Path(rel_or_abs)

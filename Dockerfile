@@ -2,15 +2,14 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    HF_HOME=/app/.cache/huggingface \
-    SENTENCE_TRANSFORMERS_HOME=/app/.cache/huggingface
+    FASTEMBED_CACHE_PATH=/app/.cache/fastembed \
+    EMBEDDING_THREADS=1
 
 WORKDIR /app
 
-# Install CPU-only PyTorch first to avoid multi-GB CUDA wheels, then backend dependencies
+# Install lightweight ONNX Runtime backend dependencies without PyTorch
 COPY requirements.txt ./
-RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu \
-    && pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy backend application, documentation metadata, practice SQL schemas, and pinned docs
 COPY backend ./backend
@@ -18,13 +17,13 @@ COPY SOURCES.md ./SOURCES.md
 COPY frontend/src/practice/datasets ./frontend/src/practice/datasets
 COPY data/raw_docs ./data/raw_docs
 
-# Pre-download the embedding model and build the SQLite docs index at image build time
-RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('BAAI/bge-small-en-v1.5')" \
+# Pre-download the ONNX embedding model and build the SQLite docs index at image build time
+RUN python -c "from backend.config import get_settings; from backend.retrieval.embeddings import create_text_embedder; create_text_embedder(get_settings())" \
     && python -m backend.ingestion.indexer \
     && python -c "from backend.config import get_settings; from backend.curriculum.lesson_service import compute_corpus_fingerprint; fp = compute_corpus_fingerprint(get_settings()); assert fp == '33ec33bec4549fcd', f'Corpus fingerprint mismatch: {fp}'; print('Verified corpus fingerprint:', fp)"
 
-# Lock HuggingFace/Transformers to offline mode at runtime and enforce safe production defaults
-ENV TRANSFORMERS_OFFLINE=1 \
+# Lock embedding runtime to offline mode and enforce safe production defaults
+ENV FASTEMBED_OFFLINE=true \
     HF_HUB_OFFLINE=1 \
     DEBUG_TRACE=false \
     ENABLE_API_DOCS=false

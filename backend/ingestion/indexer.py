@@ -7,10 +7,10 @@ from typing import Dict, List
 
 import chromadb
 from rank_bm25 import BM25Okapi
-from sentence_transformers import SentenceTransformer
 
 from backend.config import Settings, get_settings
 from backend.ingestion.chunker import DocChunk, load_and_chunk_all
+from backend.retrieval.embeddings import create_text_embedder, encode_texts
 from backend.retrieval.retriever import tokenize_for_bm25
 
 
@@ -49,16 +49,11 @@ def build_indexes(
     )
 
     # 2. Embed text with page title and heading path prepended.
-    embedder = SentenceTransformer(settings.embedding_model)
+    embedder = create_text_embedder(settings)
     texts_to_embed = [
         f"{c.page_title} | {c.heading_path}\n{c.text}" for c in chunks
     ]
-    embeddings = embedder.encode(
-        texts_to_embed,
-        batch_size=32,
-        normalize_embeddings=True,
-        show_progress_bar=False,
-    )
+    embeddings = encode_texts(embedder, texts_to_embed, batch_size=32)
 
     batch_size = 100
     for start in range(0, len(chunks), batch_size):
@@ -66,7 +61,7 @@ def build_indexes(
         batch_embs = embeddings[start : start + batch_size]
         collection.add(
             ids=[c.chunk_id for c in batch],
-            embeddings=[emb.tolist() for emb in batch_embs],
+            embeddings=batch_embs,
             documents=[f"{c.page_title} | {c.heading_path}\n{c.text}" for c in batch],
             metadatas=[
                 {

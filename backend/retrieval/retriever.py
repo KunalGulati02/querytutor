@@ -7,11 +7,12 @@ import re
 from typing import Any, Dict, List, Optional
 
 import chromadb
+from fastembed import TextEmbedding
 from rank_bm25 import BM25Okapi
-from sentence_transformers import CrossEncoder, SentenceTransformer
 
 from backend.config import Settings
 from backend.llm import LLMService
+from backend.retrieval.embeddings import create_text_embedder, encode_texts
 from backend.retrieval.query_rewriter import rewrite_query_for_docs
 
 TOKEN_RE = re.compile(r"[a-zA-Z0-9_]+")
@@ -97,20 +98,26 @@ class HybridRetriever:
 
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
-        self._embedder: Optional[SentenceTransformer] = None
-        self._reranker: Optional[CrossEncoder] = None
+        self._embedder: Optional[TextEmbedding] = None
+        self._reranker: Optional[Any] = None
         self._bm25: Optional[BM25Okapi] = None
         self._bm25_records: List[Dict[str, Any]] = []
         self._chroma_client: Optional[chromadb.PersistentClient] = None
         self._collection: Optional[Any] = None
 
-    def _get_embedder(self) -> SentenceTransformer:
+    def _get_embedder(self) -> TextEmbedding:
         if self._embedder is None:
-            self._embedder = SentenceTransformer(self._settings.embedding_model)
+            self._embedder = create_text_embedder(self._settings)
         return self._embedder
 
-    def _get_reranker(self) -> CrossEncoder:
+    def _get_reranker(self) -> Any:
         if self._reranker is None:
+            try:
+                from sentence_transformers import CrossEncoder
+            except ImportError as exc:
+                raise RuntimeError(
+                    "Reranker requires optional 'sentence-transformers' package."
+                ) from exc
             self._reranker = CrossEncoder(self._settings.reranker_model)
         return self._reranker
 
@@ -212,13 +219,11 @@ class HybridRetriever:
 
         if mode in ("vector", "hybrid"):
             assert self._collection is not None
-            query_vecs = self._get_embedder().encode(
-                variants, normalize_embeddings=True
-            )
+            query_vecs = encode_texts(self._get_embedder(), variants, batch_size=16)
             for query_vec in query_vecs:
                 v_ranks: Dict[str, int] = {}
                 res = self._collection.query(
-                    query_embeddings=[query_vec.tolist()],
+                    query_embeddings=[query_vec],
                     n_results=candidate_k,
                     where={"dialect": dialect},
                     include=["documents", "metadatas", "distances"],
