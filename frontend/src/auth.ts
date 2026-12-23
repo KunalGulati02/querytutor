@@ -1,5 +1,7 @@
 import type { StoredLearnerState } from "./practice/progress";
 
+export type AuthStatus = "loading" | "ready" | "error";
+
 export interface AuthUser {
   id: string;
   email: string;
@@ -11,6 +13,7 @@ export interface AuthMeResponse {
   auth_enabled: boolean;
   authenticated: boolean;
   user: AuthUser | null;
+  transient_error?: boolean;
 }
 
 function normalizeBase(apiBase: string): string {
@@ -40,24 +43,89 @@ export function formatAuthError(code: string): string {
   return "Google sign-in could not be completed. Please try again or continue as guest.";
 }
 
-export async function fetchAuthMe(apiBase: string): Promise<AuthMeResponse> {
-  try {
-    const resp = await fetch(`${normalizeBase(apiBase)}/auth/me`, {
-      method: "GET",
-      credentials: "include",
-    });
-    if (!resp.ok) {
-      return { auth_enabled: false, authenticated: false, user: null };
+const DEFAULT_AUTH_RETRY_DELAYS_MS = [1000, 2000];
+const DEFAULT_AUTH_TIMEOUT_MS = 8000;
+const TRANSIENT_HTTP_STATUSES = new Set([500, 502, 503, 504]);
+
+function sleep(ms: number): Promise<void> {
+  if (ms <= 0) return Promise.resolve();
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export async function fetchAuthMe(
+  apiBase: string,
+  options: { retryDelaysMs?: number[]; timeoutMs?: number } = {},
+): Promise<AuthMeResponse> {
+  const retryDelays = options.retryDelaysMs ?? DEFAULT_AUTH_RETRY_DELAYS_MS;
+  const timeoutMs = options.timeoutMs ?? DEFAULT_AUTH_TIMEOUT_MS;
+  const url = `${normalizeBase(apiBase)}/auth/me`;
+
+  for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const resp = await fetch(url, {
+        method: "GET",
+        credentials: "include",
+        signal: controller.signal,
+      });
+      if (resp.status === 401) {
+        return {
+          auth_enabled: true,
+          authenticated: false,
+          user: null,
+          transient_error: false,
+        };
+      }
+      if (TRANSIENT_HTTP_STATUSES.has(resp.status)) {
+        if (attempt < retryDelays.length) {
+          await sleep(retryDelays[attempt]);
+          continue;
+        }
+        return {
+          auth_enabled: false,
+          authenticated: false,
+          user: null,
+          transient_error: true,
+        };
+      }
+      if (!resp.ok) {
+        return {
+          auth_enabled: false,
+          authenticated: false,
+          user: null,
+          transient_error: false,
+        };
+      }
+      const data = (await resp.json()) as Partial<AuthMeResponse>;
+      return {
+        auth_enabled: Boolean(data.auth_enabled),
+        authenticated: Boolean(data.authenticated && data.user),
+        user: data.authenticated && data.user ? data.user : null,
+        transient_error: false,
+      };
+    } catch {
+      if (attempt < retryDelays.length) {
+        await sleep(retryDelays[attempt]);
+        continue;
+      }
+      return {
+        auth_enabled: false,
+        authenticated: false,
+        user: null,
+        transient_error: true,
+      };
+    } finally {
+      clearTimeout(timer);
     }
-    const data = (await resp.json()) as Partial<AuthMeResponse>;
-    return {
-      auth_enabled: Boolean(data.auth_enabled),
-      authenticated: Boolean(data.authenticated && data.user),
-      user: data.authenticated && data.user ? data.user : null,
-    };
-  } catch {
-    return { auth_enabled: false, authenticated: false, user: null };
   }
+
+  return {
+    auth_enabled: false,
+    authenticated: false,
+    user: null,
+    transient_error: true,
+  };
 }
 
 export async function mergeRemoteProgress(

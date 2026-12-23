@@ -38,9 +38,10 @@ describe("auth API client", () => {
     expect(formatAuthError("oauth_failed")).toContain("could not be completed");
   });
 
-  it("fetchAuthMe uses credentials: 'include' and falls back cleanly on network error", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
+  it("fetchAuthMe sets transient_error: false on 200 and 401, retries transient 502/503/network errors, and sets transient_error: true when retries exhaust", async () => {
+    const fetchOk = vi.fn().mockResolvedValue({
       ok: true,
+      status: 200,
       json: async () => ({
         auth_enabled: true,
         authenticated: true,
@@ -52,19 +53,63 @@ describe("auth API client", () => {
         },
       }),
     });
-    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("fetch", fetchOk);
 
-    const res = await fetchAuthMe("/api");
+    const res = await fetchAuthMe("/api", { retryDelaysMs: [0, 0] });
     expect(res.authenticated).toBe(true);
+    expect(res.transient_error).toBe(false);
     expect(res.user?.email).toBe("ada@example.com");
-    expect(fetchMock).toHaveBeenCalledWith("/api/auth/me", {
-      method: "GET",
-      credentials: "include",
-    });
+    expect(fetchOk).toHaveBeenCalledWith(
+      "/api/auth/me",
+      expect.objectContaining({
+        method: "GET",
+        credentials: "include",
+      }),
+    );
 
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Network down")));
-    const fallback = await fetchAuthMe("/api");
-    expect(fallback).toEqual({ auth_enabled: false, authenticated: false, user: null });
+    // 401 is confirmed unauthenticated immediately without retrying.
+    const fetch401 = vi.fn().mockResolvedValue({ ok: false, status: 401 });
+    vi.stubGlobal("fetch", fetch401);
+    const res401 = await fetchAuthMe("/api", { retryDelaysMs: [0, 0] });
+    expect(res401).toEqual({
+      auth_enabled: true,
+      authenticated: false,
+      user: null,
+      transient_error: false,
+    });
+    expect(fetch401).toHaveBeenCalledTimes(1);
+
+    // Transient 502 then 503 then 200 recovers cleanly.
+    const fetchRetry = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 502 })
+      .mockResolvedValueOnce({ ok: false, status: 503 })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          auth_enabled: true,
+          authenticated: true,
+          user: { id: "u1", email: "ada@example.com", name: "Ada", avatar_url: "" },
+        }),
+      });
+    vi.stubGlobal("fetch", fetchRetry);
+    const recovered = await fetchAuthMe("/api", { retryDelaysMs: [0, 0] });
+    expect(recovered.authenticated).toBe(true);
+    expect(recovered.transient_error).toBe(false);
+    expect(fetchRetry).toHaveBeenCalledTimes(3);
+
+    // Persistent network error returns transient_error: true.
+    const fetchDown = vi.fn().mockRejectedValue(new Error("Network down"));
+    vi.stubGlobal("fetch", fetchDown);
+    const fallback = await fetchAuthMe("/api", { retryDelaysMs: [0, 0] });
+    expect(fallback).toEqual({
+      auth_enabled: false,
+      authenticated: false,
+      user: null,
+      transient_error: true,
+    });
+    expect(fetchDown).toHaveBeenCalledTimes(3);
   });
 
   it("mergeRemoteProgress, saveRemoteProgress, and logoutUser send credentials: 'include'", async () => {

@@ -18,12 +18,13 @@ import {
   PanelLeftOpen,
   Pencil,
   Plus,
+  RefreshCw,
   Shield,
   Sun,
   Trash2,
   X,
 } from "lucide-react";
-import type { AuthUser } from "../auth";
+import type { AuthStatus, AuthUser } from "../auth";
 import type { ConversationSummary } from "../conversations";
 import type { CurriculumTopic } from "../types/api";
 import PillNav, { type PillNavItem } from "./PillNav";
@@ -67,6 +68,8 @@ interface AppShellProps {
   onOpenLanding?: () => void;
   authEnabled?: boolean;
   authUser?: AuthUser | null;
+  authStatus?: AuthStatus;
+  onRetryAuth?: () => void;
   onSignInWithGoogle?: () => void;
   onSignOut?: () => void;
   onOpenPrivacy?: () => void;
@@ -134,6 +137,8 @@ export function AppShell({
   onOpenLanding,
   authEnabled = false,
   authUser = null,
+  authStatus = "ready",
+  onRetryAuth,
   onSignInWithGoogle,
   onSignOut,
   onOpenPrivacy,
@@ -741,6 +746,20 @@ export function AppShell({
                 {authUser.name || authUser.email}
               </span>
             </button>
+          ) : authStatus === "loading" ? (
+            <div className="flex flex-col min-w-0 flex-1">
+              <span className="text-body-sm font-medium text-ink truncate">QueryTutor</span>
+              <span className="font-mono text-label-sm text-ink-subtle truncate">
+                Checking session...
+              </span>
+            </div>
+          ) : authStatus === "error" ? (
+            <div className="flex flex-col min-w-0 flex-1">
+              <span className="text-body-sm font-medium text-ink truncate">QueryTutor</span>
+              <span className="text-label-sm text-error-tint-text truncate">
+                Session unavailable
+              </span>
+            </div>
           ) : (
             <div className="flex flex-col min-w-0 flex-1">
               <span className="text-body-sm font-medium text-ink truncate">QueryTutor</span>
@@ -767,7 +786,18 @@ export function AppShell({
             />
           </div>
         </div>
-        {!authUser && authEnabled && onSignInWithGoogle && (
+        {!authUser && authStatus === "error" && onRetryAuth && (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => onRetryAuth()}
+            className="w-full justify-center"
+          >
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Retry</span>
+          </Button>
+        )}
+        {!authUser && authStatus === "ready" && authEnabled && onSignInWithGoogle && (
           <Button
             variant="secondary"
             size="sm"
@@ -931,6 +961,25 @@ export function AppShell({
               )}
             </button>
           </div>
+        ) : authStatus === "loading" ? (
+          <span
+            role="status"
+            aria-label="Checking session"
+            title="Checking session"
+            className="flex h-10 w-10 items-center justify-center rounded-md text-ink-subtle"
+          >
+            <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" />
+          </span>
+        ) : authStatus === "error" ? (
+          <button
+            type="button"
+            onClick={() => onRetryAuth?.()}
+            aria-label="Retry session check"
+            title="Session unavailable"
+            className="flex h-10 w-10 items-center justify-center rounded-md border border-border bg-error-tint text-error-tint-text transition-colors hover:bg-surface-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+          </button>
         ) : authEnabled && onSignInWithGoogle ? (
           <button
             type="button"

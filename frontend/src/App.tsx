@@ -13,6 +13,7 @@ import {
   getGoogleLoginUrl,
   logoutUser,
   shouldLoadExercises,
+  type AuthStatus,
   type AuthUser,
   type CloudSyncCoordinator,
 } from "./auth";
@@ -119,6 +120,8 @@ export default function App() {
   });
   const [authEnabled, setAuthEnabled] = useState(false);
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authStatus, setAuthStatus] = useState<AuthStatus>("loading");
+  const authCheckSeqRef = useRef(0);
   const [authError, setAuthError] = useState<string | null>(() => {
     if (typeof window === "undefined") return null;
     const params = new URLSearchParams(window.location.search);
@@ -252,45 +255,70 @@ export default function App() {
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    void fetchAuthMe(API_BASE).then((res) => {
-      if (!active) return;
+  const runAuthCheck = useCallback(async () => {
+    const seq = ++authCheckSeqRef.current;
+    setAuthStatus("loading");
+    const res = await fetchAuthMe(API_BASE);
+    if (seq !== authCheckSeqRef.current) return;
+
+    if (res.authenticated && res.user) {
       setAuthEnabled(res.auth_enabled);
-      if (res.authenticated && res.user) {
-        setAuthUser(res.user);
-        setSessionMode("authenticated");
-        setConversationsLoading(true);
-        void listConversations(API_BASE)
-          .then((items) => {
-            if (!active) return;
-            setConversations(items);
-          })
-          .catch(() => {
-            // Non-blocking: sidebar stays usable if history fails to load.
-          })
-          .finally(() => {
-            if (active) setConversationsLoading(false);
-          });
-        void cloudSyncRef.current?.startInitialMerge(
-          learnerStateRef.current,
-          (merged) => {
-            if (!active) return;
-            skipNextRemoteSaveRef.current = true;
-            setLearnerState(merged);
-          },
-        );
-      } else {
-        setAuthUser(null);
-        setConversations([]);
-        setActiveConversationId(null);
-        cloudSyncRef.current?.reset();
+      setAuthUser(res.user);
+      setAuthStatus("ready");
+      setSessionMode("authenticated");
+      try {
+        window.localStorage.removeItem("qt-session-mode");
+      } catch {
+        // Ignore storage errors cleanly.
       }
-    });
-    return () => {
-      active = false;
-    };
+      setConversationsLoading(true);
+      void listConversations(API_BASE)
+        .then((items) => {
+          if (seq !== authCheckSeqRef.current) return;
+          setConversations(items);
+        })
+        .catch(() => {
+          // Non-blocking: sidebar stays usable if history fails to load.
+        })
+        .finally(() => {
+          if (seq === authCheckSeqRef.current) {
+            setConversationsLoading(false);
+          }
+        });
+      void cloudSyncRef.current?.startInitialMerge(
+        learnerStateRef.current,
+        (merged) => {
+          if (seq !== authCheckSeqRef.current) return;
+          skipNextRemoteSaveRef.current = true;
+          setLearnerState(merged);
+        },
+      );
+      return;
+    }
+
+    if (res.transient_error) {
+      setAuthStatus("error");
+      return;
+    }
+
+    setAuthEnabled(res.auth_enabled);
+    setAuthUser(null);
+    setAuthStatus("ready");
+    setConversations([]);
+    setActiveConversationId(null);
+    cloudSyncRef.current?.reset();
   }, []);
+
+  useEffect(() => {
+    void runAuthCheck();
+    return () => {
+      authCheckSeqRef.current += 1;
+    };
+  }, [runAuthCheck]);
+
+  const handleRetryAuth = useCallback(() => {
+    void runAuthCheck();
+  }, [runAuthCheck]);
 
   const fetchCurriculum = useCallback(async () => {
     setCurriculumLoading(true);
@@ -786,6 +814,7 @@ export default function App() {
     cloudSyncRef.current?.reset();
     void logoutUser(API_BASE);
     setAuthUser(null);
+    setAuthStatus("ready");
     setConversations([]);
     setActiveConversationId(null);
     setMessages([]);
@@ -885,6 +914,8 @@ export default function App() {
       onOpenLanding={handleOpenLanding}
       authEnabled={authEnabled}
       authUser={authUser}
+      authStatus={authStatus}
+      onRetryAuth={handleRetryAuth}
       onSignInWithGoogle={handleSignInWithGoogle}
       onSignOut={handleSignOut}
       onOpenPrivacy={handleOpenPrivacy}

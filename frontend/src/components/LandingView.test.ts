@@ -363,4 +363,85 @@ describe("LandingView", () => {
     expect(signedInRailHtml).toContain("ada@example.com");
     expect(signedInRailHtml).toContain("Sign out");
   });
+
+  it("renders honest loading and error footer states instead of Guest when authStatus is loading or error", () => {
+    const loadingExpanded = renderToStaticMarkup(
+      createElement(AppShell, {
+        theme: "dark",
+        onToggleTheme: () => {},
+        activeMode: "ask",
+        onChangeMode: () => {},
+        onNewSession: () => {},
+        topics: [],
+        selectedTopicId: null,
+        completedTopicIds: [],
+        onSelectSidebarTopic: () => {},
+        authEnabled: true,
+        authStatus: "loading",
+        children: createElement("div", null, "Body"),
+      })
+    );
+    expect(loadingExpanded).toContain("Checking session...");
+    expect(loadingExpanded).not.toContain("Guest");
+
+    const loadingRail = renderToStaticMarkup(
+      createElement(AppShell, {
+        theme: "dark",
+        onToggleTheme: () => {},
+        activeMode: "ask",
+        onChangeMode: () => {},
+        onNewSession: () => {},
+        topics: [],
+        selectedTopicId: null,
+        completedTopicIds: [],
+        onSelectSidebarTopic: () => {},
+        authEnabled: true,
+        authStatus: "loading",
+        defaultSidebarOpen: false,
+        children: createElement("div", null, "Body"),
+      })
+    );
+    expect(loadingRail).toContain('aria-label="Checking session"');
+
+    const errorExpanded = renderToStaticMarkup(
+      createElement(AppShell, {
+        theme: "dark",
+        onToggleTheme: () => {},
+        activeMode: "ask",
+        onChangeMode: () => {},
+        onNewSession: () => {},
+        topics: [],
+        selectedTopicId: null,
+        completedTopicIds: [],
+        onSelectSidebarTopic: () => {},
+        authEnabled: true,
+        authStatus: "error",
+        onRetryAuth: () => {},
+        children: createElement("div", null, "Body"),
+      })
+    );
+    expect(errorExpanded).toContain("Session unavailable");
+    expect(errorExpanded).toContain("Retry");
+    expect(errorExpanded).not.toContain("Guest");
+
+    const errorRail = renderToStaticMarkup(
+      createElement(AppShell, {
+        theme: "dark",
+        onToggleTheme: () => {},
+        activeMode: "ask",
+        onChangeMode: () => {},
+        onNewSession: () => {},
+        topics: [],
+        selectedTopicId: null,
+        completedTopicIds: [],
+        onSelectSidebarTopic: () => {},
+        authEnabled: true,
+        authStatus: "error",
+        onRetryAuth: () => {},
+        defaultSidebarOpen: false,
+        children: createElement("div", null, "Body"),
+      })
+    );
+    expect(errorRail).toContain('aria-label="Retry session check"');
+  });
 });
