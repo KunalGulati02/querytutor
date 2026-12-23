@@ -4,7 +4,11 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, it, expect } from "vitest";
-import { AppShell } from "./AppShell";
+import {
+  AppShell,
+  shouldDismissProfileMenuOnKeyDown,
+  shouldDismissProfileMenuOnPointerDown,
+} from "./AppShell";
 import { LandingView } from "./LandingView";
 import { PrivacyView } from "./PrivacyView";
 
@@ -115,7 +119,7 @@ describe("LandingView", () => {
     expect(html).not.toContain("doc pages");
   });
 
-  it("renders signed-in user avatar and email in AppShell", () => {
+  it("renders signed-in avatar and name in sidebar footer without header pill or inline email", () => {
     const html = renderToStaticMarkup(
       createElement(AppShell, {
         theme: "dark",
@@ -139,8 +143,55 @@ describe("LandingView", () => {
       })
     );
     expect(html).toContain("Ada Lovelace");
-    expect(html).toContain("ada@example.com");
     expect(html).toContain('referrerPolicy="no-referrer"');
-    expect(html).toContain('aria-label="Sign out"');
+    expect(html).toContain('aria-haspopup="menu"');
+    expect(html).toContain('aria-expanded="false"');
+    // Email and Sign out must stay hidden until the profile menu is opened.
+    expect(html).not.toContain("ada@example.com");
+    expect(html).not.toContain('aria-label="Sign out"');
+    // Top header bar must not contain an account pill.
+    const header = html.match(/<header[\s\S]*?<\/header>/)?.[0] ?? "";
+    expect(header).not.toContain("Ada Lovelace");
+    expect(header).not.toContain("Sign in");
+  });
+
+  it("renders upward profile popover with email and Sign out when open, and dismisses on outside click or Escape", () => {
+    const html = renderToStaticMarkup(
+      createElement(AppShell, {
+        theme: "light",
+        onToggleTheme: () => {},
+        activeMode: "ask",
+        onChangeMode: () => {},
+        onNewSession: () => {},
+        topics: [],
+        selectedTopicId: null,
+        completedTopicIds: [],
+        onSelectSidebarTopic: () => {},
+        authEnabled: true,
+        authUser: {
+          id: "u1",
+          email: "ada@example.com",
+          name: "Ada Lovelace",
+          avatar_url: "https://lh3.googleusercontent.com/a/avatar",
+        },
+        defaultProfileMenuOpen: true,
+        onSignOut: () => {},
+        children: createElement("div", null, "Body"),
+      })
+    );
+    expect(html).toContain('role="menu"');
+    expect(html).toContain('aria-expanded="true"');
+    expect(html).toContain("bottom-full");
+    expect(html).toContain("ada@example.com");
+    expect(html).toContain('role="menuitem"');
+    expect(html).toContain("Sign out");
+
+    const insideNode = {} as Node;
+    const outsideNode = {} as Node;
+    const container = { contains: (n: Node) => n === insideNode };
+    expect(shouldDismissProfileMenuOnPointerDown(insideNode, [container])).toBe(false);
+    expect(shouldDismissProfileMenuOnPointerDown(outsideNode, [container])).toBe(true);
+    expect(shouldDismissProfileMenuOnKeyDown("Escape")).toBe(true);
+    expect(shouldDismissProfileMenuOnKeyDown("Enter")).toBe(false);
   });
 });

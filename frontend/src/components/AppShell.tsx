@@ -57,7 +57,20 @@ interface AppShellProps {
   authUser?: AuthUser | null;
   onSignInWithGoogle?: () => void;
   onSignOut?: () => void;
+  defaultProfileMenuOpen?: boolean;
   children: ReactNode;
+}
+
+export function shouldDismissProfileMenuOnPointerDown(
+  target: Node | null,
+  containers: Array<{ contains: (node: Node) => boolean } | null>,
+): boolean {
+  if (!target) return false;
+  return !containers.some((c) => Boolean(c && c.contains(target)));
+}
+
+export function shouldDismissProfileMenuOnKeyDown(key: string): boolean {
+  return key === "Escape";
 }
 
 function getInitials(user: AuthUser): string {
@@ -86,11 +99,15 @@ export function AppShell({
   authUser = null,
   onSignInWithGoogle,
   onSignOut,
+  defaultProfileMenuOpen = false,
   children,
 }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(defaultProfileMenuOpen);
+  const desktopProfileRef = useRef<HTMLDivElement | null>(null);
+  const mobileProfileRef = useRef<HTMLDivElement | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const wasMobileDrawerOpenRef = useRef(false);
@@ -99,14 +116,41 @@ export function AppShell({
   const dismissMobileDrawer = useCallback(() => {
     restoreFocusOnCloseRef.current = true;
     setMobileDrawerOpen(false);
+    setProfileMenuOpen(false);
   }, []);
+
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        shouldDismissProfileMenuOnPointerDown(event.target as Node | null, [
+          desktopProfileRef.current,
+          mobileProfileRef.current,
+        ])
+      ) {
+        setProfileMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (shouldDismissProfileMenuOnKeyDown(event.key)) {
+        event.preventDefault();
+        setProfileMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [profileMenuOpen]);
 
   useEffect(() => {
     if (mobileDrawerOpen) {
       wasMobileDrawerOpenRef.current = true;
       closeButtonRef.current?.focus();
       const handleKeyDown = (event: KeyboardEvent) => {
-        if (event.key === "Escape") {
+        if (event.key === "Escape" && !profileMenuOpen) {
           event.preventDefault();
           dismissMobileDrawer();
         }
@@ -122,7 +166,7 @@ export function AppShell({
         menuButtonRef.current?.focus();
       }
     }
-  }, [mobileDrawerOpen, dismissMobileDrawer]);
+  }, [mobileDrawerOpen, profileMenuOpen, dismissMobileDrawer]);
 
   const completedSet = new Set(completedTopicIds);
   const sidebarTopics: CurriculumTopicItem[] =
@@ -297,16 +341,89 @@ export function AppShell({
         </div>
       </div>
 
-      <div className="flex flex-col gap-2 border-t border-border bg-surface p-4">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex flex-col min-w-0 flex-1">
-            <span className="text-body-sm font-medium text-ink truncate">
-              {authUser ? authUser.name || authUser.email : "QueryTutor"}
-            </span>
-            <span className="font-mono text-label-sm text-ink-subtle truncate">
-              {authUser ? authUser.email : "Guest"}
-            </span>
+      <div
+        ref={isMobileDrawer ? mobileProfileRef : desktopProfileRef}
+        className="relative flex flex-col gap-2 border-t border-border bg-surface p-4"
+      >
+        {authUser && profileMenuOpen && (
+          <div
+            role="menu"
+            aria-label="Account menu"
+            className="absolute bottom-full left-3 right-3 z-50 mb-2 overflow-hidden rounded-lg border border-border bg-surface-card dark:bg-surface-high shadow-lg"
+          >
+            <div className="flex flex-col gap-0.5 px-3 py-2.5">
+              <span
+                className="text-body-sm font-medium text-ink truncate"
+                title={authUser.name || authUser.email}
+              >
+                {authUser.name || authUser.email}
+              </span>
+              <span
+                className="font-mono text-label-sm text-ink-subtle truncate"
+                title={authUser.email}
+              >
+                {authUser.email}
+              </span>
+            </div>
+            <div className="border-t border-border p-1">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setProfileMenuOpen(false);
+                  setMobileDrawerOpen(false);
+                  if (onSignOut) {
+                    onSignOut();
+                  } else {
+                    onOpenLanding?.();
+                  }
+                }}
+                aria-label="Sign out"
+                className="flex min-h-9 w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-body-sm font-medium text-ink transition-colors hover:bg-surface-high dark:hover:bg-surface-highest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Sign out</span>
+              </button>
+            </div>
           </div>
+        )}
+
+        <div className="flex items-center justify-between gap-2">
+          {authUser ? (
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={profileMenuOpen}
+              onClick={() => setProfileMenuOpen((v) => !v)}
+              className="flex flex-1 min-w-0 items-center gap-2.5 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-surface-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              {authUser.avatar_url && !avatarFailed ? (
+                <img
+                  src={authUser.avatar_url}
+                  alt={authUser.name || authUser.email}
+                  referrerPolicy="no-referrer"
+                  onError={() => setAvatarFailed(true)}
+                  className="h-8 w-8 shrink-0 rounded-full border border-border object-cover"
+                />
+              ) : (
+                <span
+                  aria-label={authUser.name || authUser.email}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-accent-soft text-label-sm font-medium text-accent"
+                >
+                  {getInitials(authUser)}
+                </span>
+              )}
+              <span className="text-body-sm font-medium text-ink truncate">
+                {authUser.name || authUser.email}
+              </span>
+            </button>
+          ) : (
+            <div className="flex flex-col min-w-0 flex-1">
+              <span className="text-body-sm font-medium text-ink truncate">QueryTutor</span>
+              <span className="font-mono text-label-sm text-ink-subtle truncate">Guest</span>
+            </div>
+          )}
+
           <div className="flex items-center gap-2 shrink-0">
             <Sun
               className={`h-3.5 w-3.5 ${theme === "light" ? "text-accent" : "text-ink-subtle"}`}
@@ -339,16 +456,12 @@ export function AppShell({
             <span>Sign in with Google</span>
           </Button>
         )}
-        {(authUser ? onSignOut ?? onOpenLanding : onOpenLanding) && (
+        {!authUser && onOpenLanding && (
           <Button
             variant="ghost"
             size="sm"
             onClick={() => {
-              if (authUser && onSignOut) {
-                onSignOut();
-              } else {
-                onOpenLanding?.();
-              }
+              onOpenLanding();
               setMobileDrawerOpen(false);
             }}
             aria-label="Sign out"
@@ -461,40 +574,7 @@ export function AppShell({
             />
           </div>
 
-          <div className="hidden sm:flex items-center justify-end min-w-10 shrink-0">
-            {authUser ? (
-              <div
-                className="flex items-center gap-2"
-                title={authUser.name ? `${authUser.name} (${authUser.email})` : authUser.email}
-              >
-                {authUser.avatar_url && !avatarFailed ? (
-                  <img
-                    src={authUser.avatar_url}
-                    alt={authUser.name || authUser.email}
-                    referrerPolicy="no-referrer"
-                    onError={() => setAvatarFailed(true)}
-                    className="h-8 w-8 rounded-full border border-border object-cover"
-                  />
-                ) : (
-                  <span
-                    aria-label={authUser.name || authUser.email}
-                    className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-accent-soft text-label-sm font-medium text-accent"
-                  >
-                    {getInitials(authUser)}
-                  </span>
-                )}
-                <span className="hidden md:inline max-w-[120px] truncate text-label-sm text-ink-muted">
-                  {authUser.name || authUser.email}
-                </span>
-              </div>
-            ) : authEnabled && onSignInWithGoogle ? (
-              <Button variant="ghost" size="sm" onClick={onSignInWithGoogle}>
-                <span>Sign in</span>
-              </Button>
-            ) : (
-              <div className="w-10" aria-hidden="true" />
-            )}
-          </div>
+          <div className="hidden sm:block w-10 shrink-0" aria-hidden="true" />
         </header>
 
         <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
