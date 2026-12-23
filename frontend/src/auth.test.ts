@@ -7,6 +7,7 @@ import {
   logoutUser,
   mergeRemoteProgress,
   saveRemoteProgress,
+  shouldLoadExercises,
 } from "./auth";
 import type { StoredLearnerState } from "./practice/progress";
 
@@ -150,5 +151,21 @@ describe("createCloudSyncCoordinator race-condition guard", () => {
 
     await coord.flushSaveNow(SAMPLE_STATE);
     expect(saveFn).not.toHaveBeenCalled();
+  });
+});
+
+describe("shouldLoadExercises", () => {
+  it("triggers exercise loading for both guest and authenticated sessions when entering practice or progress", () => {
+    expect(shouldLoadExercises("authenticated", "practice", false)).toBe(true);
+    expect(shouldLoadExercises("authenticated", "progress", false)).toBe(true);
+    expect(shouldLoadExercises("guest", "practice", false)).toBe(true);
+    expect(shouldLoadExercises("guest", "progress", false)).toBe(true);
+
+    // Should not load on landing, on ask/learn, or once already loaded.
+    expect(shouldLoadExercises("landing", "practice", false)).toBe(false);
+    expect(shouldLoadExercises("authenticated", "ask", false)).toBe(false);
+    expect(shouldLoadExercises("authenticated", "learn", false)).toBe(false);
+    expect(shouldLoadExercises("authenticated", "practice", true)).toBe(false);
+    expect(shouldLoadExercises("authenticated", "progress", true)).toBe(false);
   });
 });

@@ -12,6 +12,7 @@ import {
   formatAuthError,
   getGoogleLoginUrl,
   logoutUser,
+  shouldLoadExercises,
   type AuthUser,
   type CloudSyncCoordinator,
 } from "./auth";
@@ -307,11 +308,7 @@ export default function App() {
   }, [practiceExercises]);
 
   useEffect(() => {
-    if (
-      sessionMode === "guest" &&
-      (activeMode === "practice" || activeMode === "progress") &&
-      practiceExercises === null
-    ) {
+    if (shouldLoadExercises(sessionMode, activeMode, practiceExercises !== null)) {
       void ensureExercisesLoaded();
     }
   }, [sessionMode, activeMode, practiceExercises, ensureExercisesLoaded]);

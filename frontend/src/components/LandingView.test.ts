@@ -67,8 +67,13 @@ describe("LandingView", () => {
       })
     );
     expect(html).toContain("Privacy Notice");
+    expect(html).toContain("Last updated: December 2026");
     expect(html).toContain("Back to QueryTutor");
-    expect(html).toContain("PostgreSQL");
+    expect(html).toContain("Signed-in Mode (Google)");
+    expect(html).toContain("Guest Mode");
+    expect(html).toContain("What We Never Collect");
+    expect(html).toContain("Your Controls");
+    expect(html).toContain("Postgres");
     expect(html).toContain("localStorage");
   });
 

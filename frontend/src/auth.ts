@@ -21,6 +21,18 @@ export function getGoogleLoginUrl(apiBase: string): string {
   return `${normalizeBase(apiBase)}/auth/google/login`;
 }
 
+export function shouldLoadExercises(
+  sessionMode: "landing" | "guest" | "authenticated",
+  activeMode: "ask" | "learn" | "practice" | "progress",
+  exercisesLoaded: boolean,
+): boolean {
+  return (
+    sessionMode !== "landing" &&
+    (activeMode === "practice" || activeMode === "progress") &&
+    !exercisesLoaded
+  );
+}
+
 export function formatAuthError(code: string): string {
   if (code === "cancelled") {
     return "Google sign-in was cancelled. You can try again or continue as guest.";
