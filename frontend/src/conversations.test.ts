@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildAskHistory } from "./askConversation";
 import {
   deleteConversation,
+  deleteConversationAttachment,
   getConversation,
   hydrateConversationMessages,
   listConversations,
@@ -75,6 +76,28 @@ describe("conversations API client", () => {
       method: "DELETE",
       credentials: "include",
     });
+
+    const fetchAttDel = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ deleted: true, id: "att-1", conversation_id: "conv-1" }),
+      })
+      .mockResolvedValueOnce({ ok: false, status: 404 });
+    vi.stubGlobal("fetch", fetchAttDel);
+
+    const attDel = await deleteConversationAttachment("/api", "conv-1", "att-1");
+    expect(attDel).toEqual({ deleted: true, id: "att-1", conversation_id: "conv-1" });
+    expect(fetchAttDel).toHaveBeenCalledWith(
+      "/api/conversations/conv-1/attachments/att-1",
+      {
+        method: "DELETE",
+        credentials: "include",
+      },
+    );
+    await expect(
+      deleteConversationAttachment("/api", "conv-1", "missing"),
+    ).rejects.toThrow("Failed to remove attachment (404)");
   });
 });
 
@@ -110,13 +133,24 @@ describe("conversation hydration and state helpers", () => {
         seq: 1,
         role: "user",
         content: "What are indexes?",
-        payload: null,
+        payload: {
+          attachment: {
+            id: "att-1",
+            filename: "lab3.pdf",
+            page_count: 2,
+            char_count: 140,
+            truncated: false,
+            saved: true,
+          },
+        },
         created_at: "2026-12-23T10:00:00Z",
       },
     ];
 
     const hydrated = hydrateConversationMessages(persisted);
     expect(hydrated.map((m) => m.role)).toEqual(["user", "assistant"]);
+    expect(hydrated[0].attachment?.filename).toBe("lab3.pdf");
+    expect(hydrated[0].attachment?.saved).toBe(true);
     expect(hydrated[1].citations).toHaveLength(1);
     expect(hydrated[1].citations?.[0].page_title).toBe("CREATE INDEX");
     expect(hydrated[1].example?.sql).toBe("SELECT * FROM students;");

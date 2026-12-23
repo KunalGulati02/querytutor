@@ -19,6 +19,7 @@ import {
 } from "./auth";
 import {
   deleteConversation,
+  deleteConversationAttachment,
   getConversation,
   hydrateConversationMessages,
   listConversations,
@@ -26,6 +27,10 @@ import {
   upsertConversationSummary,
   type ConversationSummary,
 } from "./conversations";
+import {
+  extractPdfAttachment,
+  type ExtractedPdfAttachment,
+} from "./pdfAttachment";
 import {
   appendAttemptLog,
   clearAttemptHistory,
@@ -41,9 +46,11 @@ import {
 } from "./practice/progress";
 import type { Exercise } from "./practice/types";
 import type {
+  AskAttachment,
   AskResponse,
   ChatMessage,
   Citation,
+  ConversationAttachment,
   CurriculumTopic,
   IngestedPage,
   LessonResponse,
@@ -170,6 +177,15 @@ export default function App() {
   const convLoadSeqRef = useRef(0);
   const convAbortRef = useRef<AbortController | null>(null);
   const [draft, setDraft] = useState("");
+  const [pendingAttachment, setPendingAttachment] =
+    useState<ExtractedPdfAttachment | null>(null);
+  const [saveAttachment, setSaveAttachment] = useState<boolean>(true);
+  const [extractingPdf, setExtractingPdf] = useState<boolean>(false);
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
+  const [activeAttachments, setActiveAttachments] = useState<ConversationAttachment[]>(
+    [],
+  );
+  const [removingAttachmentId, setRemovingAttachmentId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [slowRequest, setSlowRequest] = useState(false);
   const slowTimerRef = useRef<number | null>(null);
@@ -439,12 +455,25 @@ export default function App() {
     const coordinator = askCoordinatorRef.current!;
     const history = buildAskHistory(messages, 4);
     const targetConversationId = authUser ? activeConversationId : null;
+    const attachedForTurn = pendingAttachment;
+    const saveForTurn = authUser ? saveAttachment : false;
     const reqToken = coordinator.beginRequest();
 
+    const userMsgId = `user-${Date.now()}`;
     const userMsg: ChatMessage = {
-      id: `user-${Date.now()}`,
+      id: userMsgId,
       role: "user",
       content: cleanQ,
+      attachment: attachedForTurn
+        ? {
+          id: null,
+          filename: attachedForTurn.filename,
+          page_count: attachedForTurn.page_count,
+          char_count: attachedForTurn.char_count,
+          truncated: attachedForTurn.truncated,
+          saved: saveForTurn,
+        }
+        : null,
       timestamp: formatNow(),
     };
 
@@ -465,9 +494,20 @@ export default function App() {
         dialect: "sqlite";
         history: ReturnType<typeof buildAskHistory>;
         conversation_id?: string;
+        attachment?: AskAttachment;
+        save_attachment?: boolean;
       } = { question: cleanQ, dialect: "sqlite", history };
       if (targetConversationId) {
         askBody.conversation_id = targetConversationId;
+      }
+      if (attachedForTurn) {
+        askBody.attachment = {
+          filename: attachedForTurn.filename,
+          page_count: attachedForTurn.page_count,
+          pages: attachedForTurn.pages,
+          truncated: attachedForTurn.truncated,
+        };
+        askBody.save_attachment = saveForTurn;
       }
       const resp = await fetch(`${API_BASE}/ask`, {
         method: "POST",
@@ -504,6 +544,32 @@ export default function App() {
             updated_at: nowIso,
           });
         });
+      }
+
+      if (attachedForTurn && authUser) {
+        setPendingAttachment(null);
+        setSaveAttachment(true);
+        const returnedAtt = data.active_attachment;
+        if (saveForTurn && returnedAtt && returnedAtt.id) {
+          const savedItem: ConversationAttachment = {
+            id: returnedAtt.id,
+            filename: returnedAtt.filename,
+            page_count: returnedAtt.page_count,
+            char_count: returnedAtt.char_count,
+            truncated: returnedAtt.truncated,
+            pages: attachedForTurn.pages,
+            created_at: new Date().toISOString(),
+          };
+          setActiveAttachments((prev) => {
+            const filtered = prev.filter((a) => a.id !== savedItem.id);
+            return [...filtered, savedItem];
+          });
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === userMsgId ? { ...m, attachment: returnedAtt } : m,
+            ),
+          );
+        }
       }
 
       const msgId = `assistant-${Date.now()}`;
@@ -579,6 +645,39 @@ export default function App() {
     }
   };
 
+  const handleSelectPdfFile = async (file: File) => {
+    setAttachmentError(null);
+    setExtractingPdf(true);
+    try {
+      const extracted = await extractPdfAttachment(file);
+      setPendingAttachment(extracted);
+      setSaveAttachment(true);
+    } catch (err) {
+      setAttachmentError(
+        err instanceof Error ? err.message : "Unable to read this PDF file.",
+      );
+    } finally {
+      setExtractingPdf(false);
+    }
+  };
+
+  const handleRemoveSavedAttachment = async (attachmentId: string) => {
+    if (!authUser || !activeConversationId) return;
+    setRemovingAttachmentId(attachmentId);
+    try {
+      await deleteConversationAttachment(API_BASE, activeConversationId, attachmentId);
+      setActiveAttachments((prev) => prev.filter((a) => a.id !== attachmentId));
+    } catch (err) {
+      setToast({
+        id: String(Date.now()),
+        tone: "error",
+        message: formatRequestError(err, "Unable to remove attached PDF."),
+      });
+    } finally {
+      setRemovingAttachmentId(null);
+    }
+  };
+
   const handleNewSession = () => {
     convAbortRef.current?.abort();
     convLoadSeqRef.current += 1;
@@ -590,6 +689,10 @@ export default function App() {
     setActiveConversationId(null);
     setMessages([]);
     setDraft("");
+    setPendingAttachment(null);
+    setSaveAttachment(true);
+    setAttachmentError(null);
+    setActiveAttachments([]);
     setDrawerState({ citation: null, allCitations: [], answerText: "" });
   };
 
@@ -606,6 +709,10 @@ export default function App() {
     setActiveMode("ask");
     setActiveConversationId(conversationId);
     setMessages([]);
+    setPendingAttachment(null);
+    setSaveAttachment(true);
+    setAttachmentError(null);
+    setActiveAttachments([]);
     setDrawerState({ citation: null, allCitations: [], answerText: "" });
     setConversationDetailLoading(true);
 
@@ -614,6 +721,7 @@ export default function App() {
         if (seq !== convLoadSeqRef.current || controller.signal.aborted) return;
         const hydrated = hydrateConversationMessages(detail.messages);
         setMessages(hydrated);
+        setActiveAttachments(detail.attachments ?? []);
       })
       .catch((err) => {
         if (seq !== convLoadSeqRef.current || controller.signal.aborted) return;
@@ -818,6 +926,10 @@ export default function App() {
     setConversations([]);
     setActiveConversationId(null);
     setMessages([]);
+    setPendingAttachment(null);
+    setSaveAttachment(true);
+    setAttachmentError(null);
+    setActiveAttachments([]);
     skipNextLocalSaveRef.current = true;
     skipNextRemoteSaveRef.current = true;
     const empty = resetAllProgressState();
@@ -1022,6 +1134,25 @@ export default function App() {
               setDrawerState({ citation, allCitations, answerText })
             }
             activeCitation={drawerState.citation}
+            isAuthenticated={Boolean(authUser)}
+            pendingAttachment={pendingAttachment}
+            saveAttachment={saveAttachment}
+            onSaveAttachmentChange={setSaveAttachment}
+            onSelectPdfFile={(file) => {
+              void handleSelectPdfFile(file);
+            }}
+            onClearPendingAttachment={() => {
+              setPendingAttachment(null);
+              setSaveAttachment(true);
+            }}
+            extractingPdf={extractingPdf}
+            attachmentError={attachmentError}
+            onDismissAttachmentError={() => setAttachmentError(null)}
+            activeAttachments={activeAttachments}
+            removingAttachmentId={removingAttachmentId}
+            onRemoveSavedAttachment={(attId) => {
+              void handleRemoveSavedAttachment(attId);
+            }}
           />
         )}
       </Suspense>

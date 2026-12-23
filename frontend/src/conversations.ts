@@ -1,4 +1,9 @@
-import type { AskResponse, ChatMessage } from "./types/api";
+import type {
+  AskAttachmentSummary,
+  AskResponse,
+  ChatMessage,
+  ConversationAttachment,
+} from "./types/api";
 
 export interface ConversationSummary {
   id: string;
@@ -7,18 +12,24 @@ export interface ConversationSummary {
   updated_at: string;
 }
 
+export type PersistedMessagePayload =
+  | (AskResponse & { attachment?: AskAttachmentSummary | null })
+  | { attachment?: AskAttachmentSummary | null }
+  | null;
+
 export interface PersistedConversationMessage {
   id: string;
   seq: number;
   role: "user" | "assistant";
   content: string;
-  payload: AskResponse | null;
+  payload: PersistedMessagePayload;
   created_at: string;
 }
 
 export interface ConversationDetailResponse {
   conversation: ConversationSummary;
   messages: PersistedConversationMessage[];
+  attachments?: ConversationAttachment[];
 }
 
 function normalizeBase(apiBase: string): string {
@@ -105,6 +116,28 @@ export async function deleteConversation(
   return (await resp.json()) as { deleted: boolean; id: string };
 }
 
+export async function deleteConversationAttachment(
+  apiBase: string,
+  conversationId: string,
+  attachmentId: string,
+): Promise<{ deleted: boolean; id: string; conversation_id: string }> {
+  const resp = await fetch(
+    `${normalizeBase(apiBase)}/conversations/${encodeURIComponent(conversationId)}/attachments/${encodeURIComponent(attachmentId)}`,
+    {
+      method: "DELETE",
+      credentials: "include",
+    },
+  );
+  if (!resp.ok) {
+    throw new Error(`Failed to remove attachment (${resp.status})`);
+  }
+  return (await resp.json()) as {
+    deleted: boolean;
+    id: string;
+    conversation_id: string;
+  };
+}
+
 export function hydrateConversationMessages(
   messages: PersistedConversationMessage[],
 ): ChatMessage[] {
@@ -112,14 +145,17 @@ export function hydrateConversationMessages(
   return sorted.map((m) => {
     const ts = formatMessageTime(m.created_at);
     if (m.role === "user") {
+      const att =
+        m.payload && "attachment" in m.payload ? (m.payload.attachment ?? null) : null;
       return {
         id: m.id,
         role: "user",
         content: m.content,
+        attachment: att,
         timestamp: ts,
       };
     }
-    const payload = m.payload;
+    const payload = m.payload as AskResponse | null;
     const kind = payload?.kind ?? "answer";
     const covered = payload?.covered;
     const example = kind === "answer" && covered ? (payload?.example ?? null) : null;

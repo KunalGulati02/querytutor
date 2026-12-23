@@ -92,6 +92,11 @@ export function PrivacyView({ theme, onToggleTheme, onBack }: PrivacyViewProps) 
               on any device.
             </p>
             <p className="text-body-sm text-ink-subtle">
+              When you attach a PDF in Ask Docs, its text is read directly in your browser and raw
+              PDF files are never stored. Extracted text from attached SQL PDFs is saved with
+              signed-in chats unless you select &quot;This message only&quot;.
+            </p>
+            <p className="text-body-sm text-ink-subtle">
               We use a single browser cookie to keep you signed in.
             </p>
           </Card>
@@ -145,7 +150,8 @@ export function PrivacyView({ theme, onToggleTheme, onBack }: PrivacyViewProps) 
             </p>
             <p className="border-t border-border pt-3">
               <span className="font-medium text-ink">Delete chats:</span> Delete any saved
-              conversation anytime from the sidebar.
+              conversation anytime from the sidebar, or remove an attached file anytime without
+              deleting the chat.
             </p>
             <p className="border-t border-border pt-3">
               <span className="font-medium text-ink">Sign out:</span> End your session and clear

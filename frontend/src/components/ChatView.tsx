@@ -7,11 +7,25 @@ import {
   ChevronRight,
   Copy,
   Database,
+  FileText,
+  Paperclip,
   RotateCcw,
+  X,
 } from "lucide-react";
-import type { AskExample, ChatMessage, Citation } from "../types/api";
+import type {
+  AskAttachmentSummary,
+  AskExample,
+  ChatMessage,
+  Citation,
+  ConversationAttachment,
+} from "../types/api";
 import type { DatasetSchemaInfo, ResultPreview } from "../practice/types";
+import type { ExtractedPdfAttachment } from "../pdfAttachment";
 import { extractReadTablesForSql } from "../practice/runner";
+import {
+  AttachmentPreviewModal,
+  type PreviewableAttachment,
+} from "./AttachmentPreviewModal";
 import { MarkdownWithCitations } from "./MarkdownWithCitations";
 import { formatCellValue, ResultPreviewTable } from "./PracticeResultPanel";
 import PromptBar from "./PromptBar";
@@ -272,6 +286,18 @@ interface ChatViewProps {
   onRetry: (question: string) => void;
   onOpenCitation: (citation: Citation, allCitations: Citation[], answerText: string) => void;
   activeCitation: Citation | null;
+  isAuthenticated?: boolean;
+  pendingAttachment?: ExtractedPdfAttachment | null;
+  saveAttachment?: boolean;
+  onSaveAttachmentChange?: (save: boolean) => void;
+  onSelectPdfFile?: (file: File) => void;
+  onClearPendingAttachment?: () => void;
+  extractingPdf?: boolean;
+  attachmentError?: string | null;
+  onDismissAttachmentError?: () => void;
+  activeAttachments?: ConversationAttachment[];
+  removingAttachmentId?: string | null;
+  onRemoveSavedAttachment?: (attachmentId: string) => void;
 }
 
 export function ChatView({
@@ -284,46 +310,218 @@ export function ChatView({
   onRetry,
   onOpenCitation,
   activeCitation,
+  isAuthenticated = false,
+  pendingAttachment = null,
+  saveAttachment = true,
+  onSaveAttachmentChange,
+  onSelectPdfFile,
+  onClearPendingAttachment,
+  extractingPdf = false,
+  attachmentError = null,
+  onDismissAttachmentError,
+  activeAttachments = [],
+  removingAttachmentId = null,
+  onRemoveSavedAttachment,
 }: ChatViewProps) {
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [previewAttachment, setPreviewAttachment] = useState<PreviewableAttachment | null>(
+    null,
+  );
 
   useEffect(() => {
     scrollEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
 
+  const latestSavedAttachment =
+    activeAttachments.length > 0
+      ? activeAttachments[activeAttachments.length - 1]
+      : null;
+
+  const findPreviewForSummary = (
+    summary: AskAttachmentSummary,
+  ): PreviewableAttachment | null => {
+    if (summary.id) {
+      const match = activeAttachments.find((a) => a.id === summary.id);
+      if (match) return match;
+    }
+    if (pendingAttachment && pendingAttachment.filename === summary.filename) {
+      return pendingAttachment;
+    }
+    return null;
+  };
+
+  const formatPageCount = (count: number) => (count === 1 ? "1 page" : `${count} pages`);
+
   const composer = (
-    <PromptBar
-      inputId="tutor-prompt"
-      inputAriaLabel="Ask a SQLite documentation question"
-      placeholder="Ask anything about SQLite syntax, functions, indexes, or transactions..."
-      value={draft}
-      onValueChange={onDraftChange}
-      disabled={loading}
-      busy={loading}
-      sources={[]}
-      commands={[]}
-      models={[]}
-      efforts={[]}
-      width={768}
-      radius={12}
-      background="var(--color-surface-card)"
-      color="var(--color-text)"
-      menuBackground="var(--color-surface-low)"
-      sparkColor="var(--color-accent)"
-      onSend={(text) => {
-        if (text.trim()) {
-          onSubmit(text.trim());
-        }
-      }}
-      footerHint={
-        <div className="flex items-center gap-2 text-ink-subtle min-w-0">
-          <Database className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
-          <span className="font-mono text-label-sm truncate">
-            Grounded in sqlite.org docs
-          </span>
+    <div className="flex flex-col gap-2">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".pdf,application/pdf"
+        aria-label="Attach SQL PDF"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) {
+            onSelectPdfFile?.(file);
+          }
+        }}
+      />
+
+      {attachmentError && (
+        <div
+          role="alert"
+          className="flex items-start justify-between gap-2 rounded-md border border-error bg-error-tint px-3 py-2 text-body-sm text-error-tint-text"
+        >
+          <span>{attachmentError}</span>
+          {onDismissAttachmentError && (
+            <button
+              type="button"
+              onClick={onDismissAttachmentError}
+              aria-label="Dismiss attachment error"
+              className="shrink-0 rounded p-1 text-error-tint-text hover:bg-surface-card/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
         </div>
-      }
-    />
+      )}
+
+      {pendingAttachment ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-surface-low px-3 py-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPreviewAttachment(pendingAttachment)}
+              className="flex min-w-0 items-center gap-2 rounded text-left text-body-sm font-medium text-ink hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              title={`Preview ${pendingAttachment.filename}`}
+            >
+              <FileText className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+              <span className="truncate">{pendingAttachment.filename}</span>
+            </button>
+            <span className="shrink-0 font-mono text-label-sm text-ink-subtle">
+              {formatPageCount(pendingAttachment.page_count)}
+            </span>
+            {pendingAttachment.truncated && <Chip tone="accent">Trimmed</Chip>}
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            {isAuthenticated ? (
+              <label className="flex items-center gap-2 text-label-sm text-ink-muted cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={!saveAttachment}
+                  onChange={(e) => onSaveAttachmentChange?.(!e.target.checked)}
+                  className="h-4 w-4 rounded border-border accent-accent"
+                />
+                <span>This message only</span>
+              </label>
+            ) : (
+              <span className="font-mono text-label-sm text-ink-subtle">Session only</span>
+            )}
+            {onClearPendingAttachment && (
+              <button
+                type="button"
+                onClick={onClearPendingAttachment}
+                aria-label="Remove attached PDF"
+                title="Remove attached PDF"
+                className="flex h-7 w-7 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-high hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
+      ) : (
+        latestSavedAttachment && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-surface-low px-3 py-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPreviewAttachment(latestSavedAttachment)}
+                className="flex min-w-0 items-center gap-2 rounded text-left text-body-sm font-medium text-ink hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                title={`Preview ${latestSavedAttachment.filename}`}
+              >
+                <FileText className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+                <span className="truncate">{latestSavedAttachment.filename}</span>
+              </button>
+              <span className="shrink-0 font-mono text-label-sm text-ink-subtle">
+                {formatPageCount(latestSavedAttachment.page_count)}
+              </span>
+              {latestSavedAttachment.truncated && <Chip tone="accent">Trimmed</Chip>}
+              <span className="hidden sm:inline text-label-sm text-ink-subtle">
+                Active for follow-ups
+              </span>
+            </div>
+
+            {onRemoveSavedAttachment && (
+              <button
+                type="button"
+                disabled={removingAttachmentId === latestSavedAttachment.id}
+                onClick={() => onRemoveSavedAttachment(latestSavedAttachment.id)}
+                className="rounded-md px-2 py-1 text-label-sm font-medium text-error-tint-text transition-colors hover:bg-error-tint disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                {removingAttachmentId === latestSavedAttachment.id ? "Removing..." : "Remove"}
+              </button>
+            )}
+          </div>
+        )
+      )}
+
+      <PromptBar
+        inputId="tutor-prompt"
+        inputAriaLabel="Ask a SQLite documentation question"
+        placeholder={
+          pendingAttachment || latestSavedAttachment
+            ? "Ask about the attached SQL file..."
+            : "Ask anything about SQLite syntax, functions, indexes, or transactions..."
+        }
+        value={draft}
+        onValueChange={onDraftChange}
+        disabled={loading}
+        busy={loading}
+        sources={[]}
+        commands={[]}
+        models={[]}
+        efforts={[]}
+        width={768}
+        radius={12}
+        background="var(--color-surface-card)"
+        color="var(--color-text)"
+        menuBackground="var(--color-surface-low)"
+        sparkColor="var(--color-accent)"
+        onSend={(text) => {
+          if (text.trim()) {
+            onSubmit(text.trim());
+          }
+        }}
+        footerHint={
+          <div className="flex flex-wrap items-center gap-3 text-ink-subtle min-w-0">
+            {onSelectPdfFile && (
+              <button
+                type="button"
+                disabled={loading || extractingPdf}
+                onClick={() => fileInputRef.current?.click()}
+                aria-label="Attach PDF"
+                title="Attach PDF (max 5 MB, 15 pages)"
+                className="inline-flex items-center gap-1 rounded-md border border-border bg-surface-low px-2 py-1 text-label-sm font-medium text-ink transition-colors hover:bg-surface-high disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <Paperclip className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                <span>{extractingPdf ? "Reading PDF..." : "Attach PDF"}</span>
+              </button>
+            )}
+            <div className="flex items-center gap-2 min-w-0">
+              <Database className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+              <span className="font-mono text-label-sm truncate">
+                Grounded in sqlite.org docs
+              </span>
+            </div>
+          </div>
+        }
+      />
+    </div>
   );
 
   if (messages.length === 0 && !loading) {
@@ -370,6 +568,10 @@ export function ChatView({
             ))}
           </div>
         </div>
+        <AttachmentPreviewModal
+          attachment={previewAttachment}
+          onClose={() => setPreviewAttachment(null)}
+        />
       </div>
     );
   }
@@ -381,6 +583,8 @@ export function ChatView({
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
           {messages.map((msg, idx) => {
             if (msg.role === "user") {
+              const msgAtt = msg.attachment ?? null;
+              const previewable = msgAtt ? findPreviewForSummary(msgAtt) : null;
               return (
                 <div key={msg.id} className="flex justify-end">
                   <div className="min-w-0 max-w-full sm:max-w-xl rounded-lg border border-border bg-surface-card p-4 shadow-sm">
@@ -392,6 +596,36 @@ export function ChatView({
                         {msg.timestamp}
                       </span>
                     </div>
+                    {msgAtt && (
+                      <div className="mb-2 flex flex-wrap items-center gap-2">
+                        {previewable ? (
+                          <button
+                            type="button"
+                            onClick={() => setPreviewAttachment(previewable)}
+                            className="inline-flex max-w-full items-center gap-2 rounded-md border border-border bg-surface-low px-2 py-1 text-left text-label-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                          >
+                            <FileText className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+                            <span className="truncate">{msgAtt.filename}</span>
+                            <span className="shrink-0 font-mono text-ink-subtle">
+                              {formatPageCount(msgAtt.page_count)}
+                            </span>
+                          </button>
+                        ) : (
+                          <span className="inline-flex max-w-full items-center gap-2 rounded-md border border-border bg-surface-low px-2 py-1 text-label-sm font-medium text-ink">
+                            <FileText className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+                            <span className="truncate">{msgAtt.filename}</span>
+                            <span className="shrink-0 font-mono text-ink-subtle">
+                              {formatPageCount(msgAtt.page_count)}
+                            </span>
+                          </span>
+                        )}
+                        {!msgAtt.saved && (
+                          <span className="font-mono text-label-sm text-ink-subtle">
+                            This message only
+                          </span>
+                        )}
+                      </div>
+                    )}
                     <p className="text-body-md text-ink break-words">{msg.content}</p>
                   </div>
                 </div>
@@ -507,6 +741,11 @@ export function ChatView({
       <div className="shrink-0 border-t border-border bg-bg px-4 py-4 sm:px-6">
         <div className="mx-auto w-full max-w-3xl">{composer}</div>
       </div>
+
+      <AttachmentPreviewModal
+        attachment={previewAttachment}
+        onClose={() => setPreviewAttachment(null)}
+      />
     </div>
   );
 }

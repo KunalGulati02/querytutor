@@ -21,6 +21,37 @@ export interface AskExample {
   sql: string;
 }
 
+export interface AskAttachmentPage {
+  page: number;
+  text: string;
+}
+
+export interface AskAttachment {
+  filename: string;
+  page_count: number;
+  pages: AskAttachmentPage[];
+  truncated: boolean;
+}
+
+export interface AskAttachmentSummary {
+  id?: string | null;
+  filename: string;
+  page_count: number;
+  char_count: number;
+  truncated: boolean;
+  saved: boolean;
+}
+
+export interface ConversationAttachment {
+  id: string;
+  filename: string;
+  page_count: number;
+  char_count: number;
+  truncated: boolean;
+  pages: AskAttachmentPage[];
+  created_at: string;
+}
+
 export interface AskResponse {
   kind?: AskResponseKind;
   covered: boolean;
@@ -30,6 +61,7 @@ export interface AskResponse {
   example?: AskExample | null;
   conversation_id?: string | null;
   conversation_title?: string | null;
+  active_attachment?: AskAttachmentSummary | null;
 }
 
 export interface IngestedPage {
@@ -50,6 +82,7 @@ export interface ChatMessage {
   example?: AskExample | null;
   exampleResult?: ResultPreview | null;
   exampleSchema?: DatasetSchemaInfo | null;
+  attachment?: AskAttachmentSummary | null;
   timestamp: string;
   error?: boolean;
 }
