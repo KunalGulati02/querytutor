@@ -121,14 +121,14 @@ export function PrivacyView({ theme, onToggleTheme, onBack }: PrivacyViewProps) 
             </span>
             <h2 className="text-headline-md text-ink">How we use your data</h2>
           </div>
-          <ul className="flex flex-col gap-2 text-body-md text-ink-muted list-disc pl-5">
-            <li>Your data is used only to run QueryTutor and keep your progress synced.</li>
-            <li>We do not sell your personal information, show ads, or use third-party tracking.</li>
-            <li>
+          <div className="flex flex-col gap-2 text-body-md text-ink-muted">
+            <p>Your data is used only to run QueryTutor and keep your progress synced.</p>
+            <p>We do not sell your personal information, show ads, or use third-party tracking.</p>
+            <p>
               Google sign-in only shares your basic profile and email. QueryTutor cannot access
               your Gmail, Drive, or other Google services.
-            </li>
-          </ul>
+            </p>
+          </div>
         </Card>
 
         <Card className="flex flex-col gap-3 p-6">
@@ -138,20 +138,20 @@ export function PrivacyView({ theme, onToggleTheme, onBack }: PrivacyViewProps) 
             </span>
             <h2 className="text-headline-md text-ink">Managing your data</h2>
           </div>
-          <ul className="flex flex-col gap-2 text-body-md text-ink-muted list-disc pl-5">
-            <li>
+          <div className="flex flex-col gap-3 text-body-md text-ink-muted">
+            <p>
               <span className="font-medium text-ink">Reset progress:</span> Clear your attempt
               history or reset all progress anytime from the Progress tab.
-            </li>
-            <li>
+            </p>
+            <p className="border-t border-border pt-3">
               <span className="font-medium text-ink">Sign out:</span> End your session and clear
               saved progress from the current browser.
-            </li>
-            <li>
+            </p>
+            <p className="border-t border-border pt-3">
               <span className="font-medium text-ink">Disconnect Google:</span> Remove QueryTutor
               anytime from your Google Account permissions.
-            </li>
-          </ul>
+            </p>
+          </div>
         </Card>
       </main>
     </div>
