@@ -3,8 +3,9 @@
 .env.*
 !.env.example
 
-# Raw downloaded data & vector/BM25 indexes
-data/
+# Raw downloaded data & vector/BM25 indexes (pin raw_docs snapshot only)
+data/*
+!data/raw_docs/
 
 # Node / Frontend
 node_modules/

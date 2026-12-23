@@ -12,15 +12,16 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu \
     && pip install --no-cache-dir -r requirements.txt
 
-# Copy backend application, documentation metadata, and practice SQL schemas
+# Copy backend application, documentation metadata, practice SQL schemas, and pinned docs
 COPY backend ./backend
 COPY SOURCES.md ./SOURCES.md
 COPY frontend/src/practice/datasets ./frontend/src/practice/datasets
+COPY data/raw_docs ./data/raw_docs
 
 # Pre-download the embedding model and build the SQLite docs index at image build time
 RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('BAAI/bge-small-en-v1.5')" \
-    && python -m backend.ingestion.download_docs \
-    && python -m backend.ingestion.indexer
+    && python -m backend.ingestion.indexer \
+    && python -c "from backend.config import get_settings; from backend.curriculum.lesson_service import compute_corpus_fingerprint; fp = compute_corpus_fingerprint(get_settings()); assert fp == '33ec33bec4549fcd', f'Corpus fingerprint mismatch: {fp}'; print('Verified corpus fingerprint:', fp)"
 
 # Lock HuggingFace/Transformers to offline mode at runtime and enforce safe production defaults
 ENV TRANSFORMERS_OFFLINE=1 \
