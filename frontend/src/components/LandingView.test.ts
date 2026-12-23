@@ -91,7 +91,7 @@ describe("LandingView", () => {
     expect(html).toContain('aria-checked="true"');
   });
 
-  it("renders sidebar footer with QueryTutor, Guest, Sign out, SquishSwitch, and logo while keeping header centered", () => {
+  it("renders guest sidebar footer with QueryTutor, Guest, Sign in with Google, SquishSwitch, and no Sign out", () => {
     const html = renderToStaticMarkup(
       createElement(AppShell, {
         theme: "dark",
@@ -104,6 +104,8 @@ describe("LandingView", () => {
         completedTopicIds: [],
         onSelectSidebarTopic: () => {},
         ingestedPageCount: 25,
+        authEnabled: true,
+        onSignInWithGoogle: () => {},
         onOpenLanding: () => {},
         children: createElement("div", null, "Body"),
       })
@@ -111,7 +113,9 @@ describe("LandingView", () => {
     expect(html).toContain('src="/logo.jpg"');
     expect(html).toContain("QueryTutor");
     expect(html).toContain("Guest");
-    expect(html).toContain('aria-label="Sign out"');
+    expect(html).toContain("Sign in with Google");
+    expect(html).not.toContain("Sign out");
+    expect(html).not.toContain('aria-label="Sign out"');
     expect(html).toContain('role="switch"');
     expect(html).not.toContain("SQLite Active");
     expect(html).not.toContain(">SQLite<");

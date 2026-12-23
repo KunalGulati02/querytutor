@@ -456,22 +456,6 @@ export function AppShell({
             <span>Sign in with Google</span>
           </Button>
         )}
-        {!authUser && onOpenLanding && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              onOpenLanding();
-              setMobileDrawerOpen(false);
-            }}
-            aria-label="Sign out"
-            title="Sign out"
-            className="w-full justify-start"
-          >
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-            <span>Sign out</span>
-          </Button>
-        )}
       </div>
     </div>
   );
