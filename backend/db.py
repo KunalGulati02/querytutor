@@ -8,7 +8,7 @@ import hashlib
 import json
 import secrets
 import threading
-from typing import Any, Dict, Optional, Protocol
+from typing import Any, Dict, List, Optional, Protocol, Tuple
 import uuid
 
 
@@ -28,6 +28,53 @@ class UserRecord:
     email: str
     name: str
     avatar_url: str
+
+
+@dataclass(frozen=True)
+class ConversationRecord:
+    """Conversation metadata stored per user."""
+
+    id: str
+    user_id: str
+    title: str
+    created_at: str
+    updated_at: str
+
+
+@dataclass(frozen=True)
+class ConversationMessageRecord:
+    """Single message within a persisted conversation."""
+
+    id: str
+    conversation_id: str
+    seq: int
+    role: str
+    content: str
+    payload: Optional[Dict[str, Any]]
+    created_at: str
+
+
+def generate_conversation_title(question: str) -> str:
+    """Create a concise conversation title from the first question without LLM calls."""
+    cleaned = " ".join(question.split()).strip()
+    if not cleaned:
+        return "New conversation"
+    if len(cleaned) <= 60:
+        return cleaned
+    prefix = cleaned[:60]
+    if cleaned[60] != " " and " " in prefix:
+        cut = prefix.rfind(" ")
+        if cut > 0:
+            prefix = prefix[:cut]
+    return prefix.rstrip() or "New conversation"
+
+
+def _to_iso_utc(dt: Any) -> str:
+    if isinstance(dt, datetime):
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+    return str(dt)
 
 
 def hash_session_token(raw_token: str) -> str:
@@ -61,6 +108,34 @@ class ProgressStore(Protocol):
 
     def save_progress(self, user_id: str, state: Dict[str, Any]) -> Dict[str, Any]: ...
 
+    def list_conversations(
+        self, user_id: str, limit: int = 50
+    ) -> List[ConversationRecord]: ...
+
+    def get_conversation(
+        self, user_id: str, conversation_id: str
+    ) -> Optional[ConversationRecord]: ...
+
+    def get_conversation_messages(
+        self, user_id: str, conversation_id: str
+    ) -> Optional[Tuple[ConversationRecord, List[ConversationMessageRecord]]]: ...
+
+    def append_conversation_turn(
+        self,
+        user_id: str,
+        conversation_id: Optional[str],
+        title_if_new: str,
+        user_content: str,
+        assistant_content: str,
+        assistant_payload: Dict[str, Any],
+    ) -> Optional[ConversationRecord]: ...
+
+    def rename_conversation(
+        self, user_id: str, conversation_id: str, title: str
+    ) -> Optional[ConversationRecord]: ...
+
+    def delete_conversation(self, user_id: str, conversation_id: str) -> bool: ...
+
     def close(self) -> None: ...
 
 
@@ -93,6 +168,27 @@ class PostgresStore:
         attempt_log JSONB NOT NULL DEFAULT '[]'::jsonb,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    CREATE TABLE IF NOT EXISTS conversations (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        title TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS idx_conversations_user_updated
+        ON conversations (user_id, updated_at DESC);
+    CREATE TABLE IF NOT EXISTS conversation_messages (
+        id TEXT PRIMARY KEY,
+        conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+        seq INTEGER NOT NULL,
+        role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+        content TEXT NOT NULL,
+        payload_json JSONB,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        UNIQUE (conversation_id, seq)
+    );
+    CREATE INDEX IF NOT EXISTS idx_conversation_messages_conv_seq
+        ON conversation_messages (conversation_id, seq ASC);
     """
 
     def __init__(self, database_url: str) -> None:
@@ -266,6 +362,234 @@ class PostgresStore:
             "attemptLog": attempts,
         }
 
+    def list_conversations(
+        self, user_id: str, limit: int = 50
+    ) -> List[ConversationRecord]:
+        pool = self._ensure_ready()
+        safe_limit = max(1, min(int(limit), 100))
+        with pool.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT id, user_id, title, created_at, updated_at
+                    FROM conversations
+                    WHERE user_id = %s
+                    ORDER BY updated_at DESC, id DESC
+                    LIMIT %s
+                    """,
+                    (user_id, safe_limit),
+                )
+                rows = cur.fetchall()
+        return [
+            ConversationRecord(
+                id=r[0],
+                user_id=r[1],
+                title=r[2],
+                created_at=_to_iso_utc(r[3]),
+                updated_at=_to_iso_utc(r[4]),
+            )
+            for r in rows
+        ]
+
+    def get_conversation(
+        self, user_id: str, conversation_id: str
+    ) -> Optional[ConversationRecord]:
+        pool = self._ensure_ready()
+        with pool.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT id, user_id, title, created_at, updated_at
+                    FROM conversations
+                    WHERE id = %s AND user_id = %s
+                    """,
+                    (conversation_id, user_id),
+                )
+                row = cur.fetchone()
+        if row is None:
+            return None
+        return ConversationRecord(
+            id=row[0],
+            user_id=row[1],
+            title=row[2],
+            created_at=_to_iso_utc(row[3]),
+            updated_at=_to_iso_utc(row[4]),
+        )
+
+    def get_conversation_messages(
+        self, user_id: str, conversation_id: str
+    ) -> Optional[Tuple[ConversationRecord, List[ConversationMessageRecord]]]:
+        pool = self._ensure_ready()
+        with pool.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT id, user_id, title, created_at, updated_at
+                    FROM conversations
+                    WHERE id = %s AND user_id = %s
+                    """,
+                    (conversation_id, user_id),
+                )
+                conv_row = cur.fetchone()
+                if conv_row is None:
+                    return None
+                cur.execute(
+                    """
+                    SELECT id, conversation_id, seq, role, content, payload_json, created_at
+                    FROM conversation_messages
+                    WHERE conversation_id = %s
+                    ORDER BY seq ASC
+                    """,
+                    (conversation_id,),
+                )
+                msg_rows = cur.fetchall()
+        conv = ConversationRecord(
+            id=conv_row[0],
+            user_id=conv_row[1],
+            title=conv_row[2],
+            created_at=_to_iso_utc(conv_row[3]),
+            updated_at=_to_iso_utc(conv_row[4]),
+        )
+        msgs = [
+            ConversationMessageRecord(
+                id=m[0],
+                conversation_id=m[1],
+                seq=int(m[2]),
+                role=m[3],
+                content=m[4],
+                payload=dict(m[5]) if isinstance(m[5], dict) else m[5],
+                created_at=_to_iso_utc(m[6]),
+            )
+            for m in msg_rows
+        ]
+        return conv, msgs
+
+    def append_conversation_turn(
+        self,
+        user_id: str,
+        conversation_id: Optional[str],
+        title_if_new: str,
+        user_content: str,
+        assistant_content: str,
+        assistant_payload: Dict[str, Any],
+    ) -> Optional[ConversationRecord]:
+        pool = self._ensure_ready()
+        with pool.connection() as conn:
+            with conn.cursor() as cur:
+                if conversation_id is None:
+                    conv_id = str(uuid.uuid4())
+                    cur.execute(
+                        """
+                        INSERT INTO conversations (id, user_id, title)
+                        VALUES (%s, %s, %s)
+                        """,
+                        (conv_id, user_id, title_if_new),
+                    )
+                    seq_base = 0
+                else:
+                    cur.execute(
+                        """
+                        SELECT id
+                        FROM conversations
+                        WHERE id = %s AND user_id = %s
+                        FOR UPDATE
+                        """,
+                        (conversation_id, user_id),
+                    )
+                    if cur.fetchone() is None:
+                        conn.rollback()
+                        return None
+                    conv_id = conversation_id
+                    cur.execute(
+                        """
+                        SELECT COALESCE(MAX(seq), 0)
+                        FROM conversation_messages
+                        WHERE conversation_id = %s
+                        """,
+                        (conv_id,),
+                    )
+                    seq_base = int(cur.fetchone()[0])
+
+                cur.execute(
+                    """
+                    INSERT INTO conversation_messages
+                        (id, conversation_id, seq, role, content, payload_json)
+                    VALUES (%s, %s, %s, 'user', %s, NULL)
+                    """,
+                    (str(uuid.uuid4()), conv_id, seq_base + 1, user_content),
+                )
+                cur.execute(
+                    """
+                    INSERT INTO conversation_messages
+                        (id, conversation_id, seq, role, content, payload_json)
+                    VALUES (%s, %s, %s, 'assistant', %s, %s::jsonb)
+                    """,
+                    (
+                        str(uuid.uuid4()),
+                        conv_id,
+                        seq_base + 2,
+                        assistant_content,
+                        json.dumps(assistant_payload),
+                    ),
+                )
+                cur.execute(
+                    """
+                    UPDATE conversations
+                    SET updated_at = NOW()
+                    WHERE id = %s AND user_id = %s
+                    RETURNING id, user_id, title, created_at, updated_at
+                    """,
+                    (conv_id, user_id),
+                )
+                row = cur.fetchone()
+            conn.commit()
+        return ConversationRecord(
+            id=row[0],
+            user_id=row[1],
+            title=row[2],
+            created_at=_to_iso_utc(row[3]),
+            updated_at=_to_iso_utc(row[4]),
+        )
+
+    def rename_conversation(
+        self, user_id: str, conversation_id: str, title: str
+    ) -> Optional[ConversationRecord]:
+        pool = self._ensure_ready()
+        with pool.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    UPDATE conversations
+                    SET title = %s
+                    WHERE id = %s AND user_id = %s
+                    RETURNING id, user_id, title, created_at, updated_at
+                    """,
+                    (title, conversation_id, user_id),
+                )
+                row = cur.fetchone()
+            conn.commit()
+        if row is None:
+            return None
+        return ConversationRecord(
+            id=row[0],
+            user_id=row[1],
+            title=row[2],
+            created_at=_to_iso_utc(row[3]),
+            updated_at=_to_iso_utc(row[4]),
+        )
+
+    def delete_conversation(self, user_id: str, conversation_id: str) -> bool:
+        pool = self._ensure_ready()
+        with pool.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "DELETE FROM conversations WHERE id = %s AND user_id = %s",
+                    (conversation_id, user_id),
+                )
+                deleted = cur.rowcount > 0
+            conn.commit()
+        return deleted
+
     def close(self) -> None:
         with self._lock:
             if self._pool is not None:
@@ -283,6 +607,8 @@ class InMemoryStore:
         self._users_by_id: Dict[str, UserRecord] = {}
         self._sessions: Dict[str, tuple[str, datetime]] = {}
         self._progress: Dict[str, Dict[str, Any]] = {}
+        self._conversations: Dict[str, ConversationRecord] = {}
+        self._messages: Dict[str, List[ConversationMessageRecord]] = {}
 
     def upsert_user(
         self, google_sub: str, email: str, name: str, avatar_url: str
@@ -346,6 +672,138 @@ class InMemoryStore:
         with self._lock:
             self._progress[user_id] = json.loads(json.dumps(snapshot))
         return snapshot
+
+    def list_conversations(
+        self, user_id: str, limit: int = 50
+    ) -> List[ConversationRecord]:
+        safe_limit = max(1, min(int(limit), 100))
+        with self._lock:
+            items = [c for c in self._conversations.values() if c.user_id == user_id]
+        items.sort(key=lambda c: (c.updated_at, c.id), reverse=True)
+        return items[:safe_limit]
+
+    def get_conversation(
+        self, user_id: str, conversation_id: str
+    ) -> Optional[ConversationRecord]:
+        with self._lock:
+            conv = self._conversations.get(conversation_id)
+            if conv is None or conv.user_id != user_id:
+                return None
+            return conv
+
+    def get_conversation_messages(
+        self, user_id: str, conversation_id: str
+    ) -> Optional[Tuple[ConversationRecord, List[ConversationMessageRecord]]]:
+        with self._lock:
+            conv = self._conversations.get(conversation_id)
+            if conv is None or conv.user_id != user_id:
+                return None
+            msgs = list(self._messages.get(conversation_id, []))
+        msgs.sort(key=lambda m: m.seq)
+        return conv, [
+            ConversationMessageRecord(
+                id=m.id,
+                conversation_id=m.conversation_id,
+                seq=m.seq,
+                role=m.role,
+                content=m.content,
+                payload=json.loads(json.dumps(m.payload))
+                if m.payload is not None
+                else None,
+                created_at=m.created_at,
+            )
+            for m in msgs
+        ]
+
+    def append_conversation_turn(
+        self,
+        user_id: str,
+        conversation_id: Optional[str],
+        title_if_new: str,
+        user_content: str,
+        assistant_content: str,
+        assistant_payload: Dict[str, Any],
+    ) -> Optional[ConversationRecord]:
+        now_iso = _to_iso_utc(datetime.now(timezone.utc))
+        with self._lock:
+            if conversation_id is None:
+                conv_id = str(uuid.uuid4())
+                conv = ConversationRecord(
+                    id=conv_id,
+                    user_id=user_id,
+                    title=title_if_new,
+                    created_at=now_iso,
+                    updated_at=now_iso,
+                )
+                self._conversations[conv_id] = conv
+                self._messages[conv_id] = []
+                seq_base = 0
+            else:
+                existing = self._conversations.get(conversation_id)
+                if existing is None or existing.user_id != user_id:
+                    return None
+                conv_id = conversation_id
+                existing_msgs = self._messages.setdefault(conv_id, [])
+                seq_base = max((m.seq for m in existing_msgs), default=0)
+                conv = ConversationRecord(
+                    id=existing.id,
+                    user_id=existing.user_id,
+                    title=existing.title,
+                    created_at=existing.created_at,
+                    updated_at=now_iso,
+                )
+                self._conversations[conv_id] = conv
+
+            msgs = self._messages[conv_id]
+            msgs.append(
+                ConversationMessageRecord(
+                    id=str(uuid.uuid4()),
+                    conversation_id=conv_id,
+                    seq=seq_base + 1,
+                    role="user",
+                    content=user_content,
+                    payload=None,
+                    created_at=now_iso,
+                )
+            )
+            msgs.append(
+                ConversationMessageRecord(
+                    id=str(uuid.uuid4()),
+                    conversation_id=conv_id,
+                    seq=seq_base + 2,
+                    role="assistant",
+                    content=assistant_content,
+                    payload=json.loads(json.dumps(assistant_payload)),
+                    created_at=now_iso,
+                )
+            )
+            return conv
+
+    def rename_conversation(
+        self, user_id: str, conversation_id: str, title: str
+    ) -> Optional[ConversationRecord]:
+        with self._lock:
+            existing = self._conversations.get(conversation_id)
+            if existing is None or existing.user_id != user_id:
+                return None
+            updated = ConversationRecord(
+                id=existing.id,
+                user_id=existing.user_id,
+                title=title,
+                created_at=existing.created_at,
+                updated_at=existing.updated_at,
+            )
+            self._conversations[conversation_id] = updated
+            return updated
+
+    def delete_conversation(self, user_id: str, conversation_id: str) -> bool:
+        with self._lock:
+            existing = self._conversations.get(conversation_id)
+            if existing is None or existing.user_id != user_id:
+                return False
+            self._conversations.pop(conversation_id, None)
+            self._messages.pop(conversation_id, None)
+            return True
 
     def close(self) -> None:
         return None

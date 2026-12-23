@@ -11,13 +11,13 @@ import time
 from typing import Annotated, Any, Dict, List, Literal, Optional
 from urllib.parse import urlencode, urlparse
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Path as FastAPIPath, Query, Request, Response
 from fastapi.responses import JSONResponse, RedirectResponse
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from backend.config import Settings
-from backend.db import ProgressStore, UserRecord
+from backend.db import ConversationRecord, ProgressStore, UserRecord
 
 
 OAUTH_STATE_COOKIE_NAME = "qt_oauth_state"
@@ -93,6 +93,47 @@ class LearnerProgressPayload(BaseModel):
             if not key or len(key) > 64:
                 raise ValueError("Invalid exercise ID in practiceProgress")
         return v
+
+
+class RenameConversationRequest(BaseModel):
+    """Payload for renaming a saved conversation."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(..., max_length=240)
+
+    @field_validator("title")
+    @classmethod
+    def _validate_title(cls, v: str) -> str:
+        trimmed = v.strip()
+        if not trimmed:
+            raise ValueError("Conversation title must not be empty")
+        if len(trimmed) > 120:
+            raise ValueError("Conversation title must be at most 120 characters")
+        return trimmed
+
+
+def get_optional_session_user(
+    request: Request,
+    settings: Settings,
+    store: Optional[ProgressStore],
+) -> Optional[UserRecord]:
+    """Return the signed-in user for a request, or None for guests."""
+    if not settings.auth_configured or store is None:
+        return None
+    raw_token = request.cookies.get(SESSION_COOKIE_NAME, "").strip()
+    if not raw_token:
+        return None
+    return store.get_session_user(raw_token)
+
+
+def _conversation_to_dict(conv: ConversationRecord) -> Dict[str, str]:
+    return {
+        "id": conv.id,
+        "title": conv.title,
+        "created_at": conv.created_at,
+        "updated_at": conv.updated_at,
+    }
 
 
 def _cookie_secure(settings: Settings) -> bool:
@@ -531,5 +572,78 @@ def create_auth_and_progress_router(
         merged = merge_learner_progress(current, payload.model_dump())
         saved = active_store.save_progress(user.id, merged)
         return JSONResponse(content=saved, headers={"Cache-Control": "no-store"})
+
+    @router.get("/conversations")
+    async def list_conversations(
+        limit: int = Query(default=50, ge=1, le=100),
+        user: UserRecord = Depends(_require_session_user),
+    ) -> JSONResponse:
+        active_store = _require_auth_ready()
+        items = active_store.list_conversations(user.id, limit=limit)
+        return JSONResponse(
+            content={"conversations": [_conversation_to_dict(c) for c in items]},
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @router.get("/conversations/{conversation_id}")
+    async def get_conversation(
+        conversation_id: str = FastAPIPath(..., min_length=1, max_length=64),
+        user: UserRecord = Depends(_require_session_user),
+    ) -> JSONResponse:
+        active_store = _require_auth_ready()
+        result = active_store.get_conversation_messages(user.id, conversation_id)
+        if result is None:
+            raise HTTPException(status_code=404, detail="Conversation not found.")
+        conv, msgs = result
+        return JSONResponse(
+            content={
+                "conversation": _conversation_to_dict(conv),
+                "messages": [
+                    {
+                        "id": m.id,
+                        "seq": m.seq,
+                        "role": m.role,
+                        "content": m.content,
+                        "payload": m.payload,
+                        "created_at": m.created_at,
+                    }
+                    for m in msgs
+                ],
+            },
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @router.patch("/conversations/{conversation_id}")
+    async def patch_conversation(
+        payload: RenameConversationRequest,
+        conversation_id: str = FastAPIPath(..., min_length=1, max_length=64),
+        _: None = Depends(_require_csrf),
+        user: UserRecord = Depends(_require_session_user),
+    ) -> JSONResponse:
+        active_store = _require_auth_ready()
+        updated = active_store.rename_conversation(
+            user.id, conversation_id, payload.title
+        )
+        if updated is None:
+            raise HTTPException(status_code=404, detail="Conversation not found.")
+        return JSONResponse(
+            content=_conversation_to_dict(updated),
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @router.delete("/conversations/{conversation_id}")
+    async def delete_conversation(
+        conversation_id: str = FastAPIPath(..., min_length=1, max_length=64),
+        _: None = Depends(_require_csrf),
+        user: UserRecord = Depends(_require_session_user),
+    ) -> JSONResponse:
+        active_store = _require_auth_ready()
+        deleted = active_store.delete_conversation(user.id, conversation_id)
+        if not deleted:
+            raise HTTPException(status_code=404, detail="Conversation not found.")
+        return JSONResponse(
+            content={"deleted": True, "id": conversation_id},
+            headers={"Cache-Control": "no-store"},
+        )
 
     return router

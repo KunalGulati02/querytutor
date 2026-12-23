@@ -15,7 +15,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from backend.auth import create_auth_and_progress_router
+from backend.auth import (
+    create_auth_and_progress_router,
+    get_optional_session_user,
+    verify_csrf_origin,
+)
 from backend.config import (
     Settings,
     StartupConfigError,
@@ -28,7 +32,11 @@ from backend.curriculum.lesson_service import (
     generate_or_get_lesson,
 )
 from backend.curriculum.loader import get_topic_by_id, load_curriculum, load_section_excerpt
-from backend.db import PostgresStore, ProgressStore
+from backend.db import (
+    PostgresStore,
+    ProgressStore,
+    generate_conversation_title,
+)
 from backend.llm import LLMProviderError, LLMService, create_llm_service
 from backend.rag.ask_cache import SingleTurnAskCache
 from backend.rag.pipeline import ResponseKind, run_ask_pipeline
@@ -49,6 +57,7 @@ class AskRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=2000)
     dialect: Literal["sqlite"] = Field(default="sqlite")
     history: List[ConversationTurn] = Field(default_factory=list, max_length=8)
+    conversation_id: Optional[str] = Field(default=None, min_length=1, max_length=64)
 
 
 class CitationOut(BaseModel):
@@ -72,6 +81,8 @@ class AskResponse(BaseModel):
     citations: List[CitationOut]
     dialect: str
     example: Optional[ExampleOut] = None
+    conversation_id: Optional[str] = None
+    conversation_title: Optional[str] = None
 
 
 class IngestedPageOut(BaseModel):
@@ -305,7 +316,7 @@ def create_app(
         CORSMiddleware,
         allow_origins=cors_origins,
         allow_credentials="*" not in cors_origins,
-        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Content-Type"],
     )
 
@@ -481,6 +492,15 @@ def create_app(
             )
         _enforce_rate_limit(request)
 
+        current_user = get_optional_session_user(request, settings, store)
+        if current_user is not None:
+            verify_csrf_origin(request, settings)
+            if payload.conversation_id is not None:
+                if store is None or store.get_conversation(current_user.id, payload.conversation_id) is None:
+                    raise HTTPException(
+                        status_code=404, detail="Conversation not found."
+                    )
+
         retriever: HybridRetriever = request.app.state.retriever
         llm: Optional[LLMService] = request.app.state.llm
         if llm is None:
@@ -501,6 +521,27 @@ def create_app(
             )
             cached_resp = ask_cache.get(ask_cache_key)
             if cached_resp is not None:
+                if current_user is not None and store is not None:
+                    conv = store.append_conversation_turn(
+                        user_id=current_user.id,
+                        conversation_id=payload.conversation_id,
+                        title_if_new=generate_conversation_title(payload.question),
+                        user_content=payload.question,
+                        assistant_content=cached_resp.answer,
+                        assistant_payload=cached_resp.model_dump(
+                            exclude={"conversation_id", "conversation_title"}
+                        ),
+                    )
+                    if conv is None:
+                        raise HTTPException(
+                            status_code=404, detail="Conversation not found."
+                        )
+                    cached_resp = cached_resp.model_copy(
+                        update={
+                            "conversation_id": conv.id,
+                            "conversation_title": conv.title,
+                        }
+                    )
                 if settings.debug_trace:
                     _write_ask_trace(
                         settings,
@@ -674,6 +715,28 @@ def create_app(
 
         if ask_cache is not None and ask_cache_key is not None and pipeline_res.kind == "answer":
             ask_cache.put(ask_cache_key, response_payload)
+
+        if current_user is not None and store is not None:
+            conv = store.append_conversation_turn(
+                user_id=current_user.id,
+                conversation_id=payload.conversation_id,
+                title_if_new=generate_conversation_title(payload.question),
+                user_content=payload.question,
+                assistant_content=response_payload.answer,
+                assistant_payload=response_payload.model_dump(
+                    exclude={"conversation_id", "conversation_title"}
+                ),
+            )
+            if conv is None:
+                raise HTTPException(
+                    status_code=404, detail="Conversation not found."
+                )
+            response_payload = response_payload.model_copy(
+                update={
+                    "conversation_id": conv.id,
+                    "conversation_title": conv.title,
+                }
+            )
 
         if settings.debug_trace:
             qa_trace = pipeline_res.qa_trace or {}
