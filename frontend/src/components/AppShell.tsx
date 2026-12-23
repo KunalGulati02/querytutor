@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import {
   BookOpen,
   Check,
+  ChevronDown,
+  ChevronRight,
   Code2,
   Compass,
   LogIn,
@@ -9,13 +11,17 @@ import {
   Menu,
   MessageSquare,
   Moon,
+  MoreHorizontal,
   PanelLeftClose,
   PanelLeftOpen,
+  Pencil,
   Plus,
   Sun,
+  Trash2,
   X,
 } from "lucide-react";
 import type { AuthUser } from "../auth";
+import type { ConversationSummary } from "../conversations";
 import type { CurriculumTopic } from "../types/api";
 import PillNav, { type PillNavItem } from "./PillNav";
 import SquishSwitch from "./SquishSwitch";
@@ -62,7 +68,19 @@ interface AppShellProps {
   onSignOut?: () => void;
   defaultProfileMenuOpen?: boolean;
   defaultSidebarOpen?: boolean;
+  conversations?: ConversationSummary[];
+  activeConversationId?: string | null;
+  conversationsLoading?: boolean;
+  onSelectConversation?: (conversationId: string) => void;
+  onRenameConversation?: (conversationId: string, title: string) => Promise<void> | void;
+  onDeleteConversation?: (conversationId: string) => Promise<void> | void;
+  defaultRecentChatsOpen?: boolean;
+  defaultTopicsOpen?: boolean;
   children: ReactNode;
+}
+
+export function getDefaultTopicsOpenForMode(mode: AppMode): boolean {
+  return mode !== "ask";
 }
 
 export function shouldDismissProfileMenuOnPointerDown(
@@ -105,18 +123,78 @@ export function AppShell({
   onSignOut,
   defaultProfileMenuOpen = false,
   defaultSidebarOpen = true,
+  conversations = [],
+  activeConversationId = null,
+  conversationsLoading = false,
+  onSelectConversation,
+  onRenameConversation,
+  onDeleteConversation,
+  defaultRecentChatsOpen = true,
+  defaultTopicsOpen,
   children,
 }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(defaultSidebarOpen);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(defaultProfileMenuOpen);
+  const [recentChatsOpen, setRecentChatsOpen] = useState(defaultRecentChatsOpen);
+  const [topicsOpen, setTopicsOpen] = useState(
+    defaultTopicsOpen ?? getDefaultTopicsOpenForMode(activeMode),
+  );
+  const [openChatMenuId, setOpenChatMenuId] = useState<string | null>(null);
+  const [renamingChatId, setRenamingChatId] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState("");
+  const firstModeRenderRef = useRef(true);
   const desktopProfileRef = useRef<HTMLDivElement | null>(null);
   const mobileProfileRef = useRef<HTMLDivElement | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const wasMobileDrawerOpenRef = useRef(false);
   const restoreFocusOnCloseRef = useRef(false);
+
+  useEffect(() => {
+    if (firstModeRenderRef.current) {
+      firstModeRenderRef.current = false;
+      return;
+    }
+    if (activeMode === "ask") {
+      setTopicsOpen(false);
+    } else if (activeMode === "learn") {
+      setTopicsOpen(true);
+    }
+  }, [activeMode]);
+
+  useEffect(() => {
+    if (!openChatMenuId) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && target.closest(`[data-chat-menu-root="${openChatMenuId}"]`)) {
+        return;
+      }
+      setOpenChatMenuId(null);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpenChatMenuId(null);
+      }
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [openChatMenuId]);
+
+  const commitRename = (conversationId: string, originalTitle: string) => {
+    const trimmed = renameDraft.trim();
+    setRenamingChatId(null);
+    if (!trimmed || trimmed === originalTitle) {
+      return;
+    }
+    void onRenameConversation?.(conversationId, trimmed);
+  };
 
   const dismissMobileDrawer = useCallback(() => {
     restoreFocusOnCloseRef.current = true;
@@ -328,36 +406,200 @@ export function AppShell({
         </div>
 
         <div className="flex flex-col gap-1">
-          <div className="px-2 pb-1 font-mono text-label-sm uppercase text-ink-subtle">
-            SQLite Topics
-          </div>
-          <nav aria-label="SQLite curriculum topics" className="flex flex-col gap-1">
-            {sidebarTopics.map((topic) => {
-              const isSelected = activeMode === "learn" && selectedTopicId === topic.id;
-              const isDone = completedSet.has(topic.id);
-              return (
-                <button
-                  key={topic.id}
-                  type="button"
-                  onClick={() => {
-                    onSelectSidebarTopic(topic.id, topic.starterPrompt);
-                    setMobileDrawerOpen(false);
-                  }}
-                  className={`flex min-h-10 lg:min-h-8 w-full items-center justify-between rounded-md px-3 py-2 lg:py-1.5 text-left text-body-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${isSelected
-                    ? "bg-surface-high font-medium text-ink"
-                    : "text-ink-muted hover:bg-surface-high hover:text-ink"
-                    }`}
-                >
-                  <span className="truncate">{topic.label}</span>
-                  {isDone ? (
-                    <Check className="h-4 w-4 shrink-0 text-success" aria-label="Completed" />
-                  ) : (
-                    <BookOpen className="h-4 w-4 shrink-0 text-ink-subtle" aria-hidden="true" />
-                  )}
-                </button>
-              );
-            })}
-          </nav>
+          <button
+            type="button"
+            aria-expanded={recentChatsOpen}
+            onClick={() => setRecentChatsOpen((v) => !v)}
+            className="flex w-full items-center justify-between rounded-md px-2 py-1 text-left font-mono text-label-sm uppercase text-ink-subtle transition-colors hover:bg-surface-high hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <span>Recent Chats</span>
+            {recentChatsOpen ? (
+              <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            ) : (
+              <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            )}
+          </button>
+
+          {recentChatsOpen && (
+            <div className="flex flex-col gap-1">
+              {!authUser ? (
+                <p className="px-2 py-1.5 text-body-sm text-ink-subtle">
+                  Sign in to save chat history
+                </p>
+              ) : conversationsLoading && conversations.length === 0 ? (
+                <p className="px-2 py-1.5 text-body-sm text-ink-subtle">
+                  Loading chats...
+                </p>
+              ) : conversations.length === 0 ? (
+                <p className="px-2 py-1.5 text-body-sm text-ink-subtle">
+                  No saved chats yet
+                </p>
+              ) : (
+                <nav aria-label="Recent chats" className="flex flex-col gap-1">
+                  {conversations.map((conv) => {
+                    const isSelected = activeMode === "ask" && activeConversationId === conv.id;
+                    const isMenuOpen = openChatMenuId === conv.id;
+                    const isRenaming = renamingChatId === conv.id;
+
+                    if (isRenaming) {
+                      return (
+                        <div key={conv.id} className="px-1 py-0.5">
+                          <input
+                            type="text"
+                            autoFocus
+                            value={renameDraft}
+                            maxLength={120}
+                            aria-label={`Rename ${conv.title}`}
+                            onChange={(e) => setRenameDraft(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                commitRename(conv.id, conv.title);
+                              } else if (e.key === "Escape") {
+                                e.preventDefault();
+                                setRenamingChatId(null);
+                              }
+                            }}
+                            onBlur={() => commitRename(conv.id, conv.title)}
+                            className="w-full rounded-md border border-accent bg-surface-card px-2 py-1.5 text-body-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent"
+                          />
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div
+                        key={conv.id}
+                        data-chat-menu-root={conv.id}
+                        className={`group relative flex items-center rounded-md transition-colors ${
+                          isSelected
+                            ? "bg-surface text-accent"
+                            : "text-ink-muted hover:bg-surface-high hover:text-ink"
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenChatMenuId(null);
+                            onSelectConversation?.(conv.id);
+                            setMobileDrawerOpen(false);
+                          }}
+                          title={conv.title}
+                          className={`flex min-h-9 lg:min-h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-3 py-1.5 text-left text-body-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                            isSelected ? "font-medium text-accent" : ""
+                          }`}
+                        >
+                          <MessageSquare className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
+                          <span className="truncate">{conv.title}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          aria-haspopup="menu"
+                          aria-expanded={isMenuOpen}
+                          aria-label={`Chat options for ${conv.title}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setOpenChatMenuId((cur) => (cur === conv.id ? null : conv.id));
+                          }}
+                          className={`mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded text-ink-subtle transition-opacity hover:bg-surface hover:text-ink focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                            isMenuOpen ? "opacity-100 text-ink" : "opacity-0 group-hover:opacity-100"
+                          }`}
+                        >
+                          <MoreHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+
+                        {isMenuOpen && (
+                          <div
+                            role="menu"
+                            aria-label={`Actions for ${conv.title}`}
+                            className="absolute right-1 top-full z-40 mt-1 w-36 overflow-hidden rounded-md border border-border bg-surface-card dark:bg-surface-high p-1 shadow-lg"
+                          >
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => {
+                                setOpenChatMenuId(null);
+                                setRenamingChatId(conv.id);
+                                setRenameDraft(conv.title);
+                              }}
+                              className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-body-sm text-ink hover:bg-surface-high dark:hover:bg-surface-highest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                            >
+                              <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              <span>Rename</span>
+                            </button>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => {
+                                setOpenChatMenuId(null);
+                                void onDeleteConversation?.(conv.id);
+                              }}
+                              className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-body-sm text-danger hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                            >
+                              <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              <span>Delete</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </nav>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <button
+            type="button"
+            aria-expanded={topicsOpen}
+            onClick={() => setTopicsOpen((v) => !v)}
+            className="flex w-full items-center justify-between rounded-md px-2 py-1 text-left font-mono text-label-sm uppercase text-ink-subtle transition-colors hover:bg-surface-high hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <span className="flex items-center gap-2">
+              <span>SQLite Topics</span>
+              <Chip tone="neutral">
+                {completedTopicIds.length}/{sidebarTopics.length}
+              </Chip>
+            </span>
+            {topicsOpen ? (
+              <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            ) : (
+              <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            )}
+          </button>
+
+          {topicsOpen && (
+            <nav aria-label="SQLite curriculum topics" className="flex flex-col gap-1">
+              {sidebarTopics.map((topic) => {
+                const isSelected = activeMode === "learn" && selectedTopicId === topic.id;
+                const isDone = completedSet.has(topic.id);
+                return (
+                  <button
+                    key={topic.id}
+                    type="button"
+                    onClick={() => {
+                      onSelectSidebarTopic(topic.id, topic.starterPrompt);
+                      setMobileDrawerOpen(false);
+                    }}
+                    className={`flex min-h-10 lg:min-h-8 w-full items-center justify-between rounded-md px-3 py-2 lg:py-1.5 text-left text-body-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${isSelected
+                      ? "bg-surface-high font-medium text-ink"
+                      : "text-ink-muted hover:bg-surface-high hover:text-ink"
+                      }`}
+                  >
+                    <span className="truncate">{topic.label}</span>
+                    {isDone ? (
+                      <Check className="h-4 w-4 shrink-0 text-success" aria-label="Completed" />
+                    ) : (
+                      <BookOpen className="h-4 w-4 shrink-0 text-ink-subtle" aria-hidden="true" />
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          )}
         </div>
       </div>
 

@@ -88,8 +88,8 @@ export function PrivacyView({ theme, onToggleTheme, onBack }: PrivacyViewProps) 
             <p className="text-body-md text-ink-muted">
               When you sign in with Google, we store your name, email address, profile picture,
               and Google account ID to identify your account. We also save your completed lessons,
-              exercise progress, and submitted queries so you can pick up where you left off on
-              any device.
+              exercise progress, and Ask Docs conversations so you can pick up where you left off
+              on any device.
             </p>
             <p className="text-body-sm text-ink-subtle">
               We use a single browser cookie to keep you signed in.
@@ -142,6 +142,10 @@ export function PrivacyView({ theme, onToggleTheme, onBack }: PrivacyViewProps) 
             <p>
               <span className="font-medium text-ink">Reset progress:</span> Clear your attempt
               history or reset all progress anytime from the Progress tab.
+            </p>
+            <p className="border-t border-border pt-3">
+              <span className="font-medium text-ink">Delete chats:</span> Delete any saved
+              conversation anytime from the sidebar.
             </p>
             <p className="border-t border-border pt-3">
               <span className="font-medium text-ink">Sign out:</span> End your session and clear

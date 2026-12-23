@@ -17,6 +17,15 @@ import {
   type CloudSyncCoordinator,
 } from "./auth";
 import {
+  deleteConversation,
+  getConversation,
+  hydrateConversationMessages,
+  listConversations,
+  renameConversation,
+  upsertConversationSummary,
+  type ConversationSummary,
+} from "./conversations";
+import {
   appendAttemptLog,
   clearAttemptHistory,
   getFirstUnsolvedForTopic,
@@ -151,6 +160,12 @@ export default function App() {
   const attemptLog = learnerState.attemptLog;
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  const [conversationsLoading, setConversationsLoading] = useState(false);
+  const [conversationDetailLoading, setConversationDetailLoading] = useState(false);
+  const convLoadSeqRef = useRef(0);
+  const convAbortRef = useRef<AbortController | null>(null);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(false);
   const [slowRequest, setSlowRequest] = useState(false);
@@ -245,6 +260,18 @@ export default function App() {
       if (res.authenticated && res.user) {
         setAuthUser(res.user);
         setSessionMode("authenticated");
+        setConversationsLoading(true);
+        void listConversations(API_BASE)
+          .then((items) => {
+            if (!active) return;
+            setConversations(items);
+          })
+          .catch(() => {
+            // Non-blocking: sidebar stays usable if history fails to load.
+          })
+          .finally(() => {
+            if (active) setConversationsLoading(false);
+          });
         void cloudSyncRef.current?.startInitialMerge(
           learnerStateRef.current,
           (merged) => {
@@ -255,6 +282,8 @@ export default function App() {
         );
       } else {
         setAuthUser(null);
+        setConversations([]);
+        setActiveConversationId(null);
         cloudSyncRef.current?.reset();
       }
     });
@@ -381,6 +410,7 @@ export default function App() {
     const cleanQ = question.trim();
     const coordinator = askCoordinatorRef.current!;
     const history = buildAskHistory(messages, 4);
+    const targetConversationId = authUser ? activeConversationId : null;
     const reqToken = coordinator.beginRequest();
 
     const userMsg: ChatMessage = {
@@ -402,10 +432,20 @@ export default function App() {
     }, 5000);
 
     try {
+      const askBody: {
+        question: string;
+        dialect: "sqlite";
+        history: ReturnType<typeof buildAskHistory>;
+        conversation_id?: string;
+      } = { question: cleanQ, dialect: "sqlite", history };
+      if (targetConversationId) {
+        askBody.conversation_id = targetConversationId;
+      }
       const resp = await fetch(`${API_BASE}/ask`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: cleanQ, dialect: "sqlite", history }),
+        body: JSON.stringify(askBody),
         signal: reqToken.signal,
       });
 
@@ -421,6 +461,21 @@ export default function App() {
       const data = (await resp.json()) as AskResponse;
       if (!coordinator.isCurrent(reqToken)) {
         return;
+      }
+
+      if (authUser && data.conversation_id) {
+        const convId = data.conversation_id;
+        setActiveConversationId(convId);
+        const nowIso = new Date().toISOString();
+        setConversations((prev) => {
+          const existing = prev.find((c) => c.id === convId);
+          return upsertConversationSummary(prev, {
+            id: convId,
+            title: data.conversation_title || existing?.title || "New conversation",
+            created_at: existing?.created_at ?? nowIso,
+            updated_at: nowIso,
+          });
+        });
       }
 
       const msgId = `assistant-${Date.now()}`;
@@ -497,13 +552,88 @@ export default function App() {
   };
 
   const handleNewSession = () => {
+    convAbortRef.current?.abort();
+    convLoadSeqRef.current += 1;
+    setConversationDetailLoading(false);
     askCoordinatorRef.current?.resetSession();
     clearSlowTimer();
     setLoading(false);
     setActiveMode("ask");
+    setActiveConversationId(null);
     setMessages([]);
     setDraft("");
     setDrawerState({ citation: null, allCitations: [], answerText: "" });
+  };
+
+  const handleSelectConversation = (conversationId: string) => {
+    if (!authUser) return;
+    convAbortRef.current?.abort();
+    const controller = new AbortController();
+    convAbortRef.current = controller;
+    const seq = ++convLoadSeqRef.current;
+
+    askCoordinatorRef.current?.resetSession();
+    clearSlowTimer();
+    setLoading(false);
+    setActiveMode("ask");
+    setActiveConversationId(conversationId);
+    setMessages([]);
+    setDrawerState({ citation: null, allCitations: [], answerText: "" });
+    setConversationDetailLoading(true);
+
+    void getConversation(API_BASE, conversationId, controller.signal)
+      .then((detail) => {
+        if (seq !== convLoadSeqRef.current || controller.signal.aborted) return;
+        const hydrated = hydrateConversationMessages(detail.messages);
+        setMessages(hydrated);
+      })
+      .catch((err) => {
+        if (seq !== convLoadSeqRef.current || controller.signal.aborted) return;
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        setToast({
+          id: String(Date.now()),
+          tone: "error",
+          message: formatRequestError(err, "Unable to load saved conversation."),
+        });
+      })
+      .finally(() => {
+        if (seq === convLoadSeqRef.current) {
+          setConversationDetailLoading(false);
+        }
+      });
+  };
+
+  const handleRenameConversation = async (conversationId: string, title: string) => {
+    const clean = title.trim();
+    if (!clean) return;
+    try {
+      const updated = await renameConversation(API_BASE, conversationId, clean);
+      setConversations((prev) =>
+        prev.map((c) => (c.id === conversationId ? { ...c, title: updated.title } : c)),
+      );
+    } catch (err) {
+      setToast({
+        id: String(Date.now()),
+        tone: "error",
+        message: formatRequestError(err, "Unable to rename conversation."),
+      });
+    }
+  };
+
+  const handleDeleteConversation = async (conversationId: string) => {
+    try {
+      await deleteConversation(API_BASE, conversationId);
+      setConversations((prev) => prev.filter((c) => c.id !== conversationId));
+      if (activeConversationId === conversationId) {
+        handleNewSession();
+      }
+    } catch (err) {
+      setToast({
+        id: String(Date.now()),
+        tone: "error",
+        message: formatRequestError(err, "Unable to delete conversation."),
+      });
+    }
   };
 
   const handleSelectTopic = (topicId: string | null) => {
@@ -650,9 +780,15 @@ export default function App() {
   };
 
   const handleSignOut = () => {
+    convAbortRef.current?.abort();
+    convLoadSeqRef.current += 1;
+    setConversationDetailLoading(false);
     cloudSyncRef.current?.reset();
     void logoutUser(API_BASE);
     setAuthUser(null);
+    setConversations([]);
+    setActiveConversationId(null);
+    setMessages([]);
     skipNextLocalSaveRef.current = true;
     skipNextRemoteSaveRef.current = true;
     const empty = resetAllProgressState();
@@ -751,6 +887,12 @@ export default function App() {
       authUser={authUser}
       onSignInWithGoogle={handleSignInWithGoogle}
       onSignOut={handleSignOut}
+      conversations={conversations}
+      activeConversationId={activeConversationId}
+      conversationsLoading={conversationsLoading}
+      onSelectConversation={handleSelectConversation}
+      onRenameConversation={handleRenameConversation}
+      onDeleteConversation={handleDeleteConversation}
     >
       <Suspense
         fallback={
@@ -831,6 +973,10 @@ export default function App() {
             }
             activeCitation={drawerState.citation}
           />
+        ) : conversationDetailLoading ? (
+          <div className="flex flex-1 items-center justify-center p-8">
+            <LatticeLoader label="Loading conversation" showTimer={false} className="text-ink" />
+          </div>
         ) : (
           <ChatView
             messages={messages}

@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, it, expect } from "vitest";
 import {
   AppShell,
+  getDefaultTopicsOpenForMode,
   shouldDismissProfileMenuOnKeyDown,
   shouldDismissProfileMenuOnPointerDown,
 } from "./AppShell";
@@ -75,6 +76,8 @@ describe("LandingView", () => {
     expect(html).toContain("Guest mode");
     expect(html).toContain("How we use your data");
     expect(html).toContain("Managing your data");
+    expect(html).toContain("Delete chats");
+    expect(html).toContain("Ask Docs conversations");
     expect(html).toContain("Disconnect Google");
   });
 
@@ -227,6 +230,91 @@ describe("LandingView", () => {
     expect(guestRailHtml).toContain('aria-label="Switch to light mode"');
     expect(guestRailHtml).toContain('aria-label="Sign in with Google"');
     expect(guestRailHtml).not.toContain("Sign out");
+
+    // Collapsible Recent Chats & SQLite Topics in expanded sidebar.
+    expect(getDefaultTopicsOpenForMode("ask")).toBe(false);
+    expect(getDefaultTopicsOpenForMode("learn")).toBe(true);
+
+    const guestExpandedHtml = renderToStaticMarkup(
+      createElement(AppShell, {
+        theme: "dark",
+        onToggleTheme: () => {},
+        activeMode: "ask",
+        onChangeMode: () => {},
+        onNewSession: () => {},
+        topics: [],
+        selectedTopicId: null,
+        completedTopicIds: [],
+        onSelectSidebarTopic: () => {},
+        authEnabled: true,
+        children: createElement("div", null, "Body"),
+      })
+    );
+    expect(guestExpandedHtml).toContain("Recent Chats");
+    expect(guestExpandedHtml).toContain("Sign in to save chat history");
+    expect(guestExpandedHtml).toContain("SQLite Topics");
+    expect(guestExpandedHtml).not.toContain('aria-label="SQLite curriculum topics"');
+
+    const signedInChatsHtml = renderToStaticMarkup(
+      createElement(AppShell, {
+        theme: "light",
+        onToggleTheme: () => {},
+        activeMode: "ask",
+        onChangeMode: () => {},
+        onNewSession: () => {},
+        topics: [],
+        selectedTopicId: null,
+        completedTopicIds: [],
+        onSelectSidebarTopic: () => {},
+        authEnabled: true,
+        authUser: {
+          id: "u1",
+          email: "ada@example.com",
+          name: "Ada Lovelace",
+          avatar_url: "",
+        },
+        conversations: [
+          {
+            id: "c-1",
+            title: "What are indexes?",
+            created_at: "2026-12-23T10:00:00Z",
+            updated_at: "2026-12-23T10:00:00Z",
+          },
+        ],
+        activeConversationId: "c-1",
+        onSelectConversation: () => {},
+        onRenameConversation: () => {},
+        onDeleteConversation: () => {},
+        children: createElement("div", null, "Body"),
+      })
+    );
+    expect(signedInChatsHtml).toContain("What are indexes?");
+    expect(signedInChatsHtml).toContain('aria-label="Chat options for What are indexes?"');
+
+    const signedInEmptyHtml = renderToStaticMarkup(
+      createElement(AppShell, {
+        theme: "light",
+        onToggleTheme: () => {},
+        activeMode: "learn",
+        onChangeMode: () => {},
+        onNewSession: () => {},
+        topics: [],
+        selectedTopicId: null,
+        completedTopicIds: [],
+        onSelectSidebarTopic: () => {},
+        authEnabled: true,
+        authUser: {
+          id: "u1",
+          email: "ada@example.com",
+          name: "Ada Lovelace",
+          avatar_url: "",
+        },
+        conversations: [],
+        children: createElement("div", null, "Body"),
+      })
+    );
+    expect(signedInEmptyHtml).toContain("No saved chats yet");
+    expect(signedInEmptyHtml).toContain('aria-label="SQLite curriculum topics"');
 
     const signedInRailHtml = renderToStaticMarkup(
       createElement(AppShell, {

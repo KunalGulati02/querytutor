@@ -28,6 +28,8 @@ export interface AskResponse {
   citations: Citation[];
   dialect: string;
   example?: AskExample | null;
+  conversation_id?: string | null;
+  conversation_title?: string | null;
 }
 
 export interface IngestedPage {
