@@ -7,9 +7,19 @@ import { Toast, type ToastItem } from "./components/ui";
 import { extractApiErrorMessage, formatRequestError } from "./apiErrors";
 import { AskRequestCoordinator, buildAskHistory } from "./askConversation";
 import {
+  createCloudSyncCoordinator,
+  fetchAuthMe,
+  formatAuthError,
+  getGoogleLoginUrl,
+  logoutUser,
+  type AuthUser,
+  type CloudSyncCoordinator,
+} from "./auth";
+import {
   appendAttemptLog,
   clearAttemptHistory,
   getFirstUnsolvedForTopic,
+  LEARNER_STATE_STORAGE_KEY,
   loadLearnerState,
   resetAllProgressState,
   saveLearnerState,
@@ -41,6 +51,9 @@ const PracticeView = lazy(() =>
 const ProgressView = lazy(() =>
   import("./components/ProgressView").then((m) => ({ default: m.ProgressView })),
 );
+const PrivacyView = lazy(() =>
+  import("./components/PrivacyView").then((m) => ({ default: m.PrivacyView })),
+);
 
 const rawApiBase =
   import.meta.env.VITE_API_BASE ||
@@ -66,7 +79,7 @@ export default function App() {
     }
   });
 
-  const [sessionMode, setSessionMode] = useState<"landing" | "guest">(() => {
+  const [sessionMode, setSessionMode] = useState<"landing" | "guest" | "authenticated">(() => {
     if (typeof window === "undefined") return "landing";
     const params = new URLSearchParams(window.location.search);
     const viewParam = params.get("view");
@@ -90,6 +103,19 @@ export default function App() {
     }
   });
 
+  const [showPrivacy, setShowPrivacy] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return window.location.pathname === "/privacy";
+  });
+  const [authEnabled, setAuthEnabled] = useState(false);
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authError, setAuthError] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("auth_error");
+    return code ? formatAuthError(code) : null;
+  });
+
   const [activeMode, setActiveMode] = useState<AppMode>(() => {
     if (typeof window === "undefined") return "ask";
     const params = new URLSearchParams(window.location.search);
@@ -110,6 +136,14 @@ export default function App() {
     () => initialLoadMeta.corrupted,
   );
   const [resetNonce, setResetNonce] = useState(0);
+  const learnerStateRef = useRef<StoredLearnerState>(learnerState);
+  learnerStateRef.current = learnerState;
+  const cloudSyncRef = useRef<CloudSyncCoordinator | null>(null);
+  if (!cloudSyncRef.current) {
+    cloudSyncRef.current = createCloudSyncCoordinator(API_BASE);
+  }
+  const skipNextRemoteSaveRef = useRef(false);
+  const skipNextLocalSaveRef = useRef(false);
 
   const completedTopicIds = learnerState.completedTopicIds;
   const practiceProgress = learnerState.practiceProgress;
@@ -169,11 +203,64 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
+    if (skipNextLocalSaveRef.current) {
+      skipNextLocalSaveRef.current = false;
+      return;
+    }
     const res = saveLearnerState(learnerState);
     if (!res.storageAvailable) {
       setStorageAvailable(false);
     }
-  }, [learnerState]);
+    if (skipNextRemoteSaveRef.current) {
+      skipNextRemoteSaveRef.current = false;
+      return;
+    }
+    if (authUser && cloudSyncRef.current?.isSynced()) {
+      cloudSyncRef.current.scheduleSave(learnerState, 500);
+    }
+  }, [learnerState, authUser]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("auth_error")) {
+      params.delete("auth_error");
+      const nextQuery = params.toString();
+      const nextUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ""}${window.location.hash}`;
+      window.history.replaceState(null, "", nextUrl);
+    }
+    const handlePopState = () => {
+      setShowPrivacy(window.location.pathname === "/privacy");
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void fetchAuthMe(API_BASE).then((res) => {
+      if (!active) return;
+      setAuthEnabled(res.auth_enabled);
+      if (res.authenticated && res.user) {
+        setAuthUser(res.user);
+        setSessionMode("authenticated");
+        void cloudSyncRef.current?.startInitialMerge(
+          learnerStateRef.current,
+          (merged) => {
+            if (!active) return;
+            skipNextRemoteSaveRef.current = true;
+            setLearnerState(merged);
+          },
+        );
+      } else {
+        setAuthUser(null);
+        cloudSyncRef.current?.reset();
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const fetchCurriculum = useCallback(async () => {
     setCurriculumLoading(true);
@@ -468,15 +555,24 @@ export default function App() {
   };
 
   const handleClearHistory = () => {
-    setLearnerState((prev) => clearAttemptHistory(prev));
+    const nextState = clearAttemptHistory(learnerState);
+    skipNextRemoteSaveRef.current = true;
+    setLearnerState(nextState);
     setStorageCorrupted(false);
+    if (authUser && cloudSyncRef.current?.isSynced()) {
+      void cloudSyncRef.current.flushSaveNow(nextState);
+    }
   };
 
   const handleResetAllProgress = () => {
     const empty = resetAllProgressState();
+    skipNextRemoteSaveRef.current = true;
     setLearnerState(empty);
     setStorageCorrupted(false);
     setResetNonce((n) => n + 1);
+    if (authUser && cloudSyncRef.current?.isSynced()) {
+      void cloudSyncRef.current.flushSaveNow(empty);
+    }
   };
 
   const handlePracticeTopic = (topicId: string) => {
@@ -551,6 +647,65 @@ export default function App() {
     setSessionMode("landing");
   };
 
+  const handleSignInWithGoogle = () => {
+    if (!authEnabled) return;
+    window.location.assign(getGoogleLoginUrl(API_BASE));
+  };
+
+  const handleSignOut = () => {
+    cloudSyncRef.current?.reset();
+    void logoutUser(API_BASE);
+    setAuthUser(null);
+    skipNextLocalSaveRef.current = true;
+    skipNextRemoteSaveRef.current = true;
+    const empty = resetAllProgressState();
+    setLearnerState(empty);
+    setResetNonce((n) => n + 1);
+    try {
+      window.localStorage.removeItem(LEARNER_STATE_STORAGE_KEY);
+      window.localStorage.removeItem("qt-session-mode");
+    } catch {
+      // Ignore storage errors cleanly.
+    }
+    setDrawerState({ citation: null, allCitations: [], answerText: "" });
+    setSessionMode("landing");
+  };
+
+  const handleOpenPrivacy = () => {
+    if (typeof window !== "undefined") {
+      window.history.pushState(null, "", "/privacy");
+    }
+    setShowPrivacy(true);
+  };
+
+  const handleClosePrivacy = () => {
+    if (typeof window !== "undefined") {
+      window.history.pushState(null, "", "/");
+    }
+    setShowPrivacy(false);
+  };
+
+  if (showPrivacy) {
+    return (
+      <>
+        <Suspense
+          fallback={
+            <div className="flex min-h-screen items-center justify-center bg-bg p-8">
+              <LatticeLoader label="Loading" showTimer={false} className="text-ink" />
+            </div>
+          }
+        >
+          <PrivacyView
+            theme={theme}
+            onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+            onBack={handleClosePrivacy}
+          />
+        </Suspense>
+        <Toast toast={toast} onDismiss={() => setToast(null)} />
+      </>
+    );
+  }
+
   if (sessionMode === "landing") {
     return (
       <>
@@ -565,6 +720,11 @@ export default function App() {
             theme={theme}
             onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
             onContinueAsGuest={handleContinueAsGuest}
+            authEnabled={authEnabled}
+            onSignInWithGoogle={handleSignInWithGoogle}
+            authError={authError}
+            onDismissAuthError={() => setAuthError(null)}
+            onOpenPrivacy={handleOpenPrivacy}
           />
         </Suspense>
         <Toast toast={toast} onDismiss={() => setToast(null)} />
@@ -590,6 +750,10 @@ export default function App() {
       onSelectSidebarTopic={handleSelectSidebarTopic}
       ingestedPageCount={ingestedPageCount}
       onOpenLanding={handleOpenLanding}
+      authEnabled={authEnabled}
+      authUser={authUser}
+      onSignInWithGoogle={handleSignInWithGoogle}
+      onSignOut={handleSignOut}
     >
       <Suspense
         fallback={

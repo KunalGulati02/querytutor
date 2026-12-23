@@ -1,4 +1,4 @@
-import { Moon, Sun } from "lucide-react";
+import { Moon, Sun, X } from "lucide-react";
 import FluxLines from "./FluxLines";
 import Shuffle from "./Shuffle";
 import SquishSwitch from "./SquishSwitch";
@@ -7,12 +7,22 @@ interface LandingViewProps {
   theme: "light" | "dark";
   onToggleTheme: () => void;
   onContinueAsGuest: () => void;
+  authEnabled?: boolean;
+  onSignInWithGoogle?: () => void;
+  authError?: string | null;
+  onDismissAuthError?: () => void;
+  onOpenPrivacy?: () => void;
 }
 
 export function LandingView({
   theme,
   onToggleTheme,
   onContinueAsGuest,
+  authEnabled = false,
+  onSignInWithGoogle,
+  authError = null,
+  onDismissAuthError,
+  onOpenPrivacy,
 }: LandingViewProps) {
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-bg text-ink">
@@ -96,13 +106,39 @@ export function LandingView({
             aria-label="Sign in options"
             className="w-full rounded-lg border border-border bg-surface-card/95 dark:bg-surface-low/95 backdrop-blur-sm p-6 sm:p-8 shadow-sm text-left"
           >
-            <div className="flex flex-col gap-3">
+            {authError && (
+              <div
+                role="alert"
+                className="mb-4 flex items-start justify-between gap-2 rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-body-sm text-ink"
+              >
+                <span>{authError}</span>
+                {onDismissAuthError && (
+                  <button
+                    type="button"
+                    onClick={onDismissAuthError}
+                    aria-label="Dismiss sign-in error"
+                    className="shrink-0 rounded p-1 text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            )}
+
+            <div className="flex flex-col gap-2">
               <button
                 type="button"
-                disabled
-                aria-disabled="true"
-                title="Google sign-in is not available yet"
-                className="flex min-h-10 w-full items-center justify-center gap-3 rounded-md border border-border bg-surface-card dark:bg-surface-high px-4 py-3 text-label-md font-medium text-ink opacity-50 cursor-not-allowed"
+                disabled={!authEnabled}
+                aria-disabled={!authEnabled}
+                onClick={() => {
+                  if (authEnabled) onSignInWithGoogle?.();
+                }}
+                title={authEnabled ? "Sign in with Google" : "Google sign-in is not available"}
+                className={
+                  authEnabled
+                    ? "flex min-h-10 w-full items-center justify-center gap-3 rounded-md border border-border bg-surface-card dark:bg-surface-high px-4 py-3 text-label-md font-medium text-ink transition-colors hover:bg-surface-high dark:hover:bg-surface-highest active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                    : "flex min-h-10 w-full items-center justify-center gap-3 rounded-md border border-border bg-surface-card dark:bg-surface-high px-4 py-3 text-label-md font-medium text-ink opacity-50 cursor-not-allowed"
+                }
               >
                 <svg aria-hidden="true" className="h-4 w-4 shrink-0" viewBox="0 0 24 24">
                   <path
@@ -125,6 +161,11 @@ export function LandingView({
                 </svg>
                 <span>Continue with Google</span>
               </button>
+              {!authEnabled && (
+                <p className="text-center text-body-sm text-ink-subtle">
+                  Google sign-in is unavailable right now. Continue as guest to save progress locally.
+                </p>
+              )}
             </div>
 
             <div className="my-6 flex items-center gap-3">
@@ -167,6 +208,21 @@ export function LandingView({
               Continue as guest
             </button>
           </section>
+
+          <footer className="mt-6 flex items-center justify-center">
+            <a
+              href="/privacy"
+              onClick={(e) => {
+                if (onOpenPrivacy) {
+                  e.preventDefault();
+                  onOpenPrivacy();
+                }
+              }}
+              className="text-body-sm text-ink-subtle hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded px-2 py-1"
+            >
+              Privacy
+            </a>
+          </footer>
         </div>
       </main>
     </div>

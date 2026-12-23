@@ -12,6 +12,7 @@ import {
   Sun,
   X,
 } from "lucide-react";
+import type { AuthUser } from "../auth";
 import type { CurriculumTopic } from "../types/api";
 import PillNav, { type PillNavItem } from "./PillNav";
 import SquishSwitch from "./SquishSwitch";
@@ -52,7 +53,20 @@ interface AppShellProps {
   onSelectSidebarTopic: (topicId: string, fallbackPrompt: string) => void;
   ingestedPageCount?: number | null;
   onOpenLanding?: () => void;
+  authEnabled?: boolean;
+  authUser?: AuthUser | null;
+  onSignInWithGoogle?: () => void;
+  onSignOut?: () => void;
   children: ReactNode;
+}
+
+function getInitials(user: AuthUser): string {
+  const source = (user.name || user.email || "U").trim();
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
 }
 
 export function AppShell({
@@ -68,10 +82,15 @@ export function AppShell({
   totalPracticeCount = 25,
   onSelectSidebarTopic,
   onOpenLanding,
+  authEnabled = false,
+  authUser = null,
+  onSignInWithGoogle,
+  onSignOut,
   children,
 }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const wasMobileDrawerOpenRef = useRef(false);
@@ -281,8 +300,12 @@ export function AppShell({
       <div className="flex flex-col gap-2 border-t border-border bg-surface p-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex flex-col min-w-0 flex-1">
-            <span className="text-body-sm font-medium text-ink truncate">QueryTutor</span>
-            <span className="font-mono text-label-sm text-ink-subtle truncate">Guest</span>
+            <span className="text-body-sm font-medium text-ink truncate">
+              {authUser ? authUser.name || authUser.email : "QueryTutor"}
+            </span>
+            <span className="font-mono text-label-sm text-ink-subtle truncate">
+              {authUser ? authUser.email : "Guest"}
+            </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <Sun
@@ -303,12 +326,29 @@ export function AppShell({
             />
           </div>
         </div>
-        {onOpenLanding && (
+        {!authUser && authEnabled && onSignInWithGoogle && (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              onSignInWithGoogle();
+              setMobileDrawerOpen(false);
+            }}
+            className="w-full justify-center"
+          >
+            <span>Sign in with Google</span>
+          </Button>
+        )}
+        {(authUser ? onSignOut ?? onOpenLanding : onOpenLanding) && (
           <Button
             variant="ghost"
             size="sm"
             onClick={() => {
-              onOpenLanding();
+              if (authUser && onSignOut) {
+                onSignOut();
+              } else {
+                onOpenLanding?.();
+              }
               setMobileDrawerOpen(false);
             }}
             aria-label="Sign out"
@@ -421,7 +461,40 @@ export function AppShell({
             />
           </div>
 
-          <div className="hidden sm:block w-10 shrink-0" aria-hidden="true" />
+          <div className="hidden sm:flex items-center justify-end min-w-10 shrink-0">
+            {authUser ? (
+              <div
+                className="flex items-center gap-2"
+                title={authUser.name ? `${authUser.name} (${authUser.email})` : authUser.email}
+              >
+                {authUser.avatar_url && !avatarFailed ? (
+                  <img
+                    src={authUser.avatar_url}
+                    alt={authUser.name || authUser.email}
+                    referrerPolicy="no-referrer"
+                    onError={() => setAvatarFailed(true)}
+                    className="h-8 w-8 rounded-full border border-border object-cover"
+                  />
+                ) : (
+                  <span
+                    aria-label={authUser.name || authUser.email}
+                    className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-accent-soft text-label-sm font-medium text-accent"
+                  >
+                    {getInitials(authUser)}
+                  </span>
+                )}
+                <span className="hidden md:inline max-w-[120px] truncate text-label-sm text-ink-muted">
+                  {authUser.name || authUser.email}
+                </span>
+              </div>
+            ) : authEnabled && onSignInWithGoogle ? (
+              <Button variant="ghost" size="sm" onClick={onSignInWithGoogle}>
+                <span>Sign in</span>
+              </Button>
+            ) : (
+              <div className="w-10" aria-hidden="true" />
+            )}
+          </div>
         </header>
 
         <main className="flex min-h-0 flex-1 flex-col overflow-hidden">

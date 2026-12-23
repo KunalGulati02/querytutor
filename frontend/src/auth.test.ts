@@ -1,0 +1,154 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+import {
+  createCloudSyncCoordinator,
+  fetchAuthMe,
+  formatAuthError,
+  getGoogleLoginUrl,
+  logoutUser,
+  mergeRemoteProgress,
+  saveRemoteProgress,
+} from "./auth";
+import type { StoredLearnerState } from "./practice/progress";
+
+const SAMPLE_STATE: StoredLearnerState = {
+  version: 1,
+  completedTopicIds: ["select"],
+  practiceProgress: {
+    "ex-01": {
+      status: "solved",
+      hintsRevealed: 0,
+      usedSolutionHint: false,
+      attempts: 1,
+      lastSql: "SELECT * FROM students;",
+    },
+  },
+  attemptLog: [],
+};
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
+describe("auth API client", () => {
+  it("builds login URL and formats auth errors", () => {
+    expect(getGoogleLoginUrl("/api/")).toBe("/api/auth/google/login");
+    expect(formatAuthError("cancelled")).toContain("cancelled");
+    expect(formatAuthError("oauth_failed")).toContain("could not be completed");
+  });
+
+  it("fetchAuthMe uses credentials: 'include' and falls back cleanly on network error", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        auth_enabled: true,
+        authenticated: true,
+        user: {
+          id: "u1",
+          email: "ada@example.com",
+          name: "Ada",
+          avatar_url: "https://lh3.googleusercontent.com/a/1",
+        },
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await fetchAuthMe("/api");
+    expect(res.authenticated).toBe(true);
+    expect(res.user?.email).toBe("ada@example.com");
+    expect(fetchMock).toHaveBeenCalledWith("/api/auth/me", {
+      method: "GET",
+      credentials: "include",
+    });
+
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Network down")));
+    const fallback = await fetchAuthMe("/api");
+    expect(fallback).toEqual({ auth_enabled: false, authenticated: false, user: null });
+  });
+
+  it("mergeRemoteProgress, saveRemoteProgress, and logoutUser send credentials: 'include'", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => SAMPLE_STATE,
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const merged = await mergeRemoteProgress("/api", SAMPLE_STATE);
+    expect(merged).toEqual(SAMPLE_STATE);
+    expect(fetchMock).toHaveBeenCalledWith("/api/progress/merge", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(SAMPLE_STATE),
+    });
+
+    const saved = await saveRemoteProgress("/api", SAMPLE_STATE);
+    expect(saved).toEqual(SAMPLE_STATE);
+    expect(fetchMock).toHaveBeenCalledWith("/api/progress", {
+      method: "PUT",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(SAMPLE_STATE),
+    });
+
+    await logoutUser("/api");
+    expect(fetchMock).toHaveBeenCalledWith("/api/auth/logout", {
+      method: "POST",
+      credentials: "include",
+    });
+  });
+});
+
+describe("createCloudSyncCoordinator race-condition guard", () => {
+  it("never calls PUT /progress before initial POST /progress/merge completes", async () => {
+    vi.useFakeTimers();
+
+    let resolveMerge!: (state: StoredLearnerState) => void;
+    const mergeFn = vi.fn(
+      () =>
+        new Promise<StoredLearnerState>((resolve) => {
+          resolveMerge = resolve;
+        }),
+    );
+    const saveFn = vi.fn(async (_base: string, state: StoredLearnerState) => state);
+
+    const coord = createCloudSyncCoordinator("/api", { mergeFn, saveFn });
+    const onMerged = vi.fn();
+
+    const mergePromise = coord.startInitialMerge(SAMPLE_STATE, onMerged);
+    expect(coord.isSynced()).toBe(false);
+
+    // Attempt scheduled and immediate saves while merge is still in flight.
+    coord.scheduleSave(SAMPLE_STATE, 500);
+    await coord.flushSaveNow(SAMPLE_STATE);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(saveFn).not.toHaveBeenCalled();
+
+    // Complete initial merge.
+    resolveMerge(SAMPLE_STATE);
+    await mergePromise;
+
+    expect(coord.isSynced()).toBe(true);
+    expect(onMerged).toHaveBeenCalledWith(SAMPLE_STATE);
+
+    // Now saves are allowed.
+    coord.scheduleSave(SAMPLE_STATE, 500);
+    expect(saveFn).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(saveFn).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps synced false on merge error or reset", async () => {
+    const mergeFn = vi.fn().mockRejectedValue(new Error("503"));
+    const saveFn = vi.fn(async (_base: string, state: StoredLearnerState) => state);
+    const coord = createCloudSyncCoordinator("/api", { mergeFn, saveFn });
+    const onError = vi.fn();
+
+    await coord.startInitialMerge(SAMPLE_STATE, vi.fn(), onError);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(coord.isSynced()).toBe(false);
+
+    await coord.flushSaveNow(SAMPLE_STATE);
+    expect(saveFn).not.toHaveBeenCalled();
+  });
+});

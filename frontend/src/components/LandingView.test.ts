@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, it, expect } from "vitest";
 import { AppShell } from "./AppShell";
 import { LandingView } from "./LandingView";
+import { PrivacyView } from "./PrivacyView";
 
 describe("LandingView", () => {
   it("renders headline, subtitle, disabled Google/email controls, and usable Continue as guest", () => {
@@ -35,7 +36,40 @@ describe("LandingView", () => {
     expect(emailBtn).toContain("disabled");
     expect(guestBtn).not.toContain("disabled");
     expect(html).not.toContain("Google and email sign-in are coming soon");
+    expect(html).toContain('href="/privacy"');
     expect(html).toContain('role="switch"');
+  });
+
+  it("enables Continue with Google when authEnabled is true and displays authError", () => {
+    const html = renderToStaticMarkup(
+      createElement(LandingView, {
+        theme: "dark",
+        onToggleTheme: () => {},
+        onContinueAsGuest: () => {},
+        authEnabled: true,
+        authError: "Google sign-in was cancelled.",
+      })
+    );
+    const googleBtn =
+      html.match(/<button\b(?:(?!<\/button>)[\s\S])*?Continue with Google[\s\S]*?<\/button>/)?.[0] ?? "";
+    expect(googleBtn).not.toContain('disabled=""');
+    expect(googleBtn).toContain('aria-disabled="false"');
+    expect(html).toContain('role="alert"');
+    expect(html).toContain("Google sign-in was cancelled.");
+  });
+
+  it("renders PrivacyView cleanly with back link and storage details", () => {
+    const html = renderToStaticMarkup(
+      createElement(PrivacyView, {
+        theme: "dark",
+        onToggleTheme: () => {},
+        onBack: () => {},
+      })
+    );
+    expect(html).toContain("Privacy Notice");
+    expect(html).toContain("Back to QueryTutor");
+    expect(html).toContain("PostgreSQL");
+    expect(html).toContain("localStorage");
   });
 
   it("renders cleanly in dark mode with SquishSwitch checked", () => {
@@ -77,5 +111,34 @@ describe("LandingView", () => {
     expect(html).not.toContain(">SQLite<");
     expect(html).not.toContain("Ask SQLite Docs");
     expect(html).not.toContain("doc pages");
+  });
+
+  it("renders signed-in user avatar and email in AppShell", () => {
+    const html = renderToStaticMarkup(
+      createElement(AppShell, {
+        theme: "dark",
+        onToggleTheme: () => {},
+        activeMode: "ask",
+        onChangeMode: () => {},
+        onNewSession: () => {},
+        topics: [],
+        selectedTopicId: null,
+        completedTopicIds: [],
+        onSelectSidebarTopic: () => {},
+        authEnabled: true,
+        authUser: {
+          id: "u1",
+          email: "ada@example.com",
+          name: "Ada Lovelace",
+          avatar_url: "https://lh3.googleusercontent.com/a/avatar",
+        },
+        onSignOut: () => {},
+        children: createElement("div", null, "Body"),
+      })
+    );
+    expect(html).toContain("Ada Lovelace");
+    expect(html).toContain("ada@example.com");
+    expect(html).toContain('referrerPolicy="no-referrer"');
+    expect(html).toContain('aria-label="Sign out"');
   });
 });
