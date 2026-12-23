@@ -6,6 +6,8 @@ import {
   ChevronRight,
   Code2,
   Compass,
+  History,
+  Library,
   LogIn,
   LogOut,
   Menu,
@@ -81,6 +83,17 @@ interface AppShellProps {
 
 export function getDefaultTopicsOpenForMode(mode: AppMode): boolean {
   return mode !== "ask";
+}
+
+export function resolveRailShortcutState(section: "recent" | "topics"): {
+  sidebarOpen: boolean;
+  recentChatsOpen?: boolean;
+  topicsOpen?: boolean;
+} {
+  if (section === "recent") {
+    return { sidebarOpen: true, recentChatsOpen: true };
+  }
+  return { sidebarOpen: true, topicsOpen: true };
 }
 
 export function shouldDismissProfileMenuOnPointerDown(
@@ -205,6 +218,14 @@ export function AppShell({
   const toggleDesktopSidebar = useCallback(() => {
     setProfileMenuOpen(false);
     setSidebarOpen((v) => !v);
+  }, []);
+
+  const openRailSection = useCallback((section: "recent" | "topics") => {
+    const next = resolveRailShortcutState(section);
+    setProfileMenuOpen(false);
+    setSidebarOpen(next.sidebarOpen);
+    if (next.recentChatsOpen !== undefined) setRecentChatsOpen(next.recentChatsOpen);
+    if (next.topicsOpen !== undefined) setTopicsOpen(next.topicsOpen);
   }, []);
 
   useEffect(() => {
@@ -611,23 +632,23 @@ export function AppShell({
           <div
             role="menu"
             aria-label="Account menu"
-            className="absolute bottom-full left-3 right-3 z-50 mb-2 overflow-hidden rounded-lg border border-border bg-surface-card dark:bg-surface-high shadow-lg"
+            className="absolute bottom-full left-3 right-3 z-50 mb-2 overflow-hidden rounded-xl border border-border bg-surface-card dark:bg-surface-high shadow-lg"
           >
-            <div className="flex flex-col gap-0.5 px-3 py-2.5">
-              <span
-                className="text-body-sm font-medium text-ink truncate"
+            <div className="space-y-0.5 px-3 py-3">
+              <p
+                className="text-sm font-medium text-ink truncate"
                 title={authUser.name || authUser.email}
               >
                 {authUser.name || authUser.email}
-              </span>
-              <span
-                className="font-mono text-label-sm text-ink-subtle truncate"
+              </p>
+              <p
+                className="text-xs text-ink-subtle truncate"
                 title={authUser.email}
               >
                 {authUser.email}
-              </span>
+              </p>
             </div>
-            <div className="border-t border-border p-1">
+            <div className="border-t border-border p-1.5">
               <button
                 type="button"
                 role="menuitem"
@@ -641,7 +662,7 @@ export function AppShell({
                   }
                 }}
                 aria-label="Sign out"
-                className="flex min-h-9 w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-body-sm font-medium text-ink transition-colors hover:bg-surface-high dark:hover:bg-surface-highest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-ink transition-colors hover:bg-surface-high dark:hover:bg-surface-highest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>Sign out</span>
@@ -802,6 +823,28 @@ export function AppShell({
         >
           <Compass className="h-4 w-4" aria-hidden="true" />
         </button>
+
+        <div className="my-1 w-8 border-t border-border" />
+
+        <button
+          type="button"
+          onClick={() => openRailSection("recent")}
+          aria-label="Recent chats"
+          title="Recent chats"
+          className="flex h-10 w-10 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-high hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <History className="h-4 w-4" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => openRailSection("topics")}
+          aria-label="SQLite topics"
+          title="SQLite topics"
+          className="flex h-10 w-10 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-high hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <Library className="h-4 w-4" aria-hidden="true" />
+        </button>
       </div>
 
       <div className="mt-auto flex w-full flex-col items-center gap-2 pt-3 border-t border-border">
@@ -825,23 +868,23 @@ export function AppShell({
               <div
                 role="menu"
                 aria-label="Account menu"
-                className="absolute bottom-0 left-full z-50 ml-2 w-56 overflow-hidden rounded-lg border border-border bg-surface-card dark:bg-surface-high shadow-lg"
+                className="absolute bottom-1 left-full z-50 ml-4 w-60 overflow-hidden rounded-xl border border-border bg-surface-card dark:bg-surface-high shadow-lg"
               >
-                <div className="flex flex-col gap-0.5 px-3 py-2.5">
-                  <span
-                    className="text-body-sm font-medium text-ink truncate"
+                <div className="space-y-0.5 px-3 py-3">
+                  <p
+                    className="text-sm font-medium text-ink truncate"
                     title={authUser.name || authUser.email}
                   >
                     {authUser.name || authUser.email}
-                  </span>
-                  <span
-                    className="font-mono text-label-sm text-ink-subtle truncate"
+                  </p>
+                  <p
+                    className="text-xs text-ink-subtle truncate"
                     title={authUser.email}
                   >
                     {authUser.email}
-                  </span>
+                  </p>
                 </div>
-                <div className="border-t border-border p-1">
+                <div className="border-t border-border p-1.5">
                   <button
                     type="button"
                     role="menuitem"
@@ -854,7 +897,7 @@ export function AppShell({
                       }
                     }}
                     aria-label="Sign out"
-                    className="flex min-h-9 w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-body-sm font-medium text-ink transition-colors hover:bg-surface-high dark:hover:bg-surface-highest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-ink transition-colors hover:bg-surface-high dark:hover:bg-surface-highest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>Sign out</span>

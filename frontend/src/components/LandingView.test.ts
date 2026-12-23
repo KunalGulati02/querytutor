@@ -7,6 +7,7 @@ import { describe, it, expect } from "vitest";
 import {
   AppShell,
   getDefaultTopicsOpenForMode,
+  resolveRailShortcutState,
   shouldDismissProfileMenuOnKeyDown,
   shouldDismissProfileMenuOnPointerDown,
 } from "./AppShell";
@@ -229,7 +230,18 @@ describe("LandingView", () => {
     expect(guestRailHtml).toContain('aria-label="Progress"');
     expect(guestRailHtml).toContain('aria-label="Switch to light mode"');
     expect(guestRailHtml).toContain('aria-label="Sign in with Google"');
+    expect(guestRailHtml).toContain('aria-label="Recent chats"');
+    expect(guestRailHtml).toContain('aria-label="SQLite topics"');
     expect(guestRailHtml).not.toContain("Sign out");
+
+    expect(resolveRailShortcutState("recent")).toEqual({
+      sidebarOpen: true,
+      recentChatsOpen: true,
+    });
+    expect(resolveRailShortcutState("topics")).toEqual({
+      sidebarOpen: true,
+      topicsOpen: true,
+    });
 
     // Collapsible Recent Chats & SQLite Topics in expanded sidebar.
     expect(getDefaultTopicsOpenForMode("ask")).toBe(false);
