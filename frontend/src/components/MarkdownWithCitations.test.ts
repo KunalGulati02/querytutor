@@ -104,4 +104,21 @@ describe("MarkdownWithCitations bullet list parsing", () => {
     const matches = Array.from(html.matchAll(/>\[(\d+)\]<\/button>/g)).map((m) => m[1]);
     expect(matches).toEqual(["1", "2"]);
   });
+
+  it("renders raw HTML, markdown images, and javascript URLs as inert plain text", () => {
+    const xssContent =
+      'Hello <script>alert(1)</script> ![img](https://evil.test/x.png) [click](javascript:alert(1)) [1].';
+    const html = renderToStaticMarkup(
+      createElement(MarkdownWithCitations, {
+        content: xssContent,
+        citations: SAMPLE_CITATIONS,
+        activeCitation: null,
+        onOpenCitation: () => {},
+      })
+    );
+    expect(html).not.toContain("<script>");
+    expect(html).not.toContain("<img");
+    expect(html).not.toContain("<a ");
+    expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+  });
 });

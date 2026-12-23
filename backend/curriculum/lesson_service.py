@@ -324,11 +324,17 @@ def generate_or_get_lesson(
     p_hash = prompt_hash_for_variant(variant)
     cache_key = make_lesson_cache_key(topic.id, variant, index_version, p_hash)
     cache_path = settings.get_lessons_cache_path()
+    seed_path = settings.get_lessons_seed_path()
 
-    if cache_path is not None and not force_regenerate:
-        cached = _read_cached_lesson(cache_path, cache_key)
-        if cached is not None:
-            return cached
+    if not force_regenerate:
+        if cache_path is not None:
+            cached = _read_cached_lesson(cache_path, cache_key)
+            if cached is not None:
+                return cached
+        if seed_path is not None:
+            seeded = _read_cached_lesson(seed_path, cache_key)
+            if seeded is not None:
+                return seeded
 
     if llm is None:
         raise QAGenerationError(LESSON_GENERATION_ERROR_MESSAGE)
@@ -345,14 +351,20 @@ def generate_or_get_lesson(
 
     context_block = _build_context_block(chunks)
     prior_note = ""
-    if variant == "alternative" and cache_path is not None:
+    if variant == "alternative" and (cache_path is not None or seed_path is not None):
         std_key = make_lesson_cache_key(
             topic.id,
             "standard",
             index_version,
             prompt_hash_for_variant("standard"),
         )
-        std_cached = _read_cached_lesson(cache_path, std_key)
+        std_cached = (
+            _read_cached_lesson(cache_path, std_key)
+            if cache_path is not None
+            else None
+        )
+        if std_cached is None and seed_path is not None:
+            std_cached = _read_cached_lesson(seed_path, std_key)
         if std_cached is not None:
             stripped_prev = re.sub(r"\[\d+\]", "", std_cached.content).strip()
             prior_note = (

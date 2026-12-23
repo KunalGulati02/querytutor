@@ -11,6 +11,19 @@ interface SourceDrawerProps {
   onClose: () => void;
 }
 
+export function safeExternalUrl(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw.trim());
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Split text into an array of sentence-like spans.
  * Splits on ". ", "? ", "! " and newlines while preserving the delimiter.
@@ -170,15 +183,21 @@ export function SourceDrawer({
             </p>
           </div>
 
-          <a
-            href={citation.source_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 py-2 text-label-md text-accent hover:bg-surface-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            <span>Open official sqlite.org section</span>
-            <ExternalLink className="h-4 w-4" aria-hidden="true" />
-          </a>
+          {(() => {
+            const safeUrl = safeExternalUrl(citation.source_url);
+            if (!safeUrl) return null;
+            return (
+              <a
+                href={safeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 py-2 text-label-md text-accent hover:bg-surface-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <span>Open official sqlite.org section</span>
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              </a>
+            );
+          })()}
 
           {allCitations.length > 1 && (
             <div className="border-t border-border pt-4">
@@ -194,8 +213,8 @@ export function SourceDrawer({
                       type="button"
                       onClick={() => onSelectCitation(item)}
                       className={`flex w-full items-start gap-3 rounded-md border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${isActive
-                          ? "border-accent bg-accent-tint/40"
-                          : "border-border bg-surface-low hover:bg-surface-high"
+                        ? "border-accent bg-accent-tint/40"
+                        : "border-border bg-surface-low hover:bg-surface-high"
                         }`}
                     >
                       <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-accent-text font-mono text-label-sm">

@@ -2,15 +2,18 @@
 
 from contextlib import asynccontextmanager
 from datetime import datetime
+import hashlib
 import json
 from pathlib import Path
 import threading
 import time
 from typing import Any, Dict, List, Literal, Optional
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, HTTPException, Path as FastAPIPath, Query, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
 
 from backend.config import (
     Settings,
@@ -20,24 +23,30 @@ from backend.config import (
 )
 from backend.curriculum.lesson_service import (
     LessonVariant,
+    compute_corpus_fingerprint,
     generate_or_get_lesson,
 )
 from backend.curriculum.loader import get_topic_by_id, load_curriculum, load_section_excerpt
 from backend.llm import LLMProviderError, LLMService, create_llm_service
+from backend.rag.ask_cache import SingleTurnAskCache
 from backend.rag.pipeline import ResponseKind, run_ask_pipeline
-from backend.rag.qa import QAGenerationError
+from backend.rag.qa import QA_SYSTEM_PROMPT, QAGenerationError
+from backend.rate_limit import SlidingWindowRateLimiter, extract_client_ip
+from backend.retrieval.query_rewriter import QUERY_REWRITE_SYSTEM_PROMPT
 from backend.retrieval.retriever import HybridRetriever
 
 
 class ConversationTurn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     role: Literal["user", "assistant"]
     content: str = Field(..., min_length=1, max_length=4000)
 
 
 class AskRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     question: str = Field(..., min_length=1, max_length=2000)
-    dialect: str = Field(default="sqlite")
-    history: List[ConversationTurn] = Field(default_factory=list)
+    dialect: Literal["sqlite"] = Field(default="sqlite")
+    history: List[ConversationTurn] = Field(default_factory=list, max_length=8)
 
 
 class CitationOut(BaseModel):
@@ -87,8 +96,73 @@ class CurriculumTopicOut(BaseModel):
 
 
 class LessonRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     variant: LessonVariant = Field(default="standard")
-    dialect: str = Field(default="sqlite")
+    dialect: Literal["sqlite"] = Field(default="sqlite")
+
+
+class _MaxBodySizeMiddleware:
+    """ASGI middleware enforcing MAX_REQUEST_BODY_BYTES on Content-Length and streamed chunks."""
+
+    def __init__(self, app: Any, max_bytes: int) -> None:
+        self.app = app
+        self.max_bytes = max(1024, int(max_bytes))
+
+    async def __call__(self, scope: Dict[str, Any], receive: Any, send: Any) -> None:
+        if scope.get("type") != "http":
+            await self.app(scope, receive, send)
+            return
+
+        headers = {k.lower(): v for k, v in scope.get("headers", [])}
+        raw_cl = headers.get(b"content-length")
+        if raw_cl is not None:
+            try:
+                if int(raw_cl) > self.max_bytes:
+                    resp = JSONResponse(
+                        status_code=413,
+                        content={"detail": "Request body too large."},
+                    )
+                    await resp(scope, receive, send)
+                    return
+            except ValueError:
+                pass
+
+        method = str(scope.get("method", "GET")).upper()
+        if method in ("GET", "HEAD", "OPTIONS", "DELETE") and raw_cl is None:
+            await self.app(scope, receive, send)
+            return
+
+        buffered: List[Dict[str, Any]] = []
+        total = 0
+        while True:
+            message = await receive()
+            if message.get("type") != "http.request":
+                buffered.append(message)
+                break
+            chunk = message.get("body", b"")
+            total += len(chunk)
+            if total > self.max_bytes:
+                resp = JSONResponse(
+                    status_code=413,
+                    content={"detail": "Request body too large."},
+                )
+                await resp(scope, receive, send)
+                return
+            buffered.append(message)
+            if not message.get("more_body", False):
+                break
+
+        idx = 0
+
+        async def _replay_receive() -> Dict[str, Any]:
+            nonlocal idx
+            if idx < len(buffered):
+                msg = buffered[idx]
+                idx += 1
+                return msg
+            return await receive()
+
+        await self.app(scope, _replay_receive, send)
 
 
 class LessonResponse(BaseModel):
@@ -145,30 +219,142 @@ def create_app(
         else:
             app.state.llm = llm_override
         app.state.retriever = retriever_override or HybridRetriever(settings)
-        if retriever_override is None and not skip_startup_validation:
-            try:
-                app.state.retriever._ensure_indexes_loaded()
-                app.state.retriever._get_embedder()
-            except RuntimeError:
-                pass
+        app.state.index_ready = retriever_override is not None
+        if retriever_override is None:
+            if not skip_startup_validation:
+                try:
+                    app.state.retriever._ensure_indexes_loaded()
+                    app.state.retriever._get_embedder()
+                    app.state.index_ready = True
+                except RuntimeError:
+                    app.state.index_ready = False
+            else:
+                bm25_path = settings.resolve_path(settings.bm25_index_path)
+                chroma_dir = settings.resolve_path(settings.chroma_persist_dir)
+                app.state.index_ready = bm25_path.exists() and chroma_dir.exists()
+        app.state.index_version = (
+            "custom-retriever"
+            if retriever_override is not None
+            else compute_corpus_fingerprint(settings)
+        )
         yield
 
-    app = FastAPI(title="QueryTutor API", version="0.1.0", lifespan=lifespan)
-
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.cors_origin_list,
-        allow_credentials=True,
-        allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=["Content-Type", "Authorization"],
+    docs_enabled = bool(getattr(settings, "enable_api_docs", False))
+    app = FastAPI(
+        title="QueryTutor API",
+        version="0.1.0",
+        lifespan=lifespan,
+        docs_url="/docs" if docs_enabled else None,
+        redoc_url="/redoc" if docs_enabled else None,
+        openapi_url="/openapi.json" if docs_enabled else None,
     )
 
+    @app.exception_handler(RequestValidationError)
+    async def _validation_exception_handler(
+        _request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        safe_errors = [
+            {
+                "loc": [str(part) for part in err.get("loc", ())],
+                "msg": str(err.get("msg", "Invalid input")),
+                "type": str(err.get("type", "value_error")),
+            }
+            for err in exc.errors()
+        ]
+        return JSONResponse(status_code=422, content={"detail": safe_errors})
+
+    @app.exception_handler(Exception)
+    async def _unhandled_exception_handler(
+        _request: Request, _exc: Exception
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "Internal server error."},
+        )
+
+    @app.middleware("http")
+    async def _security_headers_middleware(request: Request, call_next: Any) -> Any:
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'none'; frame-ancestors 'none'",
+        )
+        return response
+
+    app.add_middleware(
+        _MaxBodySizeMiddleware,
+        max_bytes=getattr(settings, "max_request_body_bytes", 65536),
+    )
+
+    cors_origins = settings.cors_origin_list
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cors_origins,
+        allow_credentials="*" not in cors_origins,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Content-Type"],
+    )
+
+    rate_limiter = (
+        SlidingWindowRateLimiter(
+            per_minute=settings.rate_limit_per_minute,
+            per_day=settings.rate_limit_per_day,
+        )
+        if settings.rate_limit_enabled
+        else None
+    )
+    ask_cache_active = settings.ask_cache_enabled and not (
+        settings.llm_provider.strip().lower() == "mock"
+        and "ask_cache_enabled" not in settings.model_fields_set
+    )
+    ask_cache = (
+        SingleTurnAskCache(
+            max_size=settings.ask_cache_max_size,
+            ttl_seconds=settings.ask_cache_ttl_seconds,
+        )
+        if ask_cache_active
+        else None
+    )
+    ask_prompt_hash = hashlib.sha256(
+        f"{QA_SYSTEM_PROMPT}|{QUERY_REWRITE_SYSTEM_PROMPT}".encode("utf-8")
+    ).hexdigest()[:16]
+
+    def _enforce_rate_limit(request: Request) -> None:
+        if rate_limiter is None:
+            return
+        client_host = request.client.host if request.client else None
+        fwd = request.headers.get("X-Forwarded-For")
+        ip = extract_client_ip(
+            client_host,
+            fwd,
+            trust_proxy_headers=settings.trust_proxy_headers,
+        )
+        allowed, retry_after, window = rate_limiter.check_and_record(ip)
+        if not allowed:
+            if window == "day":
+                detail = (
+                    f"Daily request quota reached. Retry in {retry_after}s."
+                )
+            else:
+                detail = (
+                    f"Rate limit reached. Please wait {retry_after}s and try again."
+                )
+            raise HTTPException(
+                status_code=429,
+                detail=detail,
+                headers={"Retry-After": str(retry_after)},
+            )
+
     @app.get("/health")
-    def health() -> dict:
+    def health(request: Request) -> dict:
         return {
             "status": "ok",
             "dialect": "sqlite",
             "provider": settings.llm_provider or "unconfigured",
+            "index_ready": bool(getattr(request.app.state, "index_ready", False)),
         }
 
     @app.get("/sources", response_model=List[IngestedPageOut])
@@ -182,8 +368,8 @@ def create_app(
 
     @app.get("/sources/chunk", response_model=CitationOut)
     def get_source_chunk(
-        page_slug: str = Query(..., min_length=1),
-        heading_path: str = Query(..., min_length=1),
+        page_slug: str = Query(..., min_length=1, max_length=120, pattern=r"^[a-zA-Z0-9_-]+$"),
+        heading_path: str = Query(..., min_length=1, max_length=300),
     ) -> CitationOut:
         try:
             data = load_section_excerpt(
@@ -224,15 +410,16 @@ def create_app(
 
     @app.post("/lessons/{topic_id}", response_model=LessonResponse)
     def get_or_generate_lesson(
-        topic_id: str,
         payload: LessonRequest,
         request: Request,
+        topic_id: str = FastAPIPath(..., min_length=1, max_length=64, pattern=r"^[a-z0-9-]+$"),
     ) -> LessonResponse:
         if payload.dialect != "sqlite":
             raise HTTPException(
                 status_code=400,
                 detail=f"Unsupported dialect '{payload.dialect}'. Only 'sqlite' is enabled.",
             )
+        _enforce_rate_limit(request)
         topic = get_topic_by_id(topic_id)
         if topic is None:
             raise HTTPException(status_code=404, detail=f"Unknown topic '{topic_id}'.")
@@ -279,6 +466,7 @@ def create_app(
                 status_code=400,
                 detail=f"Unsupported dialect '{payload.dialect}'. Only 'sqlite' is enabled.",
             )
+        _enforce_rate_limit(request)
 
         retriever: HybridRetriever = request.app.state.retriever
         llm: Optional[LLMService] = request.app.state.llm
@@ -287,8 +475,35 @@ def create_app(
                 status_code=503, detail="LLM service is not initialized."
             )
 
-        trace_ctx: Dict[str, Any] = {}
         t_req_start = time.perf_counter()
+        ask_cache_key: Optional[str] = None
+        if ask_cache is not None and not payload.history:
+            index_ver = str(getattr(request.app.state, "index_version", "unknown"))
+            ask_cache_key = ask_cache.make_key(
+                question=payload.question,
+                dialect=payload.dialect,
+                index_version=index_ver,
+                model_name=settings.llm_model,
+                prompt_hash=ask_prompt_hash,
+            )
+            cached_resp = ask_cache.get(ask_cache_key)
+            if cached_resp is not None:
+                if settings.debug_trace:
+                    _write_ask_trace(
+                        settings,
+                        {
+                            "timestamp": datetime.now().isoformat(timespec="seconds"),
+                            "question": payload.question,
+                            "ask_cache_hit": True,
+                            "total_ms": round(
+                                (time.perf_counter() - t_req_start) * 1000, 1
+                            ),
+                            "final_response": cached_resp.model_dump(),
+                        },
+                    )
+                return cached_resp
+
+        trace_ctx: Dict[str, Any] = {}
         try:
             pipeline_res = run_ask_pipeline(
                 question=payload.question,
@@ -443,6 +658,9 @@ def create_app(
                 else None
             ),
         )
+
+        if ask_cache is not None and ask_cache_key is not None and pipeline_res.kind == "answer":
+            ask_cache.put(ask_cache_key, response_payload)
 
         if settings.debug_trace:
             qa_trace = pipeline_res.qa_trace or {}

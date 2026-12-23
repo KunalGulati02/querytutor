@@ -73,9 +73,24 @@ class Settings(BaseSettings):
     lessons_cache_path: str = Field(
         default="data/lessons_cache.json", alias="LESSONS_CACHE_PATH"
     )
+    lessons_seed_path: str = Field(
+        default="backend/curriculum/lessons_seed.json", alias="LESSONS_SEED_PATH"
+    )
     raw_docs_dir: str = Field(default="data/raw_docs", alias="RAW_DOCS_DIR")
     debug_trace: bool = Field(default=False, alias="DEBUG_TRACE")
     traces_dir: str = Field(default="data/traces", alias="TRACES_DIR")
+    enable_api_docs: bool = Field(default=False, alias="ENABLE_API_DOCS")
+    max_request_body_bytes: int = Field(default=65536, alias="MAX_REQUEST_BODY_BYTES")
+
+    rate_limit_enabled: bool = Field(default=True, alias="RATE_LIMIT_ENABLED")
+    rate_limit_per_minute: int = Field(default=10, alias="RATE_LIMIT_PER_MINUTE")
+    rate_limit_per_day: int = Field(default=150, alias="RATE_LIMIT_PER_DAY")
+    trust_proxy_headers: bool = Field(default=False, alias="TRUST_PROXY_HEADERS")
+
+    ask_cache_enabled: bool = Field(default=True, alias="ASK_CACHE_ENABLED")
+    ask_cache_max_size: int = Field(default=256, alias="ASK_CACHE_MAX_SIZE")
+    ask_cache_ttl_seconds: int = Field(default=3600, alias="ASK_CACHE_TTL_SECONDS")
+    llm_timeout_seconds: float = Field(default=25.0, alias="LLM_TIMEOUT_SECONDS")
 
     langfuse_enabled: bool = Field(default=False, alias="LANGFUSE_ENABLED")
     langfuse_public_key: str = Field(default="", alias="LANGFUSE_PUBLIC_KEY")
@@ -84,7 +99,14 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> List[str]:
-        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+        seen: set[str] = set()
+        origins: List[str] = []
+        for raw in self.cors_origins.split(","):
+            cleaned = raw.strip().rstrip("/")
+            if cleaned and cleaned not in seen:
+                seen.add(cleaned)
+                origins.append(cleaned)
+        return origins
 
     def resolve_path(self, rel_or_abs: str) -> Path:
         p = Path(rel_or_abs)
@@ -110,6 +132,17 @@ class Settings(BaseSettings):
         ):
             return None
         return self.resolve_path(self.lessons_cache_path)
+
+    def get_lessons_seed_path(self) -> Path | None:
+        """Return read-only pre-baked lesson seed path, skipping default path in mock tests."""
+        if (
+            self.llm_provider.strip().lower() == "mock"
+            and "lessons_seed_path" not in self.model_fields_set
+        ):
+            return None
+        if not self.lessons_seed_path.strip():
+            return None
+        return self.resolve_path(self.lessons_seed_path)
 
 
 class StartupConfigError(RuntimeError):

@@ -128,7 +128,9 @@ def _build_provider_error(provider: str, model: str, exc: Exception) -> LLMProvi
             user_message=f"The AI service ({model}) is temporarily experiencing high demand. Please try again in a moment.",
         )
 
-    if any(tok in low for tok in ("timed out", "timeout", "deadline exceeded", "504")):
+    if isinstance(exc, TimeoutError) or any(
+        tok in low for tok in ("timed out", "timeout", "deadline exceeded", "504")
+    ):
         return LLMProviderError(
             f"{provider} request failed: timed out for {model}.",
             status_code=504,
@@ -166,10 +168,16 @@ class LLMService(ABC):
 class OpenAILLMService(LLMService):
     """OpenAI (and OpenAI-compatible) chat completions provider."""
 
-    def __init__(self, api_key: str, model: str, base_url: str = "") -> None:
+    def __init__(
+        self,
+        api_key: str,
+        model: str,
+        base_url: str = "",
+        timeout_seconds: float = 25.0,
+    ) -> None:
         from openai import OpenAI
 
-        kwargs = {"api_key": api_key}
+        kwargs: dict = {"api_key": api_key, "timeout": float(timeout_seconds)}
         if base_url.strip():
             kwargs["base_url"] = base_url.strip()
         self._client = OpenAI(**kwargs)
@@ -212,10 +220,12 @@ class GeminiLLMService(LLMService):
         model: str,
         thinking_level: Optional[str] = None,
         thinking_budget: Optional[int] = None,
+        timeout_seconds: float = 25.0,
     ) -> None:
         from google import genai
         from google.genai import types
 
+        timeout_ms = max(1000, int(round(float(timeout_seconds) * 1000)))
         self._client = genai.Client(
             api_key=api_key,
             http_options=types.HttpOptions(
@@ -224,7 +234,7 @@ class GeminiLLMService(LLMService):
                     initial_delay=0.5,
                     max_delay=2.0,
                 ),
-                timeout=25_000,
+                timeout=timeout_ms,
             ),
         )
         self._model = model
@@ -295,10 +305,12 @@ class GeminiLLMService(LLMService):
 class AnthropicLLMService(LLMService):
     """Anthropic Claude API provider."""
 
-    def __init__(self, api_key: str, model: str) -> None:
+    def __init__(
+        self, api_key: str, model: str, timeout_seconds: float = 25.0
+    ) -> None:
         from anthropic import Anthropic
 
-        self._client = Anthropic(api_key=api_key)
+        self._client = Anthropic(api_key=api_key, timeout=float(timeout_seconds))
         self._model = model
 
     def generate(
@@ -361,11 +373,13 @@ class MockLLMService(LLMService):
 def create_llm_service(settings: Settings) -> LLMService:
     """Instantiate the configured non-mock LLM service."""
     provider = settings.llm_provider.strip().lower()
+    timeout_s = float(getattr(settings, "llm_timeout_seconds", 25.0))
     if provider in ("openai", "openai_compatible"):
         return OpenAILLMService(
             api_key=settings.llm_api_key,
             model=settings.llm_model,
             base_url=settings.llm_base_url,
+            timeout_seconds=timeout_s,
         )
     if provider == "gemini":
         return GeminiLLMService(
@@ -373,11 +387,13 @@ def create_llm_service(settings: Settings) -> LLMService:
             model=settings.llm_model,
             thinking_level=settings.llm_thinking_level,
             thinking_budget=settings.llm_thinking_budget,
+            timeout_seconds=timeout_s,
         )
     if provider == "anthropic":
         return AnthropicLLMService(
             api_key=settings.llm_api_key,
             model=settings.llm_model,
+            timeout_seconds=timeout_s,
         )
     raise ValueError(
         f"Unsupported LLM_PROVIDER '{settings.llm_provider}'. "

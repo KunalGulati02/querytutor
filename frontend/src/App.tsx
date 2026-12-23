@@ -42,7 +42,11 @@ const ProgressView = lazy(() =>
   import("./components/ProgressView").then((m) => ({ default: m.ProgressView })),
 );
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api";
+const rawApiBase =
+  import.meta.env.VITE_API_BASE ||
+  import.meta.env.VITE_API_BASE_URL ||
+  "/api";
+const API_BASE = rawApiBase.replace(/\/+$/, "") || "/api";
 const DEFAULT_EXERCISE_COUNT = 25;
 
 function formatNow(): string {
@@ -364,18 +368,18 @@ export default function App() {
             }
             const validResult =
               runRes.status === "ok" &&
-              runRes.result &&
-              runRes.result.rows.length > 0
+                runRes.result &&
+                runRes.result.rows.length > 0
                 ? runRes.result
                 : null;
             setMessages((prev) =>
               prev.map((m) =>
                 m.id === msgId
                   ? {
-                      ...m,
-                      exampleResult: validResult,
-                      exampleSchema: validResult ? schemaInfo : null,
-                    }
+                    ...m,
+                    exampleResult: validResult,
+                    exampleSchema: validResult ? schemaInfo : null,
+                  }
                   : m,
               ),
             );

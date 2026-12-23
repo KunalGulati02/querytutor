@@ -3,6 +3,7 @@
  * and highlight logic.
  */
 import { describe, it, expect } from "vitest";
+import { safeExternalUrl } from "./SourceDrawer";
 
 // Pure helper functions extracted for unit testing.
 // (Duplicated here from SourceDrawer.tsx so they can be tested without DOM.)
@@ -125,5 +126,13 @@ describe("SourceDrawer: sentence highlighting", () => {
     const sentences = ["SQLite is a database. "];
     const highlighted = findHighlightedSentences(sentences, "weather is sunny today");
     expect(highlighted[0]).toBe(false);
+  });
+
+  it("allows only http and https external URLs in SourceDrawer", () => {
+    expect(safeExternalUrl("https://www.sqlite.org/lang_select.html")).toBe(
+      "https://www.sqlite.org/lang_select.html"
+    );
+    expect(safeExternalUrl("javascript:alert(1)")).toBeNull();
+    expect(safeExternalUrl("data:text/html,<script>alert(1)</script>")).toBeNull();
   });
 });

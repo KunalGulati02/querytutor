@@ -70,7 +70,8 @@ def normalize_history(
         if not isinstance(item, dict):
             continue
         role = str(item.get("role", "")).strip().lower()
-        content = " ".join(str(item.get("content", "")).split())
+        raw_content = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", str(item.get("content", "")))
+        content = " ".join(raw_content.split())
         if role in ("user", "assistant") and content:
             out.append({"role": role, "content": content})
     return out
@@ -209,12 +210,13 @@ def _parse_rewrite_json(raw_text: str) -> Tuple[Optional[Dict[str, Any]], bool]:
 
 def _build_rewrite_user_prompt(clean_q: str, history: List[Dict[str, str]]) -> str:
     if not history:
-        return f"User question: {clean_q}"
-    lines = ["Conversation history:"]
+        return f"<user_question>\nUser question: {clean_q}\n</user_question>"
+    lines = ["<conversation_history>", "Conversation history:"]
     for turn in history:
         label = "User" if turn["role"] == "user" else "Assistant"
         lines.append(f"{label}: {turn['content']}")
-    lines.append(f"\nLatest user message: {clean_q}")
+    lines.append("</conversation_history>")
+    lines.append(f"\n<latest_user_message>\nLatest user message: {clean_q}\n</latest_user_message>")
     return "\n".join(lines)
 
 

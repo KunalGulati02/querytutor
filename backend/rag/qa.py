@@ -467,7 +467,7 @@ def answer_question(
 ) -> QAResult:
     """Answer a SQLite question strictly from retrieved chunks, or decline if not covered."""
     trace_data: Optional[Dict[str, Any]] = {} if capture_trace else None
-    clean_q = question.strip()
+    clean_q = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", question.strip())
     if not clean_q or not chunks:
         if trace_data is not None:
             trace_data["early_exit"] = "empty_question_or_chunks"
@@ -488,7 +488,7 @@ def answer_question(
     user_prompt = (
         f"{context_block}\n\n"
         f"<schemas>\n{schemas.ddl_prompt}\n</schemas>\n\n"
-        f"User question: {clean_q}"
+        f"<user_question>\nUser question: {clean_q}\n</user_question>"
     )
     resp = llm.generate(
         system_prompt=QA_SYSTEM_PROMPT,

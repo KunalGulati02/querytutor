@@ -1,0 +1,440 @@
+{
+  "select:standard:33ec33bec4549fcd:b08fdd8263caaf13": {
+    "topic_id": "select",
+    "title": "SELECT",
+    "variant": "standard",
+    "index_version": "33ec33bec4549fcd",
+    "prompt_hash": "b08fdd8263caaf13",
+    "content": "1. The SELECT statement is used to query the database, returning zero or more rows of data where each row has a fixed number of columns without making any changes to the database [1].\n2. The input data used by a simple SELECT query is a set of N rows each M columns wide, and if the FROM clause is omitted, the input data is implicitly a single row zero columns wide [2].\n3. If a FROM clause is specified, the data comes from one or more tables or subqueries specified following the FROM keyword, and if there is a single table or subquery, the input data is the contents of that named table [2].\n4. If a WHERE clause is specified, the WHERE expression is evaluated for each row in the input data as a boolean expression, and only rows for which the expression evaluates to true are included [3].\n5. Rows are excluded from the result if the WHERE clause evaluates to either false or NULL [3].\n6. One of the ALL or DISTINCT keywords may follow the SELECT keyword in a simple SELECT statement, and if SELECT DISTINCT is specified, duplicate rows are removed from the set of result rows before it is returned [4].",
+    "citations": [
+      {
+        "index": 1,
+        "label": "SELECT — 1. Overview",
+        "page_title": "SELECT",
+        "heading_path": "1. Overview",
+        "source_url": "https://www.sqlite.org/lang_select.html#overview",
+        "excerpt": "The SELECT statement is used to query the database. The result of a SELECT is zero or more rows of data where each row has a fixed number of columns. A SELECT statement does not make any changes to the database.\n\nThe \" select-stmt \" syntax diagram above attempts to show as much of the SELECT statement syntax as possible in a single diagram, because some readers find that helpful. The following \" factored-select-stmt \" is an alternative syntax diagrams that expresses the same syntax but tries to break the syntax down into smaller chunks.\n\nNote that there are paths through the syntax diagrams that are not allowed in practice. Some examples:\n\n- A VALUES clause can be the first element in a compound SELECT that uses a WITH clause, but a simple SELECT that consists of just a VALUES clause cannot be preceded by a WITH clause.\n- The WITH clause must occur on the first SELECT of a compound SELECT . It cannot follow a compound-operator .\n\nThese and other similar syntax restrictions are described in the text.\n\nThe SELECT statement is the most complicated command in the SQL language. To make the description easier to follow, some of the passages below describe the way the data returned by a SELECT statement is determined as a series of steps. It is important to keep in mind that this is purely illustrative - in practice neither SQLite nor any other SQL engine is required to follow this or any other specific process."
+      },
+      {
+        "index": 2,
+        "label": "SELECT — 2. Simple Select Processing > 2.1. Determination of input data (FROM clause processing)",
+        "page_title": "SELECT",
+        "heading_path": "2. Simple Select Processing > 2.1. Determination of input data (FROM clause processing)",
+        "source_url": "https://www.sqlite.org/lang_select.html#determination_of_input_data_from_clause_processing_",
+        "excerpt": "The input data used by a simple SELECT query is a set of N rows each M columns wide.\n\nIf the FROM clause is omitted from a simple SELECT statement, then the input data is implicitly a single row zero columns wide (i.e. N =1 and M =0).\n\nIf a FROM clause is specified, the data on which a simple SELECT query operates comes from the one or more tables or subqueries (SELECT statements in parentheses) specified following the FROM keyword. A subquery specified in the table-or-subquery following the FROM clause in a simple SELECT statement is handled as if it was a table containing the data returned by executing the subquery statement. Each column of the subquery has the collation sequence and affinity of the corresponding expression in the subquery statement.\n\nIf there is only a single table or subquery in the FROM clause, then the input data used by the SELECT statement is the contents of the named table. If there is more than one table or subquery in the FROM clause then the contents of all tables and/or subqueries are joined into a single dataset for the simple SELECT statement to operate on. Exactly how the data is combined depends on the specific join-operator and join-constraint used to connect the tables or subqueries together."
+      },
+      {
+        "index": 3,
+        "label": "SELECT — 2. Simple Select Processing > 2.3. WHERE clause filtering.",
+        "page_title": "SELECT",
+        "heading_path": "2. Simple Select Processing > 2.3. WHERE clause filtering.",
+        "source_url": "https://www.sqlite.org/lang_select.html#where_clause_filtering_",
+        "excerpt": "If a WHERE clause is specified, the WHERE expression is evaluated for each row in the input data as a boolean expression . Only rows for which the WHERE clause expression evaluates to true are included from the dataset before continuing. Rows are excluded from the result if the WHERE clause evaluates to either false or NULL.\n\nFor a JOIN or INNER JOIN or CROSS JOIN, there is no difference between a constraint expression in the WHERE clause and one in the ON clause. However, for a LEFT or RIGHT or FULL OUTER JOIN, the difference is very important. In an outer join, the extra NULL rows for non-matched rows on the other operand are added after ON clause processing but before WHERE clause processing. A constraint of the form \"left.x=right.y\" in an ON clause will therefore allow through for the added all-NULL rows. But if that same constraint is in the WHERE clause, a NULL in one of \"right.y\" or \"left.x\" will prevent the expression \"left.x=right.y\" from being true, and thus exclude that row from the output."
+      },
+      {
+        "index": 4,
+        "label": "SELECT — 2. Simple Select Processing > 2.6. Removal of duplicate rows (DISTINCT processing)",
+        "page_title": "SELECT",
+        "heading_path": "2. Simple Select Processing > 2.6. Removal of duplicate rows (DISTINCT processing)",
+        "source_url": "https://www.sqlite.org/lang_select.html#removal_of_duplicate_rows_distinct_processing_",
+        "excerpt": "One of the ALL or DISTINCT keywords may follow the SELECT keyword in a simple SELECT statement. If the simple SELECT is a SELECT ALL, then the entire set of result rows are returned by the SELECT. If neither ALL or DISTINCT are present, then the behavior is as if ALL were specified. If the simple SELECT is a SELECT DISTINCT, then duplicate rows are removed from the set of result rows before it is returned. For the purposes of detecting duplicate rows, values are compared using the IS DISTINCT FROM operator. Thus two NULL values are considered to be equal. An integer is equal to a floating point number if they represent the same quantity. Text values are compared using an appropriate collation sequence. The usual rules apply for selecting a collation sequence to compare text values. BLOB affinity is used for DISTINCT comparisons, hence no type coercions occur."
+      }
+    ],
+    "model": ""
+  },
+  "where:standard:33ec33bec4549fcd:b08fdd8263caaf13": {
+    "topic_id": "where",
+    "title": "WHERE",
+    "variant": "standard",
+    "index_version": "33ec33bec4549fcd",
+    "prompt_hash": "b08fdd8263caaf13",
+    "content": "1. If a WHERE clause is specified, the WHERE expression is evaluated for each row in the input data as a boolean expression [1].\n2. The WHERE clause of a SELECT, UPDATE or DELETE statement is one of several contexts where an expression is evaluated and the result converted to a boolean value [2].\n3. Only rows for which the WHERE clause expression evaluates to true are included from the dataset before continuing, while rows are excluded if the WHERE clause evaluates to either false or NULL [1].\n4. To convert results to a boolean value, SQLite first casts the result to a NUMERIC value in the same way as a CAST expression, where a numeric zero value is considered false and a NULL value remains NULL [2].\n5. The BETWEEN operator is logically equivalent to a pair of comparisons, making \"x BETWEEN y AND z\" equivalent to \"x >= y AND x <= z\" except that the x expression is only evaluated once [3].\n6. The LIKE operator does a pattern matching comparison where the operand to the right contains the pattern and the left-hand operand contains the string to match against it [4].\n7. The GLOB operator is similar to LIKE but uses the Unix file globbing syntax for its wildcards, and GLOB is case sensitive unlike LIKE [4].",
+    "citations": [
+      {
+        "index": 1,
+        "label": "SELECT — 2. Simple Select Processing > 2.3. WHERE clause filtering.",
+        "page_title": "SELECT",
+        "heading_path": "2. Simple Select Processing > 2.3. WHERE clause filtering.",
+        "source_url": "https://www.sqlite.org/lang_select.html#where_clause_filtering_",
+        "excerpt": "If a WHERE clause is specified, the WHERE expression is evaluated for each row in the input data as a boolean expression . Only rows for which the WHERE clause expression evaluates to true are included from the dataset before continuing. Rows are excluded from the result if the WHERE clause evaluates to either false or NULL.\n\nFor a JOIN or INNER JOIN or CROSS JOIN, there is no difference between a constraint expression in the WHERE clause and one in the ON clause. However, for a LEFT or RIGHT or FULL OUTER JOIN, the difference is very important. In an outer join, the extra NULL rows for non-matched rows on the other operand are added after ON clause processing but before WHERE clause processing. A constraint of the form \"left.x=right.y\" in an ON clause will therefore allow through for the added all-NULL rows. But if that same constraint is in the WHERE clause, a NULL in one of \"right.y\" or \"left.x\" will prevent the expression \"left.x=right.y\" from being true, and thus exclude that row from the output."
+      },
+      {
+        "index": 2,
+        "label": "SQL Language Expressions — 14. Boolean Expressions",
+        "page_title": "SQL Language Expressions",
+        "heading_path": "14. Boolean Expressions",
+        "source_url": "https://www.sqlite.org/lang_expr.html#boolean_expressions",
+        "excerpt": "The SQL language features several contexts where an expression is evaluated and the result converted to a boolean (true or false) value. These contexts are:\n\n- the WHERE clause of a SELECT, UPDATE or DELETE statement,\n- the ON or USING clause of a join in a SELECT statement,\n- the HAVING clause of a SELECT statement,\n- the WHEN clause of an SQL trigger, and\n- the WHEN clause or clauses of some CASE expressions.\n\nTo convert the results of an SQL expression to a boolean value, SQLite first casts the result to a NUMERIC value in the same way as a CAST expression . A numeric zero value (integer value 0 or real value 0.0) is considered to be false. A NULL value is still NULL. All other values are considered true.\n\nFor example, the values NULL, 0.0, 0, 'english' and '0' are all considered to be false. Values 1, 1.0, 0.1, -0.1 and '1english' are considered to be true.\n\nBeginning with SQLite 3.23.0 (2018-04-02), SQLite recognizes the identifiers \"TRUE\" and \"FALSE\" as boolean literals, if and only if those identifiers are not already used for some other meaning. If there already exists columns or tables or other objects named TRUE or FALSE, then for the sake of backwards compatibility, the TRUE and FALSE identifiers refer to those other objects, not to the boolean values.\n\nThe boolean identifiers TRUE and FALSE are usually just aliases for the integer values 1 and 0, respectively. However, if TRUE or FALSE occur on the right-hand side of an IS operator, then the IS operator evaluates the left-hand operand as a boolean value and returns an appropriate answer."
+      },
+      {
+        "index": 3,
+        "label": "SQL Language Expressions — 6. The BETWEEN operator",
+        "page_title": "SQL Language Expressions",
+        "heading_path": "6. The BETWEEN operator",
+        "source_url": "https://www.sqlite.org/lang_expr.html#the_between_operator",
+        "excerpt": "The BETWEEN operator is logically equivalent to a pair of comparisons. \" x BETWEEN y AND z \" is equivalent to \" x >= y AND x <= z \" except that with BETWEEN, the x expression is only evaluated once."
+      },
+      {
+        "index": 4,
+        "label": "SQL Language Expressions — 5. The LIKE, GLOB, REGEXP, MATCH, and extract operators",
+        "page_title": "SQL Language Expressions",
+        "heading_path": "5. The LIKE, GLOB, REGEXP, MATCH, and extract operators",
+        "source_url": "https://www.sqlite.org/lang_expr.html#the_like_glob_regexp_match_and_extract_operators",
+        "excerpt": "The LIKE operator does a pattern matching comparison. The operand to the right of the LIKE operator contains the pattern and the left hand operand contains the string to match against the pattern. A percent symbol (\"%\") in the LIKE pattern matches any sequence of zero or more characters in the string. An underscore (\"_\") in the LIKE pattern matches any single character in the string. Any other character matches itself or its lower/upper case equivalent (i.e. case-insensitive matching). Important Note: SQLite only understands upper/lower case for ASCII characters by default. The LIKE operator is case sensitive by default for unicode characters that are beyond the ASCII range. For example, the expression 'a' LIKE 'A' is TRUE but 'æ' LIKE 'Æ' is FALSE. The ICU extension to SQLite includes an enhanced version of the LIKE operator that does case folding across all unicode characters.\n\nIf the optional ESCAPE clause is present, then the expression following the ESCAPE keyword must evaluate to a string consisting of a single character. This character may be used in the LIKE pattern to include literal percent or underscore characters. The escape character followed by a percent symbol (%), underscore (_), or a second instance of the escape character itself matches a literal percent symbol, underscore, or a single escape character, respectively.\n\nThe infix LIKE operator is implemented by calling the application-defined SQL functions like( Y , X ) or like( Y , X , Z ) .\n\nThe LIKE operator can be made case sensitive using the case_sensitive_like pragma ."
+      }
+    ],
+    "model": ""
+  },
+  "order-limit:standard:33ec33bec4549fcd:b08fdd8263caaf13": {
+    "topic_id": "order-limit",
+    "title": "ORDER BY and LIMIT",
+    "variant": "standard",
+    "index_version": "33ec33bec4549fcd",
+    "prompt_hash": "b08fdd8263caaf13",
+    "content": "1. The ORDER BY clause is used to determine the order in which rows are returned by a SELECT statement [1].\n2. If a SELECT statement returning more than one row lacks an ORDER BY clause, the row return order is undefined [1].\n3. Rows are sorted based on the evaluation of expressions in the ORDER BY list, and each expression can be followed by ASC or DESC [1].\n4. SQLite considers NULL values smaller than any other values, making them appear first in ASC order and last in DESC order [1].\n5. When query results are sorted by an ORDER BY clause, values with storage class NULL come first, followed by INTEGER and REAL values, then TEXT values, and finally BLOB values [2].\n6. The LIMIT clause is used to place an upper bound on the number of rows returned by the entire SELECT statement [3].\n7. An optional OFFSET clause following a LIMIT clause specifies that a certain number of initial rows are omitted from the result set [3].",
+    "citations": [
+      {
+        "index": 1,
+        "label": "SELECT — 4. The ORDER BY clause",
+        "page_title": "SELECT",
+        "heading_path": "4. The ORDER BY clause",
+        "source_url": "https://www.sqlite.org/lang_select.html#the_order_by_clause",
+        "excerpt": "If a SELECT statement that returns more than one row does not have an ORDER BY clause, the order in which the rows are returned is undefined. Or, if a SELECT statement does have an ORDER BY clause, then the list of expressions attached to the ORDER BY determine the order in which rows are returned to the user.\n\nIn a compound SELECT statement, only the last or right-most simple SELECT may have an ORDER BY clause. That ORDER BY clause will apply across all elements of the compound. If the right-most element of a compound SELECT is a VALUES clause, then no ORDER BY clause is allowed on that statement.\n\nRows are first sorted based on the results of evaluating the left-most expression in the ORDER BY list, then ties are broken by evaluating the second left-most expression and so on. The order in which two rows for which all ORDER BY expressions evaluate to equal values are returned is undefined. Each ORDER BY expression may be optionally followed by one of the keywords ASC (smaller values are returned first) or DESC (larger values are returned first). If neither ASC or DESC are specified, rows are sorted in ascending (smaller values first) order by default.\n\nSQLite considers NULL values to be smaller than any other values for sorting purposes. Hence, NULLs naturally appear at the beginning of an ASC order-by and at the end of a DESC order-by. This can be changed using the \"ASC NULLS LAST\" or \"DESC NULLS FIRST\" syntax.\n\nEach ORDER BY expression is processed as follows:"
+      },
+      {
+        "index": 2,
+        "label": "Datatypes In SQLite — 6. Sorting, Grouping and Compound SELECTs",
+        "page_title": "Datatypes In SQLite",
+        "heading_path": "6. Sorting, Grouping and Compound SELECTs",
+        "source_url": "https://www.sqlite.org/datatype3.html#sorting_grouping_and_compound_selects",
+        "excerpt": "When query results are sorted by an ORDER BY clause, values with storage class NULL come first, followed by INTEGER and REAL values interspersed in numeric order, followed by TEXT values in collating sequence order, and finally BLOB values in memcmp() order. No storage class conversions occur before the sort.\n\nWhen grouping values with the GROUP BY clause values with different storage classes are considered distinct, except for INTEGER and REAL values which are considered equal if they are numerically equal. No affinities are applied to any values as the result of a GROUP by clause.\n\nThe compound SELECT operators UNION, INTERSECT and EXCEPT perform implicit comparisons between values. No affinity is applied to comparison operands for the implicit comparisons associated with UNION, INTERSECT, or EXCEPT - the values are compared as is."
+      },
+      {
+        "index": 3,
+        "label": "SELECT — 5. The LIMIT clause",
+        "page_title": "SELECT",
+        "heading_path": "5. The LIMIT clause",
+        "source_url": "https://www.sqlite.org/lang_select.html#the_limit_clause",
+        "excerpt": "The LIMIT clause is used to place an upper bound on the number of rows returned by the entire SELECT statement.\n\nIn a compound SELECT , only the last or right-most simple SELECT may contain a LIMIT clause. In a compound SELECT , the LIMIT clause applies to the entire compound, not just the final SELECT. If the right-most simple SELECT is a VALUES clause then no LIMIT clause is allowed.\n\nAny scalar expression may be used in the LIMIT clause, so long as it evaluates to an integer or a value that can be losslessly converted to an integer. If the expression evaluates to a NULL value or any other value that cannot be losslessly converted to an integer, an error is returned. If the LIMIT expression evaluates to a negative value, then there is no upper bound on the number of rows returned. Otherwise, the SELECT returns the first N rows of its result set only, where N is the value that the LIMIT expression evaluates to. Or, if the SELECT statement would return less than N rows without a LIMIT clause, then the entire result set is returned.\n\nThe expression attached to the optional OFFSET clause that may follow a LIMIT clause must also evaluate to an integer, or a value that can be losslessly converted to an integer. If an expression has an OFFSET clause, then the first M rows are omitted from the result set returned by the SELECT statement and the next N rows are returned, where M and N are the values that the OFFSET and LIMIT clauses evaluate to, respectively. Or, if the SELECT would return less than M+N rows if it did not have a LIMIT clause, then the first M rows are skipped and the remaining rows (if any) are returned. If the OFFSET clause evaluates to a negative value, the results are the same as if it had evaluated to zero."
+      }
+    ],
+    "model": ""
+  },
+  "aggregates:standard:33ec33bec4549fcd:b08fdd8263caaf13": {
+    "topic_id": "aggregates",
+    "title": "Aggregates",
+    "variant": "standard",
+    "index_version": "33ec33bec4549fcd",
+    "prompt_hash": "b08fdd8263caaf13",
+    "content": "1. Built-in aggregate functions are available by default [1].\n2. The keyword DISTINCT can precede the single argument of any aggregate function to filter duplicate elements before they are passed into the function [1].\n3. The count(X) function returns a count of the number of times that X is not NULL in a group, while the count(*) function returns the total number of rows in the group [2].\n4. The sum() and total() aggregate functions return the sum of all non-NULL values in the group, where sum() returns NULL if there are no non-NULL input rows but total() returns 0.0 [3].\n5. The avg() function returns the average value of all non-NULL X within a group, interpreting string and BLOB values that do not look like numbers as 0 [4].\n6. The min() aggregate function returns the minimum non-NULL value of all values in the group [5].\n7. The max() aggregate function returns the maximum value of all values in the group [6].",
+    "citations": [
+      {
+        "index": 1,
+        "label": "Built-in Aggregate Functions — 1. Syntax",
+        "page_title": "Built-in Aggregate Functions",
+        "heading_path": "1. Syntax",
+        "source_url": "https://www.sqlite.org/lang_aggfunc.html#syntax",
+        "excerpt": "The aggregate functions shown below are available by default. There are two more aggregates grouped with the JSON SQL functions . Applications can define custom aggregate functions using the sqlite3_create_function() interface.\n\nIn any aggregate function that takes a single argument, that argument can be preceded by the keyword DISTINCT. In such cases, duplicate elements are filtered before being passed into the aggregate function. For example, the function \"count(distinct X)\" will return the number of distinct values of column X instead of the total number of non-null values in column X.\n\nIf a FILTER clause is provided, then only rows for which the expr is true are included in the aggregate.\n\nIf an ORDER BY clause is provided, that clause determines the order in which the inputs to the aggregate are processed. For aggregate functions like max() and count(), the input order does not matter. But for things like string_agg() and json_group_object() , the ORDER BY clause will make a difference in the result. If no ORDER BY clause is specified, the inputs to the aggregate occur in an arbitrary order that might change from one invocation to the next.\n\nSee also: scalar functions and window functions ."
+      },
+      {
+        "index": 2,
+        "label": "Built-in Aggregate Functions — 3. Descriptions of built-in aggregate functions > count(X), count(*)",
+        "page_title": "Built-in Aggregate Functions",
+        "heading_path": "3. Descriptions of built-in aggregate functions > count(X), count(*)",
+        "source_url": "https://www.sqlite.org/lang_aggfunc.html#count",
+        "excerpt": "The count(X) function returns a count of the number of times that X is not NULL in a group. The count(*) function (with no arguments) returns the total number of rows in the group."
+      },
+      {
+        "index": 3,
+        "label": "Built-in Aggregate Functions — 3. Descriptions of built-in aggregate functions > sum(X), total(X)",
+        "page_title": "Built-in Aggregate Functions",
+        "heading_path": "3. Descriptions of built-in aggregate functions > sum(X), total(X)",
+        "source_url": "https://www.sqlite.org/lang_aggfunc.html#sumunc",
+        "excerpt": "The sum() and total() aggregate functions return the sum of all non-NULL values in the group. If there are no non-NULL input rows then sum() returns NULL but total() returns 0.0. NULL is not normally a helpful result for the sum of no rows but the SQL standard requires it and most other SQL database engines implement sum() that way so SQLite does it in the same way in order to be compatible. The non-standard total() function is provided as a convenient way to work around this design problem in the SQL language.\n\nThe result of total() is always a floating point value. The result of sum() is an integer value if all non-NULL inputs are integers. If any input to sum() is neither an integer nor a NULL, then sum() returns a floating point value which is an approximation of the mathematical sum.\n\nSum() will throw an \"integer overflow\" exception if all inputs are integers or NULL and an integer overflow occurs at any point during the computation. No overflow error is ever raised if any prior input was a floating point value. Total() never throws an integer overflow.\n\nWhen summing floating-point values, if the magnitudes of the values differ wildly then the resulting sum might be imprecise due to the fact that IEEE 754 floating point values are approximations . Use the decimal_sum(X) aggregate in the decimal extension to obtain an exact summation of floating point numbers. Consider this test case:\n\nCREATE TABLE t1(x REAL); INSERT INTO t1 VALUES(1.55e+308),(1.23),(3.2e-16),(-1.23),(-1.55e308); SELECT sum(x), decimal_sum(x) FROM t1;"
+      },
+      {
+        "index": 4,
+        "label": "Built-in Aggregate Functions — 3. Descriptions of built-in aggregate functions > avg(X)",
+        "page_title": "Built-in Aggregate Functions",
+        "heading_path": "3. Descriptions of built-in aggregate functions > avg(X)",
+        "source_url": "https://www.sqlite.org/lang_aggfunc.html#avg",
+        "excerpt": "The avg() function returns the average value of all non-NULL X within a group. String and BLOB values that do not look like numbers are interpreted as 0. The result of avg() is always a floating point value whenever there is at least one non-NULL input even if all inputs are integers. The result of avg() is NULL if there are no non-NULL inputs. The result of avg() is computed as total() / count() so all of the constraints that apply to total() also apply to avg()."
+      },
+      {
+        "index": 5,
+        "label": "Built-in Aggregate Functions — 3. Descriptions of built-in aggregate functions > min(X)",
+        "page_title": "Built-in Aggregate Functions",
+        "heading_path": "3. Descriptions of built-in aggregate functions > min(X)",
+        "source_url": "https://www.sqlite.org/lang_aggfunc.html#min_agg",
+        "excerpt": "The min() aggregate function returns the minimum non-NULL value of all values in the group. The minimum value is the first non-NULL value that would appear in an ORDER BY of the column. Aggregate min() returns NULL if and only if there are no non-NULL values in the group."
+      },
+      {
+        "index": 6,
+        "label": "Built-in Aggregate Functions — 3. Descriptions of built-in aggregate functions > max(X)",
+        "page_title": "Built-in Aggregate Functions",
+        "heading_path": "3. Descriptions of built-in aggregate functions > max(X)",
+        "source_url": "https://www.sqlite.org/lang_aggfunc.html#max_agg",
+        "excerpt": "The max() aggregate function returns the maximum value of all values in the group. The maximum value is the value that would be returned last in an ORDER BY on the same column. Aggregate max() returns NULL if and only if there are no non-NULL values in the group."
+      }
+    ],
+    "model": ""
+  },
+  "group-by-having:standard:33ec33bec4549fcd:b08fdd8263caaf13": {
+    "topic_id": "group-by-having",
+    "title": "GROUP BY and HAVING",
+    "variant": "standard",
+    "index_version": "33ec33bec4549fcd",
+    "prompt_hash": "b08fdd8263caaf13",
+    "content": "1. When queries use a GROUP BY clause, each of the expressions specified as part of the GROUP BY clause is evaluated for each row of the dataset [1]. Each row is then assigned to a group based on the results, where rows with the same evaluated results get assigned to the same group [1].\n2. For the purposes of grouping rows, NULL values are considered equal [1].\n3. When grouping values with the GROUP BY clause, values with different storage classes are considered distinct, except for INTEGER and REAL values which are considered equal if they are numerically equal [2].\n4. No affinities are applied to any values as the result of a GROUP BY clause [2].\n5. If a HAVING clause is specified, it is evaluated once for each group of rows as a boolean expression [1].\n6. To convert the results of an SQL expression to a boolean value, SQLite first casts the result to a NUMERIC value in the same way as a CAST expression [3].",
+    "citations": [
+      {
+        "index": 1,
+        "label": "SELECT — 2. Simple Select Processing > 2.4. Generation of the set of result rows",
+        "page_title": "SELECT",
+        "heading_path": "2. Simple Select Processing > 2.4. Generation of the set of result rows",
+        "source_url": "https://www.sqlite.org/lang_select.html#generation_of_the_set_of_result_rows",
+        "excerpt": "Each non-aggregate expression in the result-set is evaluated once for an arbitrarily selected row of the dataset.\n\nThe same arbitrarily selected row is used for each non-aggregate expression.\n\nOr, if the dataset contains zero rows, then each non-aggregate expression is evaluated against a row consisting entirely of NULL values.\n\nThe single row of result-set data created by evaluating the aggregate and non-aggregate expressions in the result-set forms the result of an aggregate query without a GROUP BY clause.\n\nAn aggregate query without a GROUP BY clause always returns exactly one row of data, even if there are zero rows of input data. - If the SELECT statement is an aggregate query with a GROUP BY clause, then each of the expressions specified as part of the GROUP BY clause is evaluated for each row of the dataset according to the processing rules stated below for ORDER BY expressions.\n\nEach row is then assigned to a \"group\" based on the results; rows for which the results of evaluating the GROUP BY expressions are the same get assigned to the same group.\n\nFor the purposes of grouping rows, NULL values are considered equal.\n\nThe usual rules for selecting a collation sequence with which to compare text values apply when evaluating expressions in a GROUP BY clause.\n\nThe expressions in the GROUP BY clause do not have to be expressions that appear in the result.\n\nThe expressions in a GROUP BY clause may not be aggregate expressions.\n\nIf a HAVING clause is specified, it is evaluated once for each group of rows as a boolean expression .\n\nIf the result of evaluating the HAVING clause is false, the group is discarded.\n\nIf the HAVING clause is an aggregate expression, it is evaluated across all rows in the group."
+      },
+      {
+        "index": 2,
+        "label": "Datatypes In SQLite — 6. Sorting, Grouping and Compound SELECTs",
+        "page_title": "Datatypes In SQLite",
+        "heading_path": "6. Sorting, Grouping and Compound SELECTs",
+        "source_url": "https://www.sqlite.org/datatype3.html#sorting_grouping_and_compound_selects",
+        "excerpt": "When query results are sorted by an ORDER BY clause, values with storage class NULL come first, followed by INTEGER and REAL values interspersed in numeric order, followed by TEXT values in collating sequence order, and finally BLOB values in memcmp() order. No storage class conversions occur before the sort.\n\nWhen grouping values with the GROUP BY clause values with different storage classes are considered distinct, except for INTEGER and REAL values which are considered equal if they are numerically equal. No affinities are applied to any values as the result of a GROUP by clause.\n\nThe compound SELECT operators UNION, INTERSECT and EXCEPT perform implicit comparisons between values. No affinity is applied to comparison operands for the implicit comparisons associated with UNION, INTERSECT, or EXCEPT - the values are compared as is."
+      },
+      {
+        "index": 3,
+        "label": "SQL Language Expressions — 14. Boolean Expressions",
+        "page_title": "SQL Language Expressions",
+        "heading_path": "14. Boolean Expressions",
+        "source_url": "https://www.sqlite.org/lang_expr.html#boolean_expressions",
+        "excerpt": "The SQL language features several contexts where an expression is evaluated and the result converted to a boolean (true or false) value. These contexts are:\n\n- the WHERE clause of a SELECT, UPDATE or DELETE statement,\n- the ON or USING clause of a join in a SELECT statement,\n- the HAVING clause of a SELECT statement,\n- the WHEN clause of an SQL trigger, and\n- the WHEN clause or clauses of some CASE expressions.\n\nTo convert the results of an SQL expression to a boolean value, SQLite first casts the result to a NUMERIC value in the same way as a CAST expression . A numeric zero value (integer value 0 or real value 0.0) is considered to be false. A NULL value is still NULL. All other values are considered true.\n\nFor example, the values NULL, 0.0, 0, 'english' and '0' are all considered to be false. Values 1, 1.0, 0.1, -0.1 and '1english' are considered to be true.\n\nBeginning with SQLite 3.23.0 (2018-04-02), SQLite recognizes the identifiers \"TRUE\" and \"FALSE\" as boolean literals, if and only if those identifiers are not already used for some other meaning. If there already exists columns or tables or other objects named TRUE or FALSE, then for the sake of backwards compatibility, the TRUE and FALSE identifiers refer to those other objects, not to the boolean values.\n\nThe boolean identifiers TRUE and FALSE are usually just aliases for the integer values 1 and 0, respectively. However, if TRUE or FALSE occur on the right-hand side of an IS operator, then the IS operator evaluates the left-hand operand as a boolean value and returns an appropriate answer."
+      }
+    ],
+    "model": ""
+  },
+  "joins:standard:33ec33bec4549fcd:b08fdd8263caaf13": {
+    "topic_id": "joins",
+    "title": "JOINs",
+    "variant": "standard",
+    "index_version": "33ec33bec4549fcd",
+    "prompt_hash": "b08fdd8263caaf13",
+    "content": "1. The input data used by a simple SELECT query is a set of N rows each M columns wide [1].\n2. If there is more than one table or subquery in the FROM clause, then the contents of all tables and/or subqueries are joined into a single dataset for the simple SELECT statement to operate on [1].\n3. All joins in SQLite are based on the cartesian product of the left and right-hand datasets [1].\n4. If the join-operator is CROSS JOIN, INNER JOIN, JOIN or a comma and there is no ON or USING clause, then the result of the join is simply the cartesian product of the left and right-hand datasets [1].\n5. The CROSS JOIN join operator produces the same result as the INNER JOIN, JOIN and comma operators, but is handled differently by the query optimizer in that it prevents the query optimizer from reordering the tables in the join [2].\n6. If there is an ON clause then the ON expression is evaluated for each row of the cartesian product as a boolean expression [1].\n7. If a WHERE clause is specified, the WHERE expression is evaluated for each row in the input data as a boolean expression [3].",
+    "citations": [
+      {
+        "index": 1,
+        "label": "SELECT — 2. Simple Select Processing > 2.1. Determination of input data (FROM clause processing)",
+        "page_title": "SELECT",
+        "heading_path": "2. Simple Select Processing > 2.1. Determination of input data (FROM clause processing)",
+        "source_url": "https://www.sqlite.org/lang_select.html#determination_of_input_data_from_clause_processing_",
+        "excerpt": "The input data used by a simple SELECT query is a set of N rows each M columns wide.\n\nIf the FROM clause is omitted from a simple SELECT statement, then the input data is implicitly a single row zero columns wide (i.e. N =1 and M =0).\n\nIf a FROM clause is specified, the data on which a simple SELECT query operates comes from the one or more tables or subqueries (SELECT statements in parentheses) specified following the FROM keyword. A subquery specified in the table-or-subquery following the FROM clause in a simple SELECT statement is handled as if it was a table containing the data returned by executing the subquery statement. Each column of the subquery has the collation sequence and affinity of the corresponding expression in the subquery statement.\n\nIf there is only a single table or subquery in the FROM clause, then the input data used by the SELECT statement is the contents of the named table. If there is more than one table or subquery in the FROM clause then the contents of all tables and/or subqueries are joined into a single dataset for the simple SELECT statement to operate on. Exactly how the data is combined depends on the specific join-operator and join-constraint used to connect the tables or subqueries together."
+      },
+      {
+        "index": 2,
+        "label": "SELECT — 2. Simple Select Processing > 2.2. Special handling of CROSS JOIN.",
+        "page_title": "SELECT",
+        "heading_path": "2. Simple Select Processing > 2.2. Special handling of CROSS JOIN.",
+        "source_url": "https://www.sqlite.org/lang_select.html#special_handling_of_cross_join_",
+        "excerpt": "There is no difference between the \"INNER JOIN\", \"JOIN\" and \",\" join operators. They are completely interchangeable in SQLite. The \"CROSS JOIN\" join operator produces the same result as the \"INNER JOIN\", \"JOIN\" and \",\" operators, but is handled differently by the query optimizer in that it prevents the query optimizer from reordering the tables in the join. An application programmer can use the CROSS JOIN operator to directly influence the algorithm that is chosen to implement the SELECT statement. Avoid using CROSS JOIN except in specific situations where manual control of the query optimizer is desired. Avoid using CROSS JOIN early in the development of an application as doing so is a premature optimization . The special handling of CROSS JOIN is an SQLite-specific feature and is not a part of standard SQL."
+      },
+      {
+        "index": 3,
+        "label": "SELECT — 2. Simple Select Processing > 2.3. WHERE clause filtering.",
+        "page_title": "SELECT",
+        "heading_path": "2. Simple Select Processing > 2.3. WHERE clause filtering.",
+        "source_url": "https://www.sqlite.org/lang_select.html#where_clause_filtering_",
+        "excerpt": "If a WHERE clause is specified, the WHERE expression is evaluated for each row in the input data as a boolean expression . Only rows for which the WHERE clause expression evaluates to true are included from the dataset before continuing. Rows are excluded from the result if the WHERE clause evaluates to either false or NULL.\n\nFor a JOIN or INNER JOIN or CROSS JOIN, there is no difference between a constraint expression in the WHERE clause and one in the ON clause. However, for a LEFT or RIGHT or FULL OUTER JOIN, the difference is very important. In an outer join, the extra NULL rows for non-matched rows on the other operand are added after ON clause processing but before WHERE clause processing. A constraint of the form \"left.x=right.y\" in an ON clause will therefore allow through for the added all-NULL rows. But if that same constraint is in the WHERE clause, a NULL in one of \"right.y\" or \"left.x\" will prevent the expression \"left.x=right.y\" from being true, and thus exclude that row from the output."
+      }
+    ],
+    "model": ""
+  },
+  "subqueries:standard:33ec33bec4549fcd:b08fdd8263caaf13": {
+    "topic_id": "subqueries",
+    "title": "Subqueries and CTEs",
+    "variant": "standard",
+    "index_version": "33ec33bec4549fcd",
+    "prompt_hash": "b08fdd8263caaf13",
+    "content": "1. A SELECT statement enclosed in parentheses is a subquery, and all types of SELECT statement including aggregate and compound queries are allowed as scalar subqueries [1].\n2. A subquery that returns a single column is a scalar subquery and can be used most anywhere, while a subquery that returns two or more columns is a row value subquery [1].\n3. The IN and NOT IN operators take an expression on the left and a list of values or a subquery on the right [2].\n4. The EXISTS operator always evaluates to one of the integer values 0 and 1, evaluating to 1 if executing the SELECT statement specified as its right-hand operand would return one or more rows [3].\n5. Common table expressions or CTEs act like temporary views that exist only for the duration of a single SQL statement [4].\n6. Ordinary common table expressions are useful for factoring out subqueries and making the overall SQL statement easier to read and understand [5].\n7. All common table expressions are created by prepending a WITH clause in front of a SELECT, INSERT, DELETE, or UPDATE statement [4].",
+    "citations": [
+      {
+        "index": 1,
+        "label": "SQL Language Expressions — 11. Subquery Expressions",
+        "page_title": "SQL Language Expressions",
+        "heading_path": "11. Subquery Expressions",
+        "source_url": "https://www.sqlite.org/lang_expr.html#subquery_expressions",
+        "excerpt": "A SELECT statement enclosed in parentheses is a subquery. All types of SELECT statement, including aggregate and compound SELECT queries (queries with keywords like UNION or EXCEPT) are allowed as scalar subqueries. The value of a subquery expression is the first row of the result from the enclosed SELECT statement. The value of a subquery expression is NULL if the enclosed SELECT statement returns no rows.\n\nA subquery that returns a single column is a scalar subquery and can be used most anywhere. A subquery that returns two or more columns is a row value subquery and can only be used as an operand of a comparison operator or as the value in an UPDATE SET clause whose column name list has the same size."
+      },
+      {
+        "index": 2,
+        "label": "SQL Language Expressions — 8. The IN and NOT IN operators",
+        "page_title": "SQL Language Expressions",
+        "heading_path": "8. The IN and NOT IN operators",
+        "source_url": "https://www.sqlite.org/lang_expr.html#the_in_and_not_in_operators",
+        "excerpt": "The IN and NOT IN operators take an expression on the left and a list of values or a subquery on the right. When the right operand of an IN or NOT IN operator is a subquery, the subquery must have the same number of columns as there are columns in the row value of the left operand. The subquery on the right of an IN or NOT IN operator must be a scalar subquery if the left expression is not a row value expression. If the right operand of an IN or NOT IN operator is a list of values, each of those values must be scalars and the left expression must also be a scalar. The right-hand side of an IN or NOT IN operator can be a table name or table-valued function name in which case the right-hand side is understood to be a subquery of the form \"(SELECT * FROM name )\". When the right operand is an empty set, the result of IN is false and the result of NOT IN is true, regardless of the left operand and even if the left operand is NULL.\n\nThe result of an IN or NOT IN operator is determined by the following matrix:\n\nLeft operand is NULL Right operand contains NULL Right operand is an empty set Left operand found within right operand Result of IN operator Result of NOT IN operator no no no no false true does not matter no yes no false true no does not matter no yes true false no yes no no NULL NULL yes does not matter no does not matter NULL NULL\n\nNote that SQLite allows the parenthesized list of scalar values on the right-hand side of an IN or NOT IN operator to be an empty list but most other SQL database engines and the SQL92 standard require the list to contain at least one element."
+      },
+      {
+        "index": 3,
+        "label": "SQL Language Expressions — 10. The EXISTS operator",
+        "page_title": "SQL Language Expressions",
+        "heading_path": "10. The EXISTS operator",
+        "source_url": "https://www.sqlite.org/lang_expr.html#the_exists_operator",
+        "excerpt": "The EXISTS operator always evaluates to one of the integer values 0 and 1. If executing the SELECT statement specified as the right-hand operand of the EXISTS operator would return one or more rows, then the EXISTS operator evaluates to 1. If executing the SELECT would return no rows at all, then the EXISTS operator evaluates to 0.\n\nThe number of columns in each row returned by the SELECT statement (if any) and the specific values returned have no effect on the results of the EXISTS operator. In particular, rows containing NULL values are not handled any differently from rows without NULL values."
+      },
+      {
+        "index": 4,
+        "label": "The WITH Clause — 1. Overview",
+        "page_title": "The WITH Clause",
+        "heading_path": "1. Overview",
+        "source_url": "https://www.sqlite.org/lang_with.html#overview",
+        "excerpt": "Common Table Expressions or CTEs act like temporary views that exist only for the duration of a single SQL statement. There are two kinds of common table expressions: \"ordinary\" and \"recursive\". Ordinary common table expressions are helpful for making queries easier to understand by factoring subqueries out of the main SQL statement. Recursive common table expressions provide the ability to do hierarchical or recursive queries of trees and graphs, a capability that is not otherwise available in the SQL language.\n\nAll common table expressions (ordinary and recursive) are created by prepending a WITH clause in front of a SELECT , INSERT , DELETE , or UPDATE statement. A single WITH clause can specify one or more common table expressions, some of which are ordinary and some of which are recursive."
+      },
+      {
+        "index": 5,
+        "label": "The WITH Clause — 2. Ordinary Common Table Expressions",
+        "page_title": "The WITH Clause",
+        "heading_path": "2. Ordinary Common Table Expressions",
+        "source_url": "https://www.sqlite.org/lang_with.html#ordinary_common_table_expressions",
+        "excerpt": "An ordinary common table expression works as if it were a view that exists for the duration of a single statement. Ordinary common table expressions are useful for factoring out subqueries and making the overall SQL statement easier to read and understand.\n\nA WITH clause can contain ordinary common table expressions even if it includes the RECURSIVE keyword. The use of RECURSIVE does not force common table expressions to be recursive."
+      }
+    ],
+    "model": ""
+  },
+  "dml:standard:33ec33bec4549fcd:b08fdd8263caaf13": {
+    "topic_id": "dml",
+    "title": "INSERT UPDATE DELETE",
+    "variant": "standard",
+    "index_version": "33ec33bec4549fcd",
+    "prompt_hash": "b08fdd8263caaf13",
+    "content": "1. An UPDATE statement is used to modify a subset of the values stored in zero or more rows of the database table identified by the qualified-table-name specified as part of the UPDATE statement [1].\n2. The INSERT statement comes in three basic forms, including the first form with the VALUES keyword that creates one or more new rows in an existing table [2].\n3. The third form of an INSERT statement uses DEFAULT VALUES to insert a single new row into the named table [2].\n4. Each column of the new row inserted via DEFAULT VALUES is populated with its default value, or with a NULL if no default value is specified as part of the column definition in the CREATE TABLE statement [2].\n5. If the UPDATE statement does not have a WHERE clause, all rows in the table are modified by the UPDATE, whereas a supplied WHERE clause affects only those rows for which the boolean expression is true [3].\n6. The DELETE command removes records from the table identified by the qualified-table-name, and if the WHERE clause is not present, all records in the table are deleted [4].",
+    "citations": [
+      {
+        "index": 1,
+        "label": "UPDATE — 1. Overview",
+        "page_title": "UPDATE",
+        "heading_path": "1. Overview",
+        "source_url": "https://www.sqlite.org/lang_update.html#overview",
+        "excerpt": "An UPDATE statement is used to modify a subset of the values stored in zero or more rows of the database table identified by the qualified-table-name specified as part of the UPDATE statement."
+      },
+      {
+        "index": 2,
+        "label": "INSERT — 1. Overview",
+        "page_title": "INSERT",
+        "heading_path": "1. Overview",
+        "source_url": "https://www.sqlite.org/lang_insert.html#overview",
+        "excerpt": "The INSERT statement comes in three basic forms.\n\n- INSERT INTO table VALUES(...); The first form (with the \"VALUES\" keyword) creates one or more new rows in an existing table.\n\nIf the column-name list after table-name is omitted then the number of values inserted into each row must be the same as the number of columns in the table.\n\nIn this case the result of evaluating the left-most expression from each term of the VALUES list is inserted into the left-most column of each new row, and so forth for each subsequent expression.\n\nIf a column-name list is specified, then the number of values in each term of the VALUE list must match the number of specified columns.\n\nEach of the named columns of the new row is populated with the results of evaluating the corresponding VALUES expression.\n\nTable columns that do not appear in the column list are populated with the default column value (specified as part of the CREATE TABLE statement), or with NULL if no default value is specified. - INSERT INTO table SELECT ...; The second form of the INSERT statement contains a SELECT statement instead of a VALUES clause.\n\nA new entry is inserted into the table for each row of data returned by executing the SELECT statement.\n\nIf a column-list is specified, the number of columns in the result of the SELECT must be the same as the number of items in the column-list.\n\nOtherwise, if no column-list is specified, the number of columns in the result of the SELECT must be the same as the number of columns in the table.\n\nAny SELECT statement, including compound SELECTs and SELECT statements with ORDER BY and/or LIMIT clauses, may be used in an INSERT statement of this form."
+      },
+      {
+        "index": 3,
+        "label": "UPDATE — 2. Details",
+        "page_title": "UPDATE",
+        "heading_path": "2. Details",
+        "source_url": "https://www.sqlite.org/lang_update.html#details",
+        "excerpt": "If the UPDATE statement does not have a WHERE clause, all rows in the table are modified by the UPDATE. Otherwise, the UPDATE affects only those rows for which the WHERE clause boolean expression is true . It is not an error if the WHERE clause does not evaluate to true for any row in the table - this just means that the UPDATE statement affects zero rows.\n\nThe modifications made to each row affected by an UPDATE statement are determined by the list of assignments following the SET keyword. Each assignment specifies a column-name to the left of the equals sign and a scalar expression to the right. For each affected row, the named columns are set to the values found by evaluating the corresponding scalar expressions. If a single column-name appears more than once in the list of assignment expressions, all but the rightmost occurrence is ignored. Columns that do not appear in the list of assignments are left unmodified. The scalar expressions may refer to columns of the row being updated. In this case all scalar expressions are evaluated before any assignments are made.\n\nBeginning in SQLite version 3.15.0 (2016-10-14), an assignment in the SET clause can be a parenthesized list of column names on the left and a row value of the same size on the right.\n\nThe optional \"OR action \" conflict clause that follows the UPDATE keyword allows the user to nominate a specific constraint conflict resolution algorithm to use during this one UPDATE command. Refer to the section entitled ON CONFLICT for additional information."
+      },
+      {
+        "index": 4,
+        "label": "DELETE — 1. Overview",
+        "page_title": "DELETE",
+        "heading_path": "1. Overview",
+        "source_url": "https://www.sqlite.org/lang_delete.html#overview",
+        "excerpt": "The DELETE command removes records from the table identified by the qualified-table-name .\n\nIf the WHERE clause is not present, all records in the table are deleted. If a WHERE clause is supplied, then only those rows for which the WHERE clause boolean expression is true are deleted. Rows for which the expression is false or NULL are retained."
+      }
+    ],
+    "model": ""
+  },
+  "indexes:standard:33ec33bec4549fcd:b08fdd8263caaf13": {
+    "topic_id": "indexes",
+    "title": "Indexes",
+    "variant": "standard",
+    "index_version": "33ec33bec4549fcd",
+    "prompt_hash": "b08fdd8263caaf13",
+    "content": "1. An index is another table similar to the original table but with the content stored in content order [1].\n2. The CREATE INDEX command consists of the keywords CREATE INDEX followed by the name of the new index, the keyword ON, the name of a previously created table that is to be indexed, and a parenthesized list of table column names and/or expressions that are used for the index key [2].\n3. If the UNIQUE keyword appears between CREATE and INDEX then duplicate index entries are not allowed, and any attempt to insert a duplicate entry will result in an error [3].\n4. The DROP INDEX statement removes an index added with the CREATE INDEX statement, completely removing the index from the disk [4].\n5. Having found a row in the index that matches search terms, the database engine can extract the rowid and do a second binary search on the original table to find the original row [1].\n6. A covering index contains all the columns of the original table that are used by the query—both the search terms and the output—meaning SQLite never needs to consult the original table [5].",
+    "citations": [
+      {
+        "index": 1,
+        "label": "Query Planning — 1. Searching > 1.3. Lookup By Index",
+        "page_title": "Query Planning",
+        "heading_path": "1. Searching > 1.3. Lookup By Index",
+        "source_url": "https://www.sqlite.org/queryplanner.html#_lookup_by_index",
+        "excerpt": "The problem with looking up information by rowid is that you probably do not care what the price of \"item 4\" is - you want to know the price of peaches. And so a rowid lookup is not helpful.\n\nTo make the original query more efficient, we can add an index on the \"fruit\" column of the \"fruitsforsale\" table like this:\n\nCREATE INDEX Idx1 ON fruitsforsale(fruit);\n\nAn index is another table similar to the original \"fruitsforsale\" table but with the content (the fruit column in this case) stored in front of the rowid and with all rows in content order. Figure 4 gives a logical view of the Idx1 index. The \"fruit\" column is the primary key used to order the elements of the table and the \"rowid\" is the secondary key used to break the tie when two or more rows have the same \"fruit\". In the example, the rowid has to be used as a tie-breaker for the \"Orange\" rows. Notice that since the rowid is always unique over all elements of the original table, the composite key of \"fruit\" followed by \"rowid\" will be unique over all elements of the index.\n\nFigure 4: An Index On The Fruit Column\n\nThis new index can be used to implement a faster algorithm for the original \"Price of Peaches\" query.\n\nSELECT price FROM fruitsforsale WHERE fruit='Peach';"
+      },
+      {
+        "index": 2,
+        "label": "CREATE INDEX — 1. Syntax",
+        "page_title": "CREATE INDEX",
+        "heading_path": "1. Syntax",
+        "source_url": "https://www.sqlite.org/lang_createindex.html#syntax",
+        "excerpt": "The CREATE INDEX command consists of the keywords \"CREATE INDEX\" followed by the name of the new index, the keyword \"ON\", the name of a previously created table that is to be indexed, and a parenthesized list of table column names and/or expressions that are used for the index key. If the optional WHERE clause is included, then the index is a \" partial index \".\n\nIf the optional IF NOT EXISTS clause is present and another index with the same name already exists, then this command becomes a no-op.\n\nThere are no arbitrary limits on the number of indices that can be attached to a single table. The number of columns in an index is limited to the value set by sqlite3_limit ( SQLITE_LIMIT_COLUMN ,...).\n\nIndexes are removed with the DROP INDEX command."
+      },
+      {
+        "index": 3,
+        "label": "CREATE INDEX — 1. Syntax > 1.1. Unique Indexes",
+        "page_title": "CREATE INDEX",
+        "heading_path": "1. Syntax > 1.1. Unique Indexes",
+        "source_url": "https://www.sqlite.org/lang_createindex.html#unique_indexes",
+        "excerpt": "If the UNIQUE keyword appears between CREATE and INDEX then duplicate index entries are not allowed. Any attempt to insert a duplicate entry will result in an error.\n\nFor the purposes of unique indices, all NULL values are considered different from all other NULL values and are thus unique. This is one of the two possible interpretations of the SQL-92 standard (the language in the standard is ambiguous). The interpretation used by SQLite is the same and is the interpretation followed by PostgreSQL, MySQL, Firebird, and Oracle. Informix and Microsoft SQL Server follow the other interpretation of the standard, which is that all NULL values are equal to one another."
+      },
+      {
+        "index": 4,
+        "label": "DROP INDEX",
+        "page_title": "DROP INDEX",
+        "heading_path": "DROP INDEX",
+        "source_url": "https://www.sqlite.org/lang_dropindex.html",
+        "excerpt": "The DROP INDEX statement removes an index added with the CREATE INDEX statement. The index is completely removed from the disk. The only way to recover the index is to reenter the appropriate CREATE INDEX command."
+      },
+      {
+        "index": 5,
+        "label": "Query Planning — 1. Searching > 1.7. Covering Indexes",
+        "page_title": "Query Planning",
+        "heading_path": "1. Searching > 1.7. Covering Indexes",
+        "source_url": "https://www.sqlite.org/queryplanner.html#_covering_indexes",
+        "excerpt": "The \"price of California oranges\" query was made more efficient through the use of a two-column index. But SQLite can do even better with a three-column index that also includes the \"price\" column:\n\nCREATE INDEX Idx4 ON FruitsForSale(fruit, state, price);\n\nFigure 13: A Covering Index\n\nThis new index contains all the columns of the original FruitsForSale table that are used by the query - both the search terms and the output. We call this a \"covering index\". Because all of the information needed is in the covering index, SQLite never needs to consult the original table in order to find the price.\n\nSELECT price FROM fruitsforsale WHERE fruit='Orange' AND state='CA';\n\nFigure 14: Query Using A Covering Index\n\nHence, by adding extra \"output\" columns onto the end of an index, one can avoid having to reference the original table and thereby cut the number of binary searches for a query in half. This is a constant-factor improvement in performance (roughly a doubling of the speed). But on the other hand, it is also just a refinement; A two-fold performance increase is not nearly as dramatic as the one-million-fold increase seen when the table was first indexed. And for most queries, the difference between 1 microsecond and 2 microseconds is unlikely to be noticed."
+      }
+    ],
+    "model": ""
+  },
+  "transactions:standard:33ec33bec4549fcd:b08fdd8263caaf13": {
+    "topic_id": "transactions",
+    "title": "Transactions",
+    "variant": "standard",
+    "index_version": "33ec33bec4549fcd",
+    "prompt_hash": "b08fdd8263caaf13",
+    "content": "1. Transactions ensure that no reads or writes occur except within a transaction, and any command accessing the database automatically starts a transaction if one is not already in effect [1].\n2. Transactions can be started manually using the BEGIN command and usually persist until the next COMMIT or ROLLBACK command, while END TRANSACTION serves as an alias for COMMIT [1].\n3. Transactions can be classified as DEFERRED, IMMEDIATE, or EXCLUSIVE, with DEFERRED acting as the default transaction behavior where the transaction does not actually start until the database is first accessed [2].\n4. BEGIN IMMEDIATE causes the database connection to start a new write immediately, and EXCLUSIVE prevents other database connections from reading the database in certain journaling modes while the transaction is underway [2].\n5. SAVEPOINTs create named transactions that may be nested, with the SAVEPOINT command starting a new transaction with a name either within or outside of a BEGIN... COMMIT block [1] [3].\n6. The RELEASE command is like a COMMIT for a SAVEPOINT because it removes savepoints from the transaction stack, and the ROLLBACK command without a TO clause rolls back all transactions and leaves the transaction stack empty [4] [3].\n7. The ROLLBACK command with a TO clause rolls back transactions going backwards in time back to the most recent SAVEPOINT with a matching name [4].",
+    "citations": [
+      {
+        "index": 1,
+        "label": "Transaction — 2. Transactions",
+        "page_title": "Transaction",
+        "heading_path": "2. Transactions",
+        "source_url": "https://www.sqlite.org/lang_transaction.html#transactions",
+        "excerpt": "No reads or writes occur except within a transaction. Any command that accesses the database (basically, any SQL command, except a few PRAGMA statements) will automatically start a transaction if one is not already in effect. Automatically started transactions are committed when the last SQL statement finishes.\n\nTransactions can be started manually using the BEGIN command. Such transactions usually persist until the next COMMIT or ROLLBACK command. But a transaction will also ROLLBACK if the database is closed or if an error occurs and the ROLLBACK conflict resolution algorithm is specified. See the documentation on the ON CONFLICT clause for additional information about the ROLLBACK conflict resolution algorithm.\n\nEND TRANSACTION is an alias for COMMIT.\n\nTransactions created using BEGIN...COMMIT do not nest. For nested transactions, use the SAVEPOINT and RELEASE commands. The \"TO SAVEPOINT name \" clause of the ROLLBACK command shown in the syntax diagram above is only applicable to SAVEPOINT transactions. An attempt to invoke the BEGIN command within a transaction will fail with an error, regardless of whether the transaction was started by SAVEPOINT or a prior BEGIN. The COMMIT command and the ROLLBACK command without the TO clause work the same on SAVEPOINT transactions as they do with transactions started by BEGIN."
+      },
+      {
+        "index": 2,
+        "label": "Transaction — 2. Transactions > 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions",
+        "page_title": "Transaction",
+        "heading_path": "2. Transactions > 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions",
+        "source_url": "https://www.sqlite.org/lang_transaction.html#deferred_immediate_and_exclusive_transactions",
+        "excerpt": "Transactions can be DEFERRED, IMMEDIATE, or EXCLUSIVE. The default transaction behavior is DEFERRED.\n\nDEFERRED means that the transaction does not actually start until the database is first accessed. Internally, the BEGIN DEFERRED statement merely sets a flag on the database connection that turns off the automatic commit that would normally occur when the last statement finishes. This causes the transaction that is automatically started to persist until an explicit COMMIT or ROLLBACK or until a rollback is provoked by an error or an ON CONFLICT ROLLBACK clause. If the first statement after BEGIN DEFERRED is a SELECT, then a read transaction is started. Subsequent write statements will upgrade the transaction to a write transaction if possible, or return SQLITE_BUSY. If the first statement after BEGIN DEFERRED is a write statement, then a write transaction is started.\n\nIMMEDIATE causes the database connection to start a new write immediately, without waiting for a write statement. The BEGIN IMMEDIATE might fail with SQLITE_BUSY if another write transaction is already active on another database connection.\n\nEXCLUSIVE is similar to IMMEDIATE in that a write transaction is started immediately. EXCLUSIVE and IMMEDIATE are the same in WAL mode , but in other journaling modes, EXCLUSIVE prevents other database connections from reading the database while the transaction is underway."
+      },
+      {
+        "index": 3,
+        "label": "Savepoints — 2. Savepoints",
+        "page_title": "Savepoints",
+        "heading_path": "2. Savepoints",
+        "source_url": "https://www.sqlite.org/lang_savepoint.html#savepoints",
+        "excerpt": "SAVEPOINTs are a method of creating transactions, similar to BEGIN and COMMIT , except that the SAVEPOINT and RELEASE commands are named and may be nested.\n\nThe SAVEPOINT command starts a new transaction with a name. The transaction names need not be unique. A SAVEPOINT can be started either within or outside of a BEGIN ... COMMIT . When a SAVEPOINT is the outer-most savepoint and it is not within a BEGIN ... COMMIT then the behavior is the same as BEGIN DEFERRED TRANSACTION.\n\nThe ROLLBACK TO command reverts the state of the database back to what it was just after the corresponding SAVEPOINT. Note that unlike that plain ROLLBACK command (without the TO keyword) the ROLLBACK TO command does not cancel the transaction. Instead of cancelling the transaction, the ROLLBACK TO command restarts the transaction again at the beginning. All intervening SAVEPOINTs are canceled, however.\n\nThe RELEASE command is like a COMMIT for a SAVEPOINT. The RELEASE command causes all savepoints back to and including the most recent savepoint with a matching name to be removed from the transaction stack. The RELEASE of an inner transaction does not cause any changes to be written to the database file; it merely removes savepoints from the transaction stack such that it is no longer possible to ROLLBACK TO those savepoints. If a RELEASE command releases the outermost savepoint, so that the transaction stack becomes empty, then RELEASE is the same as COMMIT . The COMMIT command may be used to release all savepoints and commit the transaction even if the transaction was originally started by a SAVEPOINT command instead of a BEGIN command."
+      },
+      {
+        "index": 4,
+        "label": "Savepoints — 3. Transaction Nesting Rules",
+        "page_title": "Savepoints",
+        "heading_path": "3. Transaction Nesting Rules",
+        "source_url": "https://www.sqlite.org/lang_savepoint.html#transaction_nesting_rules",
+        "excerpt": "The last transaction started will be the first transaction committed or rolled back.\n\nThe BEGIN command only works if the transaction stack is empty, or in other words if there are no pending transactions. If the transaction stack is not empty when the BEGIN command is invoked, then the command fails with an error.\n\nThe COMMIT command commits all outstanding transactions and leaves the transaction stack empty.\n\nThe RELEASE command starts with the most recent addition to the transaction stack and releases savepoints backwards in time until it releases a savepoint with a matching savepoint-name. Prior savepoints, even savepoints with matching savepoint-names, are unchanged. If the RELEASE command causes the transaction stack to become empty (if the RELEASE command releases the outermost transaction from the stack) then the transaction commits.\n\nThe ROLLBACK command without a TO clause rolls backs all transactions and leaves the transaction stack empty.\n\nThe ROLLBACK command with a TO clause rolls back transactions going backwards in time back to the most recent SAVEPOINT with a matching name. The SAVEPOINT with the matching name remains on the transaction stack, but all database changes that occurred after that SAVEPOINT was created are rolled back. If the savepoint-name in a ROLLBACK TO command does not match any SAVEPOINT on the stack, then the ROLLBACK command fails with an error and leaves the state of the database unchanged."
+      }
+    ],
+    "model": ""
+  }
+}
