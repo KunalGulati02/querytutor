@@ -14,8 +14,10 @@ import {
   getGoogleLoginUrl,
   logoutUser,
   readHadSessionHint,
+  resolveInitialSessionMode,
   shouldLoadExercises,
   shouldShowSessionCheckScreen,
+  writeGuestSessionFlag,
   writeHadSessionHint,
   type AuthStatus,
   type AuthUser,
@@ -103,26 +105,7 @@ export default function App() {
 
   const [sessionMode, setSessionMode] = useState<"landing" | "guest" | "authenticated">(() => {
     if (typeof window === "undefined") return "landing";
-    const params = new URLSearchParams(window.location.search);
-    const viewParam = params.get("view");
-    if (viewParam === "landing") return "landing";
-    if (
-      viewParam === "ask" ||
-      viewParam === "learn" ||
-      viewParam === "practice" ||
-      viewParam === "progress" ||
-      params.get("topic") ||
-      params.get("exercise")
-    ) {
-      return "guest";
-    }
-    try {
-      return window.localStorage.getItem("qt-session-mode") === "guest"
-        ? "guest"
-        : "landing";
-    } catch {
-      return "landing";
-    }
+    return resolveInitialSessionMode(window.location.search, window.sessionStorage);
   });
 
   const [showPrivacy, setShowPrivacy] = useState<boolean>(() => {
@@ -288,11 +271,7 @@ export default function App() {
       setSessionMode("authenticated");
       writeHadSessionHint(true);
       setHadSessionHint(true);
-      try {
-        window.localStorage.removeItem("qt-session-mode");
-      } catch {
-        // Ignore storage errors cleanly.
-      }
+      writeGuestSessionFlag(false);
       setConversationsLoading(true);
       void listConversations(API_BASE)
         .then((items) => {
@@ -895,11 +874,7 @@ export default function App() {
   const totalPracticeCount = practiceExercises?.length ?? DEFAULT_EXERCISE_COUNT;
 
   const handleContinueAsGuest = () => {
-    try {
-      window.localStorage.setItem("qt-session-mode", "guest");
-    } catch {
-      // Ignore storage errors cleanly.
-    }
+    writeGuestSessionFlag(true);
     writeHadSessionHint(false);
     setHadSessionHint(false);
     setSessionMode("guest");
@@ -907,11 +882,7 @@ export default function App() {
   };
 
   const handleOpenLanding = () => {
-    try {
-      window.localStorage.removeItem("qt-session-mode");
-    } catch {
-      // Ignore storage errors cleanly.
-    }
+    writeGuestSessionFlag(false);
     setDrawerState({ citation: null, allCitations: [], answerText: "" });
     setSessionMode("landing");
   };
@@ -942,10 +913,10 @@ export default function App() {
     setResetNonce((n) => n + 1);
     try {
       window.localStorage.removeItem(LEARNER_STATE_STORAGE_KEY);
-      window.localStorage.removeItem("qt-session-mode");
     } catch {
       // Ignore storage errors cleanly.
     }
+    writeGuestSessionFlag(false);
     writeHadSessionHint(false);
     setHadSessionHint(false);
     setDrawerState({ citation: null, allCitations: [], answerText: "" });

@@ -292,3 +292,60 @@ export function shouldShowSessionCheckScreen(
 ): boolean {
   return sessionMode === "landing" && authStatus === "loading" && hadSessionHint;
 }
+
+export const GUEST_SESSION_STORAGE_KEY = "qt-session-mode";
+
+export function resolveInitialSessionMode(
+  search: string = typeof window !== "undefined" ? window.location.search : "",
+  sessionStore: Pick<Storage, "getItem"> | null | undefined = typeof window !== "undefined"
+    ? window.sessionStorage
+    : null,
+): "landing" | "guest" {
+  const params = new URLSearchParams(search);
+  const viewParam = params.get("view");
+  if (viewParam === "landing") return "landing";
+  if (
+    viewParam === "ask" ||
+    viewParam === "learn" ||
+    viewParam === "practice" ||
+    viewParam === "progress" ||
+    params.get("topic") ||
+    params.get("exercise")
+  ) {
+    return "guest";
+  }
+  if (!sessionStore) return "landing";
+  try {
+    return sessionStore.getItem(GUEST_SESSION_STORAGE_KEY) === "guest"
+      ? "guest"
+      : "landing";
+  } catch {
+    return "landing";
+  }
+}
+
+export function writeGuestSessionFlag(
+  isGuest: boolean,
+  sessionStore: Pick<Storage, "setItem" | "removeItem"> | null | undefined = typeof window !== "undefined"
+    ? window.sessionStorage
+    : null,
+  legacyLocalStore: Pick<Storage, "removeItem"> | null | undefined = typeof window !== "undefined"
+    ? window.localStorage
+    : null,
+): void {
+  try {
+    legacyLocalStore?.removeItem(GUEST_SESSION_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors cleanly.
+  }
+  if (!sessionStore) return;
+  try {
+    if (isGuest) {
+      sessionStore.setItem(GUEST_SESSION_STORAGE_KEY, "guest");
+    } else {
+      sessionStore.removeItem(GUEST_SESSION_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage errors cleanly.
+  }
+}

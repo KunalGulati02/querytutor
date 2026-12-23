@@ -14,9 +14,12 @@ import {
 import { LandingView } from "./LandingView";
 import { PrivacyView } from "./PrivacyView";
 import {
+  GUEST_SESSION_STORAGE_KEY,
   HAD_SESSION_STORAGE_KEY,
   readHadSessionHint,
+  resolveInitialSessionMode,
   shouldShowSessionCheckScreen,
+  writeGuestSessionFlag,
   writeHadSessionHint,
 } from "../auth";
 
@@ -493,5 +496,40 @@ describe("LandingView", () => {
     );
     expect(checkingLanding).toContain("Continue with Google");
     expect(checkingLanding).not.toContain("Google sign-in is unavailable right now.");
+  });
+
+  it("persists guest mode in sessionStorage for same-tab reload while fresh sessions land on LandingView", () => {
+    const makeMockStorage = () => {
+      const map = new Map<string, string>();
+      return {
+        getItem: (k: string) => map.get(k) ?? null,
+        setItem: (k: string, v: string) => {
+          map.set(k, v);
+        },
+        removeItem: (k: string) => {
+          map.delete(k);
+        },
+      };
+    };
+
+    const sessionStore = makeMockStorage();
+    const legacyLocalStore = makeMockStorage();
+    legacyLocalStore.setItem(GUEST_SESSION_STORAGE_KEY, "guest");
+
+    // Fresh tab/session with empty sessionStorage lands on LandingView even if legacy localStorage had guest.
+    expect(resolveInitialSessionMode("", sessionStore)).toBe("landing");
+
+    // Continuing as guest stores the flag in sessionStorage (and clears any legacy localStorage flag).
+    writeGuestSessionFlag(true, sessionStore, legacyLocalStore);
+    expect(sessionStore.getItem(GUEST_SESSION_STORAGE_KEY)).toBe("guest");
+    expect(legacyLocalStore.getItem(GUEST_SESSION_STORAGE_KEY)).toBeNull();
+
+    // Same-tab reload preserves Guest mode.
+    expect(resolveInitialSessionMode("", sessionStore)).toBe("guest");
+
+    // Explicit exit clears sessionStorage so reload returns to LandingView.
+    writeGuestSessionFlag(false, sessionStore, legacyLocalStore);
+    expect(sessionStore.getItem(GUEST_SESSION_STORAGE_KEY)).toBeNull();
+    expect(resolveInitialSessionMode("", sessionStore)).toBe("landing");
   });
 });
