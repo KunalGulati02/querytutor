@@ -80,7 +80,8 @@ describe("LandingView", () => {
     expect(html).toContain("Delete chats");
     expect(html).toContain("Ask Docs conversations");
     expect(html).toContain("raw PDF files are never stored");
-    expect(html).toContain("This message only");
+    expect(html).toContain("saved with signed-in chats");
+    expect(html).not.toContain("This message only");
     expect(html).toContain("remove an attached file anytime without deleting the chat");
     expect(html).toContain("Disconnect Google");
   });

@@ -179,7 +179,6 @@ export default function App() {
   const [draft, setDraft] = useState("");
   const [pendingAttachment, setPendingAttachment] =
     useState<ExtractedPdfAttachment | null>(null);
-  const [saveAttachment, setSaveAttachment] = useState<boolean>(true);
   const [extractingPdf, setExtractingPdf] = useState<boolean>(false);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const [activeAttachments, setActiveAttachments] = useState<ConversationAttachment[]>(
@@ -456,7 +455,7 @@ export default function App() {
     const history = buildAskHistory(messages, 4);
     const targetConversationId = authUser ? activeConversationId : null;
     const attachedForTurn = pendingAttachment;
-    const saveForTurn = authUser ? saveAttachment : false;
+    const saveForTurn = Boolean(authUser);
     const reqToken = coordinator.beginRequest();
 
     const userMsgId = `user-${Date.now()}`;
@@ -548,7 +547,6 @@ export default function App() {
 
       if (attachedForTurn && authUser) {
         setPendingAttachment(null);
-        setSaveAttachment(true);
         const returnedAtt = data.active_attachment;
         if (saveForTurn && returnedAtt && returnedAtt.id) {
           const savedItem: ConversationAttachment = {
@@ -651,7 +649,6 @@ export default function App() {
     try {
       const extracted = await extractPdfAttachment(file);
       setPendingAttachment(extracted);
-      setSaveAttachment(true);
     } catch (err) {
       setAttachmentError(
         err instanceof Error ? err.message : "Unable to read this PDF file.",
@@ -690,7 +687,6 @@ export default function App() {
     setMessages([]);
     setDraft("");
     setPendingAttachment(null);
-    setSaveAttachment(true);
     setAttachmentError(null);
     setActiveAttachments([]);
     setDrawerState({ citation: null, allCitations: [], answerText: "" });
@@ -710,7 +706,6 @@ export default function App() {
     setActiveConversationId(conversationId);
     setMessages([]);
     setPendingAttachment(null);
-    setSaveAttachment(true);
     setAttachmentError(null);
     setActiveAttachments([]);
     setDrawerState({ citation: null, allCitations: [], answerText: "" });
@@ -927,7 +922,6 @@ export default function App() {
     setActiveConversationId(null);
     setMessages([]);
     setPendingAttachment(null);
-    setSaveAttachment(true);
     setAttachmentError(null);
     setActiveAttachments([]);
     skipNextLocalSaveRef.current = true;
@@ -1136,14 +1130,11 @@ export default function App() {
             activeCitation={drawerState.citation}
             isAuthenticated={Boolean(authUser)}
             pendingAttachment={pendingAttachment}
-            saveAttachment={saveAttachment}
-            onSaveAttachmentChange={setSaveAttachment}
             onSelectPdfFile={(file) => {
               void handleSelectPdfFile(file);
             }}
             onClearPendingAttachment={() => {
               setPendingAttachment(null);
-              setSaveAttachment(true);
             }}
             extractingPdf={extractingPdf}
             attachmentError={attachmentError}

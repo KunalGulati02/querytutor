@@ -94,7 +94,7 @@ export function PrivacyView({ theme, onToggleTheme, onBack }: PrivacyViewProps) 
             <p className="text-body-sm text-ink-subtle">
               When you attach a PDF in Ask Docs, its text is read directly in your browser and raw
               PDF files are never stored. Extracted text from attached SQL PDFs is saved with
-              signed-in chats unless you select &quot;This message only&quot;.
+              signed-in chats and can be removed anytime or deleted with the chat.
             </p>
             <p className="text-body-sm text-ink-subtle">
               We use a single browser cookie to keep you signed in.

@@ -6,7 +6,6 @@ import {
   ChevronDown,
   ChevronRight,
   Copy,
-  Database,
   FileText,
   Paperclip,
   RotateCcw,
@@ -288,8 +287,6 @@ interface ChatViewProps {
   activeCitation: Citation | null;
   isAuthenticated?: boolean;
   pendingAttachment?: ExtractedPdfAttachment | null;
-  saveAttachment?: boolean;
-  onSaveAttachmentChange?: (save: boolean) => void;
   onSelectPdfFile?: (file: File) => void;
   onClearPendingAttachment?: () => void;
   extractingPdf?: boolean;
@@ -312,8 +309,6 @@ export function ChatView({
   activeCitation,
   isAuthenticated = false,
   pendingAttachment = null,
-  saveAttachment = true,
-  onSaveAttachmentChange,
   onSelectPdfFile,
   onClearPendingAttachment,
   extractingPdf = false,
@@ -407,18 +402,8 @@ export function ChatView({
             {pendingAttachment.truncated && <Chip tone="accent">Trimmed</Chip>}
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
-            {isAuthenticated ? (
-              <label className="flex items-center gap-2 text-label-sm text-ink-muted cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={!saveAttachment}
-                  onChange={(e) => onSaveAttachmentChange?.(!e.target.checked)}
-                  className="h-4 w-4 rounded border-border accent-accent"
-                />
-                <span>This message only</span>
-              </label>
-            ) : (
+          <div className="flex items-center gap-2 shrink-0">
+            {!isAuthenticated && (
               <span className="font-mono text-label-sm text-ink-subtle">Session only</span>
             )}
             {onClearPendingAttachment && (
@@ -498,27 +483,19 @@ export function ChatView({
           }
         }}
         footerHint={
-          <div className="flex flex-wrap items-center gap-3 text-ink-subtle min-w-0">
-            {onSelectPdfFile && (
-              <button
-                type="button"
-                disabled={loading || extractingPdf}
-                onClick={() => fileInputRef.current?.click()}
-                aria-label="Attach PDF"
-                title="Attach PDF (max 5 MB, 15 pages)"
-                className="inline-flex items-center gap-1 rounded-md border border-border bg-surface-low px-2 py-1 text-label-sm font-medium text-ink transition-colors hover:bg-surface-high disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <Paperclip className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-                <span>{extractingPdf ? "Reading PDF..." : "Attach PDF"}</span>
-              </button>
-            )}
-            <div className="flex items-center gap-2 min-w-0">
-              <Database className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
-              <span className="font-mono text-label-sm truncate">
-                Grounded in sqlite.org docs
-              </span>
-            </div>
-          </div>
+          onSelectPdfFile ? (
+            <button
+              type="button"
+              disabled={loading || extractingPdf}
+              onClick={() => fileInputRef.current?.click()}
+              aria-label="Attach PDF"
+              title="Attach PDF (max 5 MB, 15 pages)"
+              className="inline-flex items-center gap-1 rounded-md border border-border bg-surface-low px-2 py-1 text-label-sm font-medium text-ink transition-colors hover:bg-surface-high disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <Paperclip className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+              <span>{extractingPdf ? "Reading PDF..." : "Attach PDF"}</span>
+            </button>
+          ) : undefined
         }
       />
     </div>
@@ -617,11 +594,6 @@ export function ChatView({
                             <span className="shrink-0 font-mono text-ink-subtle">
                               {formatPageCount(msgAtt.page_count)}
                             </span>
-                          </span>
-                        )}
-                        {!msgAtt.saved && (
-                          <span className="font-mono text-label-sm text-ink-subtle">
-                            This message only
                           </span>
                         )}
                       </div>
