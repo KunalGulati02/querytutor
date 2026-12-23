@@ -9,7 +9,7 @@ import { LandingView } from "./LandingView";
 import { PrivacyView } from "./PrivacyView";
 
 describe("LandingView", () => {
-  it("renders headline, subtitle, disabled Google/email controls, and usable Continue as guest", () => {
+  it("renders headline, subtitle, disabled Google control when authEnabled is false, and usable Continue as guest without email stub", () => {
     const html = renderToStaticMarkup(
       createElement(LandingView, {
         theme: "light",
@@ -21,21 +21,19 @@ describe("LandingView", () => {
     expect(html).toContain("Master SQL with clarity");
     expect(html).toContain("Your AI tutor for relational thinking");
     expect(html).toContain("Continue with Google");
-    expect(html).toContain("Enter your email");
-    expect(html).toContain("Continue with email");
     expect(html).toContain("Continue as guest");
+    expect(html).not.toContain("Enter your email");
+    expect(html).not.toContain("Continue with email");
+    expect(html).not.toContain("landing-email-input");
 
-    // Verify Google, email input, and Continue with email are disabled while Continue as guest is enabled.
-    const googleBtn = html.match(/<button[^>]*>[\s\S]*?Continue with Google[\s\S]*?<\/button>/)?.[0] ?? "";
-    const emailInput = html.match(/<input[^>]*id="landing-email-input"[^>]*>/)?.[0] ?? "";
-    const emailBtn = html.match(/<button[^>]*>Continue with email<\/button>/)?.[0] ?? "";
-    const guestBtn = html.match(/<button[^>]*>Continue as guest<\/button>/)?.[0] ?? "";
+    // Verify Google is disabled when authEnabled is false while Continue as guest is enabled.
+    const googleBtn =
+      html.match(/<button\b(?:(?!<\/button>)[\s\S])*?Continue with Google[\s\S]*?<\/button>/)?.[0] ?? "";
+    const guestBtn =
+      html.match(/<button\b(?:(?!<\/button>)[\s\S])*?Continue as guest[\s\S]*?<\/button>/)?.[0] ?? "";
 
     expect(googleBtn).toContain("disabled");
-    expect(emailInput).toContain("disabled");
-    expect(emailBtn).toContain("disabled");
     expect(guestBtn).not.toContain("disabled");
-    expect(html).not.toContain("Google and email sign-in are coming soon");
     expect(html).toContain('href="/privacy"');
     expect(html).toContain('role="switch"');
   });

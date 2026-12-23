@@ -168,42 +168,16 @@ export function LandingView({
               )}
             </div>
 
-            <div className="my-6 flex items-center gap-3">
+            <div className="my-5 flex items-center gap-3">
               <div className="flex-1 border-t border-border" />
               <span className="font-mono text-label-sm text-ink-subtle">OR</span>
               <div className="flex-1 border-t border-border" />
             </div>
 
-            <div className="flex flex-col gap-3">
-              <div>
-                <label className="sr-only" htmlFor="landing-email-input">
-                  Email address
-                </label>
-                <input
-                  id="landing-email-input"
-                  type="email"
-                  disabled
-                  aria-disabled="true"
-                  placeholder="Enter your email"
-                  title="Email sign-in is not available yet"
-                  className="min-h-10 w-full rounded-md border border-border bg-surface-low dark:bg-surface-card px-4 py-3 text-body-md text-ink placeholder:text-ink-subtle opacity-60 cursor-not-allowed"
-                />
-              </div>
-              <button
-                type="button"
-                disabled
-                aria-disabled="true"
-                title="Email sign-in is not available yet"
-                className="min-h-10 w-full rounded-md bg-accent text-accent-text dark:bg-ink dark:text-bg px-4 py-3 text-label-md font-medium opacity-50 cursor-not-allowed"
-              >
-                Continue with email
-              </button>
-            </div>
-
             <button
               type="button"
               onClick={onContinueAsGuest}
-              className="mt-3 min-h-10 w-full rounded-md bg-accent text-accent-text hover:bg-accent-hover dark:bg-ink dark:text-bg dark:hover:bg-surface-highest dark:hover:text-ink px-4 py-3 text-label-md font-medium shadow-sm transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+              className="min-h-10 w-full rounded-md bg-accent text-accent-text hover:bg-accent-hover dark:bg-ink dark:text-bg dark:hover:bg-surface-highest dark:hover:text-ink px-4 py-3 text-label-md font-medium shadow-sm transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
             >
               Continue as guest
             </button>
