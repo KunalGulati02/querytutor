@@ -101,6 +101,33 @@ class Settings(BaseSettings):
     langfuse_secret_key: str = Field(default="", alias="LANGFUSE_SECRET_KEY")
     langfuse_host: str = Field(default="", alias="LANGFUSE_HOST")
 
+    database_url: str = Field(default="", alias="DATABASE_URL")
+    google_client_id: str = Field(default="", alias="GOOGLE_CLIENT_ID")
+    google_client_secret: str = Field(default="", alias="GOOGLE_CLIENT_SECRET")
+    auth_session_secret: str = Field(default="", alias="AUTH_SESSION_SECRET")
+    app_public_origin: str = Field(default="", alias="APP_PUBLIC_ORIGIN")
+    auth_session_ttl_days: int = Field(default=30, alias="AUTH_SESSION_TTL_DAYS")
+
+    @property
+    def auth_configured(self) -> bool:
+        """True only when database and Google OAuth settings are all non-empty."""
+        return bool(
+            self.database_url.strip()
+            and self.google_client_id.strip()
+            and self.google_client_secret.strip()
+            and self.auth_session_secret.strip()
+        )
+
+    @property
+    def effective_public_origin(self) -> str:
+        """Normalized public frontend origin, falling back to first CORS origin."""
+        origin = self.app_public_origin.strip().rstrip("/")
+        if origin:
+            return origin
+        if self.cors_origin_list:
+            return self.cors_origin_list[0]
+        return "http://localhost:5173"
+
     @property
     def cors_origin_list(self) -> List[str]:
         seen: set[str] = set()

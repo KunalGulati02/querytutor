@@ -15,6 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from backend.auth import create_auth_and_progress_router
 from backend.config import (
     Settings,
     StartupConfigError,
@@ -27,6 +28,7 @@ from backend.curriculum.lesson_service import (
     generate_or_get_lesson,
 )
 from backend.curriculum.loader import get_topic_by_id, load_curriculum, load_section_excerpt
+from backend.db import PostgresStore, ProgressStore
 from backend.llm import LLMProviderError, LLMService, create_llm_service
 from backend.rag.ask_cache import SingleTurnAskCache
 from backend.rag.pipeline import ResponseKind, run_ask_pipeline
@@ -207,9 +209,13 @@ def create_app(
     llm_override: Optional[LLMService] = None,
     retriever_override: Optional[HybridRetriever] = None,
     skip_startup_validation: bool = False,
+    store_override: Optional[ProgressStore] = None,
 ) -> FastAPI:
     """Create and configure the QueryTutor FastAPI app."""
     settings = settings_override or get_settings()
+    store: Optional[ProgressStore] = store_override
+    if store is None and settings.auth_configured:
+        store = PostgresStore(settings.database_url.strip())
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -218,6 +224,7 @@ def create_app(
             app.state.llm = llm_override or create_llm_service(settings)
         else:
             app.state.llm = llm_override
+        app.state.store = store
         app.state.retriever = retriever_override or HybridRetriever(settings)
         app.state.index_ready = retriever_override is not None
         if retriever_override is None:
@@ -237,7 +244,11 @@ def create_app(
             if retriever_override is not None
             else compute_corpus_fingerprint(settings)
         )
-        yield
+        try:
+            yield
+        finally:
+            if store is not None:
+                store.close()
 
     docs_enabled = bool(getattr(settings, "enable_api_docs", False))
     app = FastAPI(
@@ -294,9 +305,11 @@ def create_app(
         CORSMiddleware,
         allow_origins=cors_origins,
         allow_credentials="*" not in cors_origins,
-        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
         allow_headers=["Content-Type"],
     )
+
+    app.include_router(create_auth_and_progress_router(settings, store))
 
     rate_limiter = (
         SlidingWindowRateLimiter(
