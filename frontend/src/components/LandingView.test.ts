@@ -183,6 +183,7 @@ describe("LandingView", () => {
           avatar_url: "https://lh3.googleusercontent.com/a/avatar",
         },
         defaultProfileMenuOpen: true,
+        onOpenPrivacy: () => {},
         onSignOut: () => {},
         children: createElement("div", null, "Body"),
       })
@@ -190,9 +191,12 @@ describe("LandingView", () => {
     expect(html).toContain('role="menu"');
     expect(html).toContain('aria-expanded="true"');
     expect(html).toContain("bottom-full");
+    expect(html).toContain("rounded-lg");
     expect(html).toContain("ada@example.com");
     expect(html).toContain('role="menuitem"');
+    expect(html).toContain("Privacy policy");
     expect(html).toContain("Sign out");
+    expect(html).toContain("hover:bg-error-tint");
 
     const insideNode = {} as Node;
     const outsideNode = {} as Node;

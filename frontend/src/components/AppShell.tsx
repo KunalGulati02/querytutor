@@ -18,6 +18,7 @@ import {
   PanelLeftOpen,
   Pencil,
   Plus,
+  Shield,
   Sun,
   Trash2,
   X,
@@ -68,6 +69,7 @@ interface AppShellProps {
   authUser?: AuthUser | null;
   onSignInWithGoogle?: () => void;
   onSignOut?: () => void;
+  onOpenPrivacy?: () => void;
   defaultProfileMenuOpen?: boolean;
   defaultSidebarOpen?: boolean;
   conversations?: ConversationSummary[];
@@ -134,6 +136,7 @@ export function AppShell({
   authUser = null,
   onSignInWithGoogle,
   onSignOut,
+  onOpenPrivacy,
   defaultProfileMenuOpen = false,
   defaultSidebarOpen = true,
   conversations = [],
@@ -289,6 +292,85 @@ export function AppShell({
         };
       })
       : DEFAULT_TOPICS;
+
+  const renderProfilePopover = (positionClass: string) => {
+    if (!authUser || !profileMenuOpen) return null;
+    return (
+      <div
+        role="menu"
+        aria-label="Account menu"
+        className={`absolute z-50 overflow-hidden rounded-lg border border-border bg-surface-card dark:bg-surface-high shadow-md ${positionClass}`}
+      >
+        <div className="flex items-center gap-3 p-3">
+          {authUser.avatar_url && !avatarFailed ? (
+            <img
+              src={authUser.avatar_url}
+              alt={authUser.name || authUser.email}
+              referrerPolicy="no-referrer"
+              onError={() => setAvatarFailed(true)}
+              className="h-9 w-9 shrink-0 rounded-full border border-border object-cover"
+            />
+          ) : (
+            <span
+              aria-hidden="true"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-accent-tint text-label-sm font-medium text-accent-tint-text"
+            >
+              {getInitials(authUser)}
+            </span>
+          )}
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <p
+              className="text-body-sm font-medium text-ink truncate"
+              title={authUser.name || authUser.email}
+            >
+              {authUser.name || authUser.email}
+            </p>
+            <p
+              className="text-label-sm text-ink-subtle truncate"
+              title={authUser.email}
+            >
+              {authUser.email}
+            </p>
+          </div>
+        </div>
+
+        <div className="border-t border-border p-2 flex flex-col gap-1">
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setProfileMenuOpen(false);
+              setMobileDrawerOpen(false);
+              onOpenPrivacy?.();
+            }}
+            className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-body-sm font-medium text-ink transition-colors hover:bg-surface-high dark:hover:bg-surface-highest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <Shield className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
+            <span>Privacy policy</span>
+          </button>
+
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setProfileMenuOpen(false);
+              setMobileDrawerOpen(false);
+              if (onSignOut) {
+                onSignOut();
+              } else {
+                onOpenLanding?.();
+              }
+            }}
+            aria-label="Sign out"
+            className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-body-sm font-medium text-error-tint-text transition-colors hover:bg-error-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Sign out</span>
+          </button>
+        </div>
+      </div>
+    );
+  };
 
   const renderSidebarContent = (isMobileDrawer: boolean) => (
     <div className="flex h-full flex-col justify-between bg-surface-low border-r border-border">
@@ -628,48 +710,7 @@ export function AppShell({
         ref={isMobileDrawer ? mobileProfileRef : desktopProfileRef}
         className="relative flex flex-col gap-2 border-t border-border bg-surface p-4"
       >
-        {authUser && profileMenuOpen && (
-          <div
-            role="menu"
-            aria-label="Account menu"
-            className="absolute bottom-full left-3 right-3 z-50 mb-2 overflow-hidden rounded-xl border border-border bg-surface-card dark:bg-surface-high shadow-lg"
-          >
-            <div className="space-y-0.5 px-3 py-3">
-              <p
-                className="text-sm font-medium text-ink truncate"
-                title={authUser.name || authUser.email}
-              >
-                {authUser.name || authUser.email}
-              </p>
-              <p
-                className="text-xs text-ink-subtle truncate"
-                title={authUser.email}
-              >
-                {authUser.email}
-              </p>
-            </div>
-            <div className="border-t border-border p-1.5">
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setProfileMenuOpen(false);
-                  setMobileDrawerOpen(false);
-                  if (onSignOut) {
-                    onSignOut();
-                  } else {
-                    onOpenLanding?.();
-                  }
-                }}
-                aria-label="Sign out"
-                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-ink transition-colors hover:bg-surface-high dark:hover:bg-surface-highest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Sign out</span>
-              </button>
-            </div>
-          </div>
-        )}
+        {renderProfilePopover("bottom-full left-3 right-3 mb-2")}
 
         <div className="flex items-center justify-between gap-2">
           {authUser ? (
@@ -864,47 +905,7 @@ export function AppShell({
 
         {authUser ? (
           <div ref={desktopProfileRef} className="relative flex w-full justify-center">
-            {profileMenuOpen && (
-              <div
-                role="menu"
-                aria-label="Account menu"
-                className="absolute bottom-1 left-full z-50 ml-4 w-60 overflow-hidden rounded-xl border border-border bg-surface-card dark:bg-surface-high shadow-lg"
-              >
-                <div className="space-y-0.5 px-3 py-3">
-                  <p
-                    className="text-sm font-medium text-ink truncate"
-                    title={authUser.name || authUser.email}
-                  >
-                    {authUser.name || authUser.email}
-                  </p>
-                  <p
-                    className="text-xs text-ink-subtle truncate"
-                    title={authUser.email}
-                  >
-                    {authUser.email}
-                  </p>
-                </div>
-                <div className="border-t border-border p-1.5">
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setProfileMenuOpen(false);
-                      if (onSignOut) {
-                        onSignOut();
-                      } else {
-                        onOpenLanding?.();
-                      }
-                    }}
-                    aria-label="Sign out"
-                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-ink transition-colors hover:bg-surface-high dark:hover:bg-surface-highest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                  >
-                    <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>Sign out</span>
-                  </button>
-                </div>
-              </div>
-            )}
+            {renderProfilePopover("bottom-2 left-full ml-4 w-60")}
 
             <button
               type="button"

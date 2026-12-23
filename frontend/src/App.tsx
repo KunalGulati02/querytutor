@@ -887,6 +887,7 @@ export default function App() {
       authUser={authUser}
       onSignInWithGoogle={handleSignInWithGoogle}
       onSignOut={handleSignOut}
+      onOpenPrivacy={handleOpenPrivacy}
       conversations={conversations}
       activeConversationId={activeConversationId}
       conversationsLoading={conversationsLoading}
