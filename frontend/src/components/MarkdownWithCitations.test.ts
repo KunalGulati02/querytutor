@@ -4,7 +4,11 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, it, expect } from "vitest";
-import { MarkdownWithCitations, splitInlineUnorderedList } from "./MarkdownWithCitations";
+import {
+  MarkdownWithCitations,
+  normalizeCitationRuns,
+  splitInlineUnorderedList,
+} from "./MarkdownWithCitations";
 import type { Citation } from "../types/api";
 
 const SAMPLE_CITATIONS: Citation[] = [
@@ -79,5 +83,25 @@ describe("MarkdownWithCitations bullet list parsing", () => {
     expect(splitInlineUnorderedList(sqlOnly)).toEqual([
       { kind: "paragraph", text: sqlOnly },
     ]);
+  });
+
+  it("normalizes adjacent citation runs to sorted ascending unique order", () => {
+    expect(normalizeCitationRuns("Joins combine rows [2] [1].")).toBe(
+      "Joins combine rows [1] [2]."
+    );
+    expect(normalizeCitationRuns("Repeated refs [1] [2] [1] and `arr[2] [1]` stay safe.")).toBe(
+      "Repeated refs [1] [2] and `arr[2] [1]` stay safe."
+    );
+
+    const html = renderToStaticMarkup(
+      createElement(MarkdownWithCitations, {
+        content: "Joins combine rows [2] [1] [2].",
+        citations: SAMPLE_CITATIONS,
+        activeCitation: null,
+        onOpenCitation: () => {},
+      })
+    );
+    const matches = Array.from(html.matchAll(/>\[(\d+)\]<\/button>/g)).map((m) => m[1]);
+    expect(matches).toEqual(["1", "2"]);
   });
 });

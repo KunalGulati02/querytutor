@@ -159,7 +159,7 @@ export function SourceDrawer({
                 highlighted[i] ? (
                   <mark
                     key={i}
-                    className="bg-accent/15 text-ink rounded-sm px-0.5"
+                    className="bg-accent-tint text-accent-tint-text rounded-sm px-0.5"
                   >
                     {sentence}
                   </mark>
@@ -193,11 +193,10 @@ export function SourceDrawer({
                       key={item.index}
                       type="button"
                       onClick={() => onSelectCitation(item)}
-                      className={`flex w-full items-start gap-3 rounded-md border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                        isActive
+                      className={`flex w-full items-start gap-3 rounded-md border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${isActive
                           ? "border-accent bg-accent-tint/40"
                           : "border-border bg-surface-low hover:bg-surface-high"
-                      }`}
+                        }`}
                     >
                       <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-accent-text font-mono text-label-sm">
                         {item.index}

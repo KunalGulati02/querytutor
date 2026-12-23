@@ -1,29 +1,24 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { AppShell, type AppMode } from "./components/AppShell";
 import { ChatView } from "./components/ChatView";
-import { LandingView } from "./components/LandingView";
-import { LearnView, toggleTopicCompleted } from "./components/LearnView";
-import { PracticeView } from "./components/PracticeView";
-import { ProgressView } from "./components/ProgressView";
+import LatticeLoader from "./components/LatticeLoader";
 import { SourceDrawer } from "./components/SourceDrawer";
 import { Toast, type ToastItem } from "./components/ui";
 import { extractApiErrorMessage, formatRequestError } from "./apiErrors";
 import { AskRequestCoordinator, buildAskHistory } from "./askConversation";
-import exercisesJson from "./practice/exercises.json";
 import {
   appendAttemptLog,
   clearAttemptHistory,
-  getExerciseRecord,
   getFirstUnsolvedForTopic,
   loadLearnerState,
   resetAllProgressState,
   saveLearnerState,
+  toggleTopicCompleted,
   type AttemptLogEntry,
   type PracticeProgressMap,
   type StoredLearnerState,
 } from "./practice/progress";
 import type { Exercise } from "./practice/types";
-import { getDatasetSchema, runDatasetExample } from "./practice/runner";
 import type {
   AskResponse,
   ChatMessage,
@@ -34,8 +29,21 @@ import type {
   LessonVariant,
 } from "./types/api";
 
+const LandingView = lazy(() =>
+  import("./components/LandingView").then((m) => ({ default: m.LandingView })),
+);
+const LearnView = lazy(() =>
+  import("./components/LearnView").then((m) => ({ default: m.LearnView })),
+);
+const PracticeView = lazy(() =>
+  import("./components/PracticeView").then((m) => ({ default: m.PracticeView })),
+);
+const ProgressView = lazy(() =>
+  import("./components/ProgressView").then((m) => ({ default: m.ProgressView })),
+);
+
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api";
-const PRACTICE_EXERCISES = exercisesJson as Exercise[];
+const DEFAULT_EXERCISE_COUNT = 25;
 
 function formatNow(): string {
   return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -106,12 +114,15 @@ export default function App() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(false);
+  const [slowRequest, setSlowRequest] = useState(false);
+  const slowTimerRef = useRef<number | null>(null);
   const askCoordinatorRef = useRef<AskRequestCoordinator | null>(null);
   if (!askCoordinatorRef.current) {
     askCoordinatorRef.current = new AskRequestCoordinator();
   }
   const [ingestedPageCount, setIngestedPageCount] = useState<number | null>(null);
 
+  const [practiceExercises, setPracticeExercises] = useState<Exercise[] | null>(null);
   const [topics, setTopics] = useState<CurriculumTopic[]>([]);
   const [curriculumLoading, setCurriculumLoading] = useState(true);
   const [curriculumError, setCurriculumError] = useState<string | null>(null);
@@ -120,12 +131,9 @@ export default function App() {
     return new URLSearchParams(window.location.search).get("topic");
   });
   const [selectedExerciseId, setSelectedExerciseId] = useState<string>(() => {
-    if (typeof window === "undefined") return PRACTICE_EXERCISES[0]?.id ?? "ex-01";
+    if (typeof window === "undefined") return "ex-01";
     const paramEx = new URLSearchParams(window.location.search).get("exercise");
-    if (paramEx && PRACTICE_EXERCISES.some((e) => e.id === paramEx)) {
-      return paramEx;
-    }
-    return PRACTICE_EXERCISES[0]?.id ?? "ex-01";
+    return paramEx && /^ex-\d+$/.test(paramEx) ? paramEx : "ex-01";
   });
   const [practiceSourceLoading, setPracticeSourceLoading] = useState(false);
 
@@ -199,6 +207,40 @@ export default function App() {
     };
   }, [fetchCurriculum]);
 
+  const ensureExercisesLoaded = useCallback(async (): Promise<Exercise[]> => {
+    if (practiceExercises !== null) return practiceExercises;
+    const mod = await import("./practice/exercises.json");
+    const loaded = (mod.default ?? mod) as Exercise[];
+    setPracticeExercises(loaded);
+    return loaded;
+  }, [practiceExercises]);
+
+  useEffect(() => {
+    if (
+      sessionMode === "guest" &&
+      (activeMode === "practice" || activeMode === "progress") &&
+      practiceExercises === null
+    ) {
+      void ensureExercisesLoaded();
+    }
+  }, [sessionMode, activeMode, practiceExercises, ensureExercisesLoaded]);
+
+  useEffect(() => {
+    return () => {
+      if (slowTimerRef.current !== null) {
+        window.clearTimeout(slowTimerRef.current);
+      }
+    };
+  }, []);
+
+  const clearSlowTimer = () => {
+    if (slowTimerRef.current !== null) {
+      window.clearTimeout(slowTimerRef.current);
+      slowTimerRef.current = null;
+    }
+    setSlowRequest(false);
+  };
+
   const activeLessonKey = selectedTopicId
     ? `${selectedTopicId}:${lessonVariant}`
     : null;
@@ -264,6 +306,12 @@ export default function App() {
     setMessages((prev) => [...prev, userMsg]);
     setDraft("");
     setLoading(true);
+    clearSlowTimer();
+    slowTimerRef.current = window.setTimeout(() => {
+      if (coordinator.isCurrent(reqToken)) {
+        setSlowRequest(true);
+      }
+    }, 5000);
 
     try {
       const resp = await fetch(`${API_BASE}/ask`, {
@@ -303,31 +351,35 @@ export default function App() {
       setMessages((prev) => [...prev, assistantMsg]);
 
       if (example) {
-        void Promise.all([
-          runDatasetExample(example.dataset_id, example.sql),
-          getDatasetSchema(example.dataset_id).catch(() => null),
-        ]).then(([runRes, schemaInfo]) => {
-          if (!coordinator.isSessionCurrent(reqToken)) {
-            return;
-          }
-          const validResult =
-            runRes.status === "ok" &&
-            runRes.result &&
-            runRes.result.rows.length > 0
-              ? runRes.result
-              : null;
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === msgId
-                ? {
-                    ...m,
-                    exampleResult: validResult,
-                    exampleSchema: validResult ? schemaInfo : null,
-                  }
-                : m,
-            ),
-          );
-        });
+        void import("./practice/runner")
+          .then(({ runDatasetExample, getDatasetSchema }) =>
+            Promise.all([
+              runDatasetExample(example.dataset_id, example.sql),
+              getDatasetSchema(example.dataset_id).catch(() => null),
+            ]),
+          )
+          .then(([runRes, schemaInfo]) => {
+            if (!coordinator.isSessionCurrent(reqToken)) {
+              return;
+            }
+            const validResult =
+              runRes.status === "ok" &&
+              runRes.result &&
+              runRes.result.rows.length > 0
+                ? runRes.result
+                : null;
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === msgId
+                  ? {
+                      ...m,
+                      exampleResult: validResult,
+                      exampleSchema: validResult ? schemaInfo : null,
+                    }
+                  : m,
+              ),
+            );
+          });
       }
     } catch (err) {
       if (
@@ -349,6 +401,7 @@ export default function App() {
       ]);
     } finally {
       if (coordinator.isCurrent(reqToken)) {
+        clearSlowTimer();
         setLoading(false);
         coordinator.finishRequest(reqToken);
       }
@@ -357,6 +410,7 @@ export default function App() {
 
   const handleNewSession = () => {
     askCoordinatorRef.current?.resetSession();
+    clearSlowTimer();
     setLoading(false);
     setActiveMode("ask");
     setMessages([]);
@@ -373,10 +427,12 @@ export default function App() {
 
   const handleSelectSidebarTopic = (topicId: string, _fallbackPrompt: string) => {
     if (activeMode === "practice") {
-      const targetEx = getFirstUnsolvedForTopic(PRACTICE_EXERCISES, topicId, practiceProgress);
-      if (targetEx) {
-        setSelectedExerciseId(targetEx.id);
-      }
+      void ensureExercisesLoaded().then((loaded) => {
+        const targetEx = getFirstUnsolvedForTopic(loaded, topicId, practiceProgress);
+        if (targetEx) {
+          setSelectedExerciseId(targetEx.id);
+        }
+      });
       return;
     }
     handleSelectTopic(topicId);
@@ -384,9 +440,11 @@ export default function App() {
   };
 
   const handleOpenExercise = (exerciseId: string) => {
-    if (PRACTICE_EXERCISES.some((e) => e.id === exerciseId)) {
-      setSelectedExerciseId(exerciseId);
-    }
+    void ensureExercisesLoaded().then((loaded) => {
+      if (loaded.some((e) => e.id === exerciseId)) {
+        setSelectedExerciseId(exerciseId);
+      }
+    });
     setActiveMode("practice");
     setDrawerState({ citation: null, allCitations: [], answerText: "" });
   };
@@ -418,10 +476,12 @@ export default function App() {
   };
 
   const handlePracticeTopic = (topicId: string) => {
-    const targetEx = getFirstUnsolvedForTopic(PRACTICE_EXERCISES, topicId, practiceProgress);
-    if (targetEx) {
-      setSelectedExerciseId(targetEx.id);
-    }
+    void ensureExercisesLoaded().then((loaded) => {
+      const targetEx = getFirstUnsolvedForTopic(loaded, topicId, practiceProgress);
+      if (targetEx) {
+        setSelectedExerciseId(targetEx.id);
+      }
+    });
     setActiveMode("practice");
     setDrawerState({ citation: null, allCitations: [], answerText: "" });
   };
@@ -462,9 +522,10 @@ export default function App() {
     }
   };
 
-  const solvedPracticeCount = PRACTICE_EXERCISES.filter(
-    (ex) => getExerciseRecord(practiceProgress, ex.id).status !== "unsolved",
+  const solvedPracticeCount = Object.values(practiceProgress).filter(
+    (rec) => rec.status !== "unsolved",
   ).length;
+  const totalPracticeCount = practiceExercises?.length ?? DEFAULT_EXERCISE_COUNT;
 
   const handleContinueAsGuest = () => {
     try {
@@ -489,11 +550,19 @@ export default function App() {
   if (sessionMode === "landing") {
     return (
       <>
-        <LandingView
-          theme={theme}
-          onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
-          onContinueAsGuest={handleContinueAsGuest}
-        />
+        <Suspense
+          fallback={
+            <div className="flex min-h-screen items-center justify-center bg-bg p-8">
+              <LatticeLoader label="Loading" showTimer={false} className="text-ink" />
+            </div>
+          }
+        >
+          <LandingView
+            theme={theme}
+            onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+            onContinueAsGuest={handleContinueAsGuest}
+          />
+        </Suspense>
         <Toast toast={toast} onDismiss={() => setToast(null)} />
       </>
     );
@@ -513,85 +582,106 @@ export default function App() {
       selectedTopicId={selectedTopicId}
       completedTopicIds={completedTopicIds}
       solvedPracticeCount={solvedPracticeCount}
-      totalPracticeCount={PRACTICE_EXERCISES.length}
+      totalPracticeCount={totalPracticeCount}
       onSelectSidebarTopic={handleSelectSidebarTopic}
       ingestedPageCount={ingestedPageCount}
       onOpenLanding={handleOpenLanding}
     >
-      {activeMode === "progress" ? (
-        <ProgressView
-          topics={topics}
-          exercises={PRACTICE_EXERCISES}
-          completedTopicIds={completedTopicIds}
-          practiceProgress={practiceProgress}
-          attemptLog={attemptLog}
-          storageAvailable={storageAvailable}
-          storageCorrupted={storageCorrupted}
-          onOpenLesson={handleBackToLesson}
-          onPracticeTopic={handlePracticeTopic}
-          onOpenExercise={handleOpenExercise}
-          onClearHistory={handleClearHistory}
-          onResetAllProgress={handleResetAllProgress}
-        />
-      ) : activeMode === "practice" ? (
-        <PracticeView
-          key={resetNonce}
-          exercises={PRACTICE_EXERCISES}
-          topics={topics}
-          selectedExerciseId={selectedExerciseId}
-          onSelectExercise={setSelectedExerciseId}
-          progress={practiceProgress}
-          onProgressChange={handlePracticeProgressChange}
-          onSubmissionGraded={handleSubmissionGraded}
-          onBackToLesson={handleBackToLesson}
-          onOpenSource={handleOpenExerciseSource}
-          sourceLoading={practiceSourceLoading}
-        />
-      ) : activeMode === "learn" ? (
-        <LearnView
-          topics={topics}
-          curriculumLoading={curriculumLoading}
-          curriculumError={curriculumError}
-          onRetryCurriculum={fetchCurriculum}
-          selectedTopicId={selectedTopicId}
-          onSelectTopic={handleSelectTopic}
-          completedTopicIds={completedTopicIds}
-          onCompleteTopic={(tid) =>
-            setLearnerState((prev) => ({
-              ...prev,
-              completedTopicIds: toggleTopicCompleted(prev.completedTopicIds, tid),
-            }))
-          }
-          lessonVariant={lessonVariant}
-          lessonData={activeLesson}
-          lessonLoading={lessonLoading}
-          lessonError={lessonError}
-          onRetryLesson={() => setLessonRequestTick((t) => t + 1)}
-          onToggleVariant={() =>
-            setLessonVariant((v) =>
-              v === "standard" ? "alternative" : "standard"
-            )
-          }
-          onPracticeTopic={handlePracticeTopic}
-          onOpenCitation={(citation, allCitations, answerText) =>
-            setDrawerState({ citation, allCitations, answerText })
-          }
-          activeCitation={drawerState.citation}
-        />
-      ) : (
-        <ChatView
-          messages={messages}
-          draft={draft}
-          onDraftChange={setDraft}
-          loading={loading}
-          onSubmit={submitQuestion}
-          onRetry={submitQuestion}
-          onOpenCitation={(citation, allCitations, answerText) =>
-            setDrawerState({ citation, allCitations, answerText })
-          }
-          activeCitation={drawerState.citation}
-        />
-      )}
+      <Suspense
+        fallback={
+          <div className="flex flex-1 items-center justify-center p-8">
+            <LatticeLoader label="Loading view" showTimer={false} className="text-ink" />
+          </div>
+        }
+      >
+        {activeMode === "progress" ? (
+          practiceExercises === null ? (
+            <div className="flex flex-1 items-center justify-center p-8">
+              <LatticeLoader label="Loading progress" showTimer={false} className="text-ink" />
+            </div>
+          ) : (
+            <ProgressView
+              topics={topics}
+              exercises={practiceExercises}
+              completedTopicIds={completedTopicIds}
+              practiceProgress={practiceProgress}
+              attemptLog={attemptLog}
+              storageAvailable={storageAvailable}
+              storageCorrupted={storageCorrupted}
+              onOpenLesson={handleBackToLesson}
+              onPracticeTopic={handlePracticeTopic}
+              onOpenExercise={handleOpenExercise}
+              onClearHistory={handleClearHistory}
+              onResetAllProgress={handleResetAllProgress}
+            />
+          )
+        ) : activeMode === "practice" ? (
+          practiceExercises === null ? (
+            <div className="flex flex-1 items-center justify-center p-8">
+              <LatticeLoader label="Loading practice" showTimer={false} className="text-ink" />
+            </div>
+          ) : (
+            <PracticeView
+              key={resetNonce}
+              exercises={practiceExercises}
+              topics={topics}
+              selectedExerciseId={selectedExerciseId}
+              onSelectExercise={setSelectedExerciseId}
+              progress={practiceProgress}
+              onProgressChange={handlePracticeProgressChange}
+              onSubmissionGraded={handleSubmissionGraded}
+              onBackToLesson={handleBackToLesson}
+              onOpenSource={handleOpenExerciseSource}
+              sourceLoading={practiceSourceLoading}
+            />
+          )
+        ) : activeMode === "learn" ? (
+          <LearnView
+            topics={topics}
+            curriculumLoading={curriculumLoading}
+            curriculumError={curriculumError}
+            onRetryCurriculum={fetchCurriculum}
+            selectedTopicId={selectedTopicId}
+            onSelectTopic={handleSelectTopic}
+            completedTopicIds={completedTopicIds}
+            onCompleteTopic={(tid) =>
+              setLearnerState((prev) => ({
+                ...prev,
+                completedTopicIds: toggleTopicCompleted(prev.completedTopicIds, tid),
+              }))
+            }
+            lessonVariant={lessonVariant}
+            lessonData={activeLesson}
+            lessonLoading={lessonLoading}
+            lessonError={lessonError}
+            onRetryLesson={() => setLessonRequestTick((t) => t + 1)}
+            onToggleVariant={() =>
+              setLessonVariant((v) =>
+                v === "standard" ? "alternative" : "standard"
+              )
+            }
+            onPracticeTopic={handlePracticeTopic}
+            onOpenCitation={(citation, allCitations, answerText) =>
+              setDrawerState({ citation, allCitations, answerText })
+            }
+            activeCitation={drawerState.citation}
+          />
+        ) : (
+          <ChatView
+            messages={messages}
+            draft={draft}
+            onDraftChange={setDraft}
+            loading={loading}
+            slowRequest={slowRequest}
+            onSubmit={submitQuestion}
+            onRetry={submitQuestion}
+            onOpenCitation={(citation, allCitations, answerText) =>
+              setDrawerState({ citation, allCitations, answerText })
+            }
+            activeCitation={drawerState.citation}
+          />
+        )}
+      </Suspense>
 
       <SourceDrawer
         citation={drawerState.citation}

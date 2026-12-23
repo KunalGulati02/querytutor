@@ -267,6 +267,7 @@ interface ChatViewProps {
   draft: string;
   onDraftChange: (value: string) => void;
   loading: boolean;
+  slowRequest?: boolean;
   onSubmit: (question: string) => void;
   onRetry: (question: string) => void;
   onOpenCitation: (citation: Citation, allCitations: Citation[], answerText: string) => void;
@@ -278,6 +279,7 @@ export function ChatView({
   draft,
   onDraftChange,
   loading,
+  slowRequest = false,
   onSubmit,
   onRetry,
   onOpenCitation,
@@ -487,8 +489,13 @@ export function ChatView({
           })}
 
           {loading && (
-            <div className="flex justify-start py-1">
+            <div className="flex flex-col items-start gap-2 py-1">
               <LatticeLoader label="Thinking" showTimer={false} className="text-ink" />
+              {slowRequest && (
+                <p role="status" className="text-body-sm text-ink-muted">
+                  Still working — the request is taking longer than usual.
+                </p>
+              )}
             </div>
           )}
 

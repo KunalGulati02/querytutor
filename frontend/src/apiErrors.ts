@@ -71,7 +71,14 @@ export function extractApiErrorMessage(
   return `${fallback} (${status})`;
 }
 
-export function formatRequestError(err: unknown, fallback: string): string {
+export function formatRequestError(
+  err: unknown,
+  fallback: string,
+  isOnline: boolean = typeof navigator !== "undefined" ? navigator.onLine : true,
+): string {
+  if (!isOnline) {
+    return "You appear to be offline. Check your internet connection and try again.";
+  }
   if (err instanceof TypeError && /fetch|network/i.test(err.message)) {
     return "Unable to reach the QueryTutor backend. Confirm the server is running.";
   }

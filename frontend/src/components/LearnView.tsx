@@ -20,15 +20,7 @@ import LatticeLoader from "./LatticeLoader";
 import { ScannerBackground } from "./ScannerBackground";
 import { Button, Card, Chip } from "./ui";
 
-export function toggleTopicCompleted(
-  completedIds: string[],
-  topicId: string
-): string[] {
-  if (completedIds.includes(topicId)) {
-    return completedIds;
-  }
-  return [...completedIds, topicId];
-}
+export { toggleTopicCompleted } from "../practice/progress";
 
 export function getNextTopic(
   topics: CurriculumTopic[],
@@ -354,8 +346,8 @@ export function LearnView({
                   <div
                     key={t.id}
                     className={`h-2 rounded-full transition-colors ${completedSet.has(t.id)
-                        ? "bg-success"
-                        : "bg-surface-highest"
+                      ? "bg-success"
+                      : "bg-surface-highest"
                       }`}
                   />
                 ))}
@@ -460,8 +452,8 @@ export function LearnView({
                       </span>
                       <span
                         className={`inline-flex items-center gap-1 font-mono text-label-sm shrink-0 ${prereqsDone || topic.prerequisites.length === 0
-                            ? "text-accent"
-                            : "text-ink-muted"
+                          ? "text-accent"
+                          : "text-ink-muted"
                           }`}
                       >
                         <span>{isDone ? "Review" : "Start"}</span>

@@ -125,6 +125,8 @@ export function SqlCodeEditor({ value, onChange, onRun, disabled = false }: SqlC
     });
 
     const view = new EditorView({ state, parent: host });
+    view.scrollDOM.setAttribute("tabindex", "0");
+    view.scrollDOM.setAttribute("aria-label", "SQL editor scroll region");
     viewRef.current = view;
 
     return () => {

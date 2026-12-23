@@ -364,3 +364,70 @@ def test_live_llm_should_refuse(question: str) -> None:
     res = _answer_with_rate_limit_retry(question)
     assert res.covered is False, f"Expected covered=False for {question!r}, got {res.answer!r}"
     assert res.citations == []
+
+
+def test_citation_runs_sorted_and_deduplicated() -> None:
+    from backend.rag.qa import Citation, _filter_and_renumber_citations, verify_and_prune_citation_support
+    from backend.retrieval.retriever import RetrievedChunk
+
+    chunks = [
+        RetrievedChunk(
+            chunk_id="c1",
+            page_slug="lang_select",
+            page_title="SELECT",
+            heading_path="1. Overview",
+            source_url="https://www.sqlite.org/lang_select.html",
+            dialect="sqlite",
+            topic_tag="select",
+            text="The SELECT statement queries rows from tables in SQLite.",
+            weight=1.0,
+            vector_score=0.9,
+            bm25_score=5.0,
+        ),
+        RetrievedChunk(
+            chunk_id="c2",
+            page_slug="lang_select",
+            page_title="SELECT",
+            heading_path="2. JOIN",
+            source_url="https://www.sqlite.org/lang_select.html#join",
+            dialect="sqlite",
+            topic_tag="select",
+            text="JOIN combines columns from multiple tables using ON or USING.",
+            weight=1.0,
+            vector_score=0.85,
+            bm25_score=4.5,
+        ),
+    ]
+    ans, cits = _filter_and_renumber_citations(
+        "SELECT queries rows [1]. JOIN combines columns from multiple tables [2] [1] [2].",
+        [1, 2],
+        chunks,
+    )
+    assert "[1] [2]." in ans
+    assert "[2] [1]" not in ans
+    assert len(cits) == 2
+
+    pruned, pruned_cits = verify_and_prune_citation_support(
+        "SELECT queries rows from tables [1]. JOIN combines columns from tables [2] [1] [2].",
+        [
+            Citation(
+                index=1,
+                label="SELECT — 1. Overview",
+                page_title="SELECT",
+                heading_path="1. Overview",
+                source_url="https://www.sqlite.org/lang_select.html",
+                excerpt="The SELECT statement queries rows from tables and columns in SQLite.",
+            ),
+            Citation(
+                index=2,
+                label="SELECT — 2. JOIN",
+                page_title="SELECT",
+                heading_path="2. JOIN",
+                source_url="https://www.sqlite.org/lang_select.html#join",
+                excerpt="JOIN combines columns from tables using ON or USING.",
+            ),
+        ],
+    )
+    assert "[1] [2]." in pruned
+    assert "[2] [1]" not in pruned
+    assert len(pruned_cits) == 2

@@ -24,8 +24,11 @@ describe('API and network error formatting', () => {
     expect(extractApiErrorMessage(429, { detail: cleanBackendDaily }, 'Request failed')).toBe(
       cleanBackendDaily,
     );
-    expect(formatRequestError(new TypeError('Failed to fetch'), 'Fallback')).toContain(
+    expect(formatRequestError(new TypeError('Failed to fetch'), 'Fallback', true)).toContain(
       'Unable to reach the QueryTutor backend',
+    );
+    expect(formatRequestError(new TypeError('Failed to fetch'), 'Fallback', false)).toContain(
+      'You appear to be offline',
     );
   });
 });
@@ -46,9 +49,26 @@ describe('ChatView LatticeLoader', () => {
     );
     expect(html).toContain('role="status"');
     expect(html).toContain('Thinking');
-    expect(html).toContain('justify-start');
+    expect(html).toContain('items-start');
     expect(html).not.toContain('0.0s');
     expect(html).not.toContain('Searching SQLite documentation');
     expect(html).not.toContain('shadow-sm flex items-center justify-center');
+    expect(html).not.toContain('taking longer than usual');
+
+    const slowHtml = renderToStaticMarkup(
+      createElement(ChatView, {
+        messages: [],
+        draft: '',
+        onDraftChange: () => {},
+        onSubmit: () => {},
+        onRetry: () => {},
+        loading: true,
+        slowRequest: true,
+        activeCitation: null,
+        onOpenCitation: () => {},
+      }),
+    );
+    expect(slowHtml).toContain('Still working');
+    expect(slowHtml).toContain('taking longer than usual');
   });
 });

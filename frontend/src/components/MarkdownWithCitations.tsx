@@ -86,6 +86,31 @@ export function parseOrderedListParagraph(para: string): OrderedStepItem[] | nul
   return items;
 }
 
+/**
+ * Sort and deduplicate adjacent citation marker runs outside inline code
+ * (e.g. "[2] [1]" or "[1] [2] [1]" -> "[1] [2]").
+ */
+export function normalizeCitationRuns(text: string): string {
+  const tokens = text.split(/(`[^`\n]+`)/g);
+  return tokens
+    .map((seg) => {
+      if (seg.startsWith("`") && seg.endsWith("`") && seg.length >= 2) {
+        return seg;
+      }
+      return seg.replace(/\[\d+\](?:\s*\[\d+\])*/g, (run) => {
+        const nums = Array.from(
+          new Set(
+            Array.from(run.matchAll(/\[(\d+)\]/g), (m) => Number(m[1])).filter(
+              (n) => Number.isFinite(n),
+            ),
+          ),
+        ).sort((a, b) => a - b);
+        return nums.map((n) => `[${n}]`).join(" ");
+      });
+    })
+    .join("");
+}
+
 export function renderInlineWithCitations(
   text: string,
   citations: Citation[] | undefined,
@@ -93,7 +118,7 @@ export function renderInlineWithCitations(
   onOpenCitation: (citation: Citation, allCitations: Citation[], answerText: string) => void,
   answerText: string
 ): ReactNode[] {
-  const tokens = text.split(/(`[^`\n]+`|\[\d+\][.,;:]?)/g);
+  const tokens = normalizeCitationRuns(text).split(/(`[^`\n]+`|\[\d+\][.,;:]?)/g);
   return tokens.map((token, idx) => {
     if (token.startsWith("`") && token.endsWith("`") && token.length >= 2) {
       return (

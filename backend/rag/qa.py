@@ -123,6 +123,15 @@ def _format_distinct_label(chunk: RetrievedChunk) -> str:
     return f"{title} — {heading}"
 
 
+def _normalize_citation_runs(text: str) -> str:
+    """Sort and deduplicate adjacent citation marker runs (e.g. '[2] [1] [2]' -> '[1] [2]')."""
+    def _norm_run(run_match: re.Match[str]) -> str:
+        nums = sorted({int(n) for n in re.findall(r"\[(\d+)\]", run_match.group(0))})
+        return " ".join(f"[{n}]" for n in nums)
+
+    return re.sub(r"\[\d+\](?:\s*\[\d+\])*", _norm_run, text)
+
+
 def _filter_and_renumber_citations(
     answer: str,
     used_indices: List[int],
@@ -176,18 +185,9 @@ def _filter_and_renumber_citations(
                 mapped.append(f"[{new_num}]")
         return " ".join(mapped)
 
-    def _dedup_run(run_match: re.Match[str]) -> str:
-        seen_in_run: set[str] = set()
-        kept: List[str] = []
-        for marker in re.findall(r"\[\d+\]", run_match.group(0)):
-            if marker not in seen_in_run:
-                seen_in_run.add(marker)
-                kept.append(marker)
-        return " ".join(kept)
-
     renumbered_answer = CITATION_MARKER_RE.sub(_replace_marker, answer)
-    # Collapse repeated citation markers in any adjacent run (e.g., "[1] [1]" or "[1] [2] [1]").
-    renumbered_answer = re.sub(r"\[\d+\](?:\s*\[\d+\])*", _dedup_run, renumbered_answer)
+    # Sort and deduplicate adjacent citation markers (e.g., "[2] [1]" or "[1] [2] [1]" -> "[1] [2]").
+    renumbered_answer = _normalize_citation_runs(renumbered_answer)
     renumbered_answer = re.sub(r"[ \t]+([.,;:])", r"\1", renumbered_answer).strip()
     return renumbered_answer, citations
 
@@ -440,6 +440,7 @@ def verify_and_prune_citation_support(
         ),
         pruned_text,
     )
+    final_text = _normalize_citation_runs(final_text)
     final_text = re.sub(r"[ \t]+([.,;:])", r"\1", final_text)
     final_text = re.sub(r"\n{3,}", "\n\n", final_text).strip()
     return final_text, renumbered_cits

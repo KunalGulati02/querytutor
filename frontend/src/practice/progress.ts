@@ -1,4 +1,3 @@
-import { hashSeed } from '../components/topoGenerator';
 import type { CurriculumTopic } from '../types/api';
 import type {
   Exercise,
@@ -7,6 +6,28 @@ import type {
   PracticeExerciseRecord,
   PracticeExerciseStatus,
 } from './types';
+
+/** Deterministic FNV-1a hash from string or number seed to 32-bit unsigned int. */
+export function hashSeed(seed: string | number): number {
+  const s = String(seed);
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i += 1) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/** Add a topic id to completedIds if not already present. */
+export function toggleTopicCompleted(
+  completedIds: string[],
+  topicId: string,
+): string[] {
+  if (completedIds.includes(topicId)) {
+    return completedIds;
+  }
+  return [...completedIds, topicId];
+}
 
 export const PRACTICE_PROGRESS_STORAGE_KEY = 'qt-practice-progress';
 export const COMPLETED_TOPICS_STORAGE_KEY = 'qt-completed-topics';
