@@ -177,7 +177,7 @@ export function LandingView({
               )}
             </div>
 
-            <div className="my-5 flex items-center gap-3">
+            <div className="my-4 flex items-center gap-3">
               <div className="flex-1 border-t border-border" />
               <span className="font-mono text-label-sm text-ink-subtle">OR</span>
               <div className="flex-1 border-t border-border" />
