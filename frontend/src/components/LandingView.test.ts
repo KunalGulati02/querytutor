@@ -13,6 +13,12 @@ import {
 } from "./AppShell";
 import { LandingView } from "./LandingView";
 import { PrivacyView } from "./PrivacyView";
+import {
+  HAD_SESSION_STORAGE_KEY,
+  readHadSessionHint,
+  shouldShowSessionCheckScreen,
+  writeHadSessionHint,
+} from "../auth";
 
 describe("LandingView", () => {
   it("renders headline, subtitle, disabled Google control when authEnabled is false, and usable Continue as guest without email stub", () => {
@@ -447,5 +453,45 @@ describe("LandingView", () => {
       })
     );
     expect(errorRail).toContain('aria-label="Retry session check"');
+  });
+
+  it("controls session-check screen via qt-had-session without flashing for fresh visitors", () => {
+    const store = new Map<string, string>();
+    const mockStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+      removeItem: (k: string) => {
+        store.delete(k);
+      },
+    };
+
+    expect(readHadSessionHint(mockStorage)).toBe(false);
+    expect(shouldShowSessionCheckScreen("landing", "loading", false)).toBe(false);
+
+    writeHadSessionHint(true, mockStorage);
+    expect(store.get(HAD_SESSION_STORAGE_KEY)).toBe("1");
+    expect(readHadSessionHint(mockStorage)).toBe(true);
+    expect(shouldShowSessionCheckScreen("landing", "loading", true)).toBe(true);
+    // Transient error or ready exits the checking screen so the user is never stuck.
+    expect(shouldShowSessionCheckScreen("landing", "error", true)).toBe(false);
+    expect(shouldShowSessionCheckScreen("landing", "ready", true)).toBe(false);
+
+    writeHadSessionHint(false, mockStorage);
+    expect(readHadSessionHint(mockStorage)).toBe(false);
+
+    // Fresh visitor landing view during initial auth check stays calm without unavailable warning.
+    const checkingLanding = renderToStaticMarkup(
+      createElement(LandingView, {
+        theme: "dark",
+        onToggleTheme: () => {},
+        onContinueAsGuest: () => {},
+        authEnabled: false,
+        authChecking: true,
+      })
+    );
+    expect(checkingLanding).toContain("Continue with Google");
+    expect(checkingLanding).not.toContain("Google sign-in is unavailable right now.");
   });
 });

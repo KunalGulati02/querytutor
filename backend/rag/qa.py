@@ -60,14 +60,14 @@ Rules:
 5. Format and length:
    - Keep the answer clear, well-structured, and concise (do not use markdown headings #, ##, ###).
    - Write any math in plain text (never use LaTeX or $...$ math), use no emojis, and never expose internal chunk IDs.
-6. Optional runnable example: <schemas> lists the three practice SQLite datasets (school, shop, film). Include "example": {"dataset_id": "school" | "shop" | "film", "sql": "..."} ONLY when a practice dataset fits; otherwise return "example": null. Never put the practice dataset query inside "answer" as a substitute for solving the user's attached worksheet.
+6. Runnable example: Always set "example": null when answering from <user_attachment>. Do NOT generate a practice-dataset example query for an attached worksheet.
 
 Return ONLY valid JSON:
 {
   "covered": true or false,
   "answer": "Concise markdown explanation and SQLite solution with [1] style citations for sqlite.org facts.",
   "used_indices": [1, 2],
-  "example": {"dataset_id": "school", "sql": "SELECT ..."} or null
+  "example": null
 }"""
 
 JSON_REPAIR_SYSTEM_PROMPT = """You are a strict JSON formatter.
@@ -636,7 +636,7 @@ def answer_question(
     used_indices = [int(i) for i in raw_used if isinstance(i, (int, float))]
     validated_example = (
         validate_sql_example(parsed.get("example"), schemas=schemas)
-        if covered
+        if covered and not has_attachment
         else None
     )
 

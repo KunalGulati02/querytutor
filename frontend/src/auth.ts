@@ -251,3 +251,44 @@ export function createCloudSyncCoordinator(
     },
   };
 }
+
+export const HAD_SESSION_STORAGE_KEY = "qt-had-session";
+
+export function readHadSessionHint(
+  storage: Pick<Storage, "getItem"> | null | undefined = typeof window !== "undefined"
+    ? window.localStorage
+    : null,
+): boolean {
+  if (!storage) return false;
+  try {
+    return storage.getItem(HAD_SESSION_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function writeHadSessionHint(
+  hadSession: boolean,
+  storage: Pick<Storage, "setItem" | "removeItem"> | null | undefined = typeof window !== "undefined"
+    ? window.localStorage
+    : null,
+): void {
+  if (!storage) return;
+  try {
+    if (hadSession) {
+      storage.setItem(HAD_SESSION_STORAGE_KEY, "1");
+    } else {
+      storage.removeItem(HAD_SESSION_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage errors cleanly.
+  }
+}
+
+export function shouldShowSessionCheckScreen(
+  sessionMode: "landing" | "guest" | "authenticated",
+  authStatus: AuthStatus,
+  hadSessionHint: boolean,
+): boolean {
+  return sessionMode === "landing" && authStatus === "loading" && hadSessionHint;
+}

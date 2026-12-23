@@ -593,3 +593,52 @@ def test_min_vector_floor_bypass_and_citation_pruning_with_attachment():
     assert "AUTO_INCREMENT" in pruned_ans
     assert "WHERE" in pruned_ans
     assert len(pruned_cits) == 1
+
+
+def test_attachment_suppresses_mismatched_example_while_regular_qa_keeps_example():
+    class _ExampleLLM(LLMService):
+        def generate(
+            self,
+            system_prompt: str,
+            user_prompt: str,
+            temperature: float = 0.0,
+            max_tokens: int = 1200,
+            json_mode: bool = False,
+        ) -> LLMResponse:
+            return LLMResponse(
+                text=json.dumps(
+                    {
+                        "covered": True,
+                        "answer": "Use WHERE to filter rows [1].",
+                        "used_indices": [1],
+                        "example": {
+                            "dataset_id": "school",
+                            "sql": "SELECT name FROM students LIMIT 5;",
+                        },
+                    }
+                ),
+                model="stub",
+                input_tokens=10,
+                output_tokens=20,
+            )
+
+    chunk = _StubRetriever().retrieve("where")[0]
+    llm = _ExampleLLM()
+
+    # Regular (non-attachment) QA still returns the validated practice example.
+    regular_res = answer_question(question="How do I filter rows?", chunks=[chunk], llm=llm)
+    assert regular_res.covered is True
+    assert regular_res.example is not None
+    assert regular_res.example.dataset_id == "school"
+
+    # Attachment turn suppresses built-in example execution/output even if LLM emits one.
+    att_res = answer_question(
+        question="Solve Q1 using SQLite",
+        chunks=[chunk],
+        llm=llm,
+        attachment_context='<user_attachment filename="w.pdf">\n[Page 1]\nWHERE Fall 2026\n</user_attachment>',
+        attachment_terms_text="w.pdf\nWHERE Fall 2026",
+    )
+    assert att_res.covered is True
+    assert att_res.example is None
+    assert 'Always set "example": null when answering from <user_attachment>' in QA_ATTACHMENT_SYSTEM_PROMPT

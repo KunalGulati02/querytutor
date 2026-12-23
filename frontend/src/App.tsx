@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
 import { AppShell, type AppMode } from "./components/AppShell";
 import { ChatView } from "./components/ChatView";
 import LatticeLoader from "./components/LatticeLoader";
@@ -12,7 +13,10 @@ import {
   formatAuthError,
   getGoogleLoginUrl,
   logoutUser,
+  readHadSessionHint,
   shouldLoadExercises,
+  shouldShowSessionCheckScreen,
+  writeHadSessionHint,
   type AuthStatus,
   type AuthUser,
   type CloudSyncCoordinator,
@@ -128,6 +132,7 @@ export default function App() {
   const [authEnabled, setAuthEnabled] = useState(false);
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [authStatus, setAuthStatus] = useState<AuthStatus>("loading");
+  const [hadSessionHint, setHadSessionHint] = useState<boolean>(() => readHadSessionHint());
   const authCheckSeqRef = useRef(0);
   const [authError, setAuthError] = useState<string | null>(() => {
     if (typeof window === "undefined") return null;
@@ -281,6 +286,8 @@ export default function App() {
       setAuthUser(res.user);
       setAuthStatus("ready");
       setSessionMode("authenticated");
+      writeHadSessionHint(true);
+      setHadSessionHint(true);
       try {
         window.localStorage.removeItem("qt-session-mode");
       } catch {
@@ -319,6 +326,8 @@ export default function App() {
     setAuthEnabled(res.auth_enabled);
     setAuthUser(null);
     setAuthStatus("ready");
+    writeHadSessionHint(false);
+    setHadSessionHint(false);
     setConversations([]);
     setActiveConversationId(null);
     cloudSyncRef.current?.reset();
@@ -891,6 +900,8 @@ export default function App() {
     } catch {
       // Ignore storage errors cleanly.
     }
+    writeHadSessionHint(false);
+    setHadSessionHint(false);
     setSessionMode("guest");
     setActiveMode("ask");
   };
@@ -935,6 +946,8 @@ export default function App() {
     } catch {
       // Ignore storage errors cleanly.
     }
+    writeHadSessionHint(false);
+    setHadSessionHint(false);
     setDrawerState({ citation: null, allCitations: [], answerText: "" });
     setSessionMode("landing");
   };
@@ -974,6 +987,22 @@ export default function App() {
     );
   }
 
+  if (shouldShowSessionCheckScreen(sessionMode, authStatus, hadSessionHint)) {
+    return (
+      <>
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex min-h-screen flex-col items-center justify-center gap-3 bg-bg p-8 text-ink"
+        >
+          <Loader2 className="h-6 w-6 animate-spin text-accent" aria-hidden="true" />
+          <span className="text-body-sm text-ink-muted">Checking session...</span>
+        </div>
+        <Toast toast={toast} onDismiss={() => setToast(null)} />
+      </>
+    );
+  }
+
   if (sessionMode === "landing") {
     return (
       <>
@@ -989,6 +1018,7 @@ export default function App() {
             onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
             onContinueAsGuest={handleContinueAsGuest}
             authEnabled={authEnabled}
+            authChecking={authStatus === "loading"}
             onSignInWithGoogle={handleSignInWithGoogle}
             authError={authError}
             onDismissAuthError={() => setAuthError(null)}

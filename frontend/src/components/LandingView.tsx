@@ -8,6 +8,7 @@ interface LandingViewProps {
   onToggleTheme: () => void;
   onContinueAsGuest: () => void;
   authEnabled?: boolean;
+  authChecking?: boolean;
   onSignInWithGoogle?: () => void;
   authError?: string | null;
   onDismissAuthError?: () => void;
@@ -19,6 +20,7 @@ export function LandingView({
   onToggleTheme,
   onContinueAsGuest,
   authEnabled = false,
+  authChecking = false,
   onSignInWithGoogle,
   authError = null,
   onDismissAuthError,
@@ -130,10 +132,17 @@ export function LandingView({
                 type="button"
                 disabled={!authEnabled}
                 aria-disabled={!authEnabled}
+                aria-busy={authChecking && !authEnabled ? true : undefined}
                 onClick={() => {
                   if (authEnabled) onSignInWithGoogle?.();
                 }}
-                title={authEnabled ? "Sign in with Google" : "Google sign-in is not available"}
+                title={
+                  authChecking && !authEnabled
+                    ? "Checking sign-in availability..."
+                    : authEnabled
+                      ? "Sign in with Google"
+                      : "Google sign-in is not available"
+                }
                 className={
                   authEnabled
                     ? "flex min-h-10 w-full items-center justify-center gap-3 rounded-md border border-border bg-surface-card dark:bg-surface-high px-4 py-3 text-label-md font-medium text-ink transition-colors hover:bg-surface-high dark:hover:bg-surface-highest active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
@@ -161,7 +170,7 @@ export function LandingView({
                 </svg>
                 <span>Continue with Google</span>
               </button>
-              {!authEnabled && (
+              {!authEnabled && !authChecking && (
                 <p className="text-center text-body-sm text-ink-subtle">
                   Google sign-in is unavailable right now. Continue as guest to save progress locally.
                 </p>
